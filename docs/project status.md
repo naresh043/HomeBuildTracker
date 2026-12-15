@@ -110,21 +110,50 @@
 
 ---
 
-## 8. Testing & Build Verification Results (2026-12-15)
+## 8. Public SaaS Landing Page Milestone Checklist (`/` Route · 2026-12-15)
 
-| Check | Command | Scope | Result |
-| :--- | :--- | :--- | :--- |
-| **Server TypeScript** | `npm run typecheck` (`tsc --noEmit`) in `server/` | All backend TS sources | `COMPLETED` — Exited `0` (`0` errors) |
-| **Server Build** | `npm run build` (`tsc`) in `server/` | Server JS compilation | `COMPLETED` — Exited `0` |
-| **Server Vitest Integration** | `npm test` (`vitest run`) in `server/` | `tests/guestAuth.test.ts` (5 tests) | `COMPLETED` — Exited `0` (`5/5` passed) |
-| **Client TypeScript** | `npm run typecheck` (`tsc --noEmit`) in `client/` | All frontend TS sources | `COMPLETED` — Exited `0` (`0` errors) |
-| **Client ESLint** | `npm run lint` (`eslint .`) in `client/` | Entire `client/` workspace | `COMPLETED` — Exited `0` (`0` errors, `0` warnings) |
-| **Client Production Build & PWA** | `npm run build` (`tsc -b && vite build`) in `client/` | Full app compile + bundle + SW generation | `COMPLETED` — Exited `0` (`✓ built in 5.90s`, 3694 modules) |
-| **Live Full-Stack E2E / UI Runtime** | Manual browser walkthrough against MongoDB + Express | Interactive CRUD, uploads, PDF preview, PWA install | `NEEDS VERIFICATION` — Requires running backend + MongoDB + Cloudinary credentials |
+| Landing Page Component / Feature | Status | Notes |
+| :--- | :--- | :--- |
+| **Route Architecture (`/`)** | `COMPLETED` | Lazy-loaded public `LandingPage.tsx` outside `ProtectedRoute`, leaving `/dashboard` (`start_url`) protected and PWA intact. |
+| **Sticky Progress Navbar & Mobile Drawer (`LandingNavbar.tsx`)** | `COMPLETED` | Top burgundy/gold scroll-progress bar, blur backdrop transition on scroll, smooth section links, `Login`, `Get Started`, animated mobile drawer. |
+| **Hero Section (`HeroSection.tsx`)** | `COMPLETED` | Staggered Motion headline, GSAP preview frame reveal, parallax floating cards, *"Explore the Dashboard"* (guest login) & *"Discover Features"* CTAs. |
+| **Product Dashboard Showcase (`DashboardShowcase.tsx`)** | `COMPLETED` | Browser-framed preview with illustrative INR KPIs, budget/stage bars, Recharts bar chart (`#6F1029`), and sample ledger activity. |
+| **Value Proposition & 8-Module Bento Grid (`ValueProposition.tsx`, `FeaturesSection.tsx`)** | `COMPLETED` | 4 benefit cards and asymmetric bento cards covering Dashboard, Stages, Expenses, Payments, Vendors, Materials, Receipts, Contracts & Agreements. |
+| **How It Works, Financial & Construction Showcases** | `COMPLETED` | 4-step connected timeline (`HowItWorksSection.tsx`), INR donut chart (`FinancialShowcase.tsx`), animated milestone timeline (`ConstructionShowcase.tsx`). |
+| **Security & Interactive Tabbed Demo (`SecuritySection.tsx`, `InteractiveDemo.tsx`)** | `COMPLETED` | Verified session/cookie & Cloudinary security summary on `#292626` charcoal; `layoutId` animated 5-module interactive preview tabs. |
+| **Guest Access CTA, FAQ, Final CTA & Footer** | `COMPLETED` | Wired `GuestAccessSection` & `FinalCTA` to live `guestLogin`, accessible 10-item accordion (`FAQSection.tsx`), verified-only links & dynamic year in `LandingFooter.tsx`. |
+| **SEO & Motion/Lenis Smooth Scroll (`index.html`, `animations.ts`)** | `COMPLETED` | Meta title, description, robots, Open Graph, Twitter cards; scoped Lenis smooth scroll with OS `prefers-reduced-motion` guard. |
+| **Live Browser Visual & Scroll Walkthrough** | `COMPLETED` (Public Routes) / `BLOCKED` (Auth Routes) | Verified `/` and `/login` on Chromium across Desktop (`1440x900`), Tablet (`768x1024`), and Mobile (`375x812`) with zero horizontal overflow; `/dashboard` and authenticated domain modules require live backend + MongoDB running (`Unable to start guest session` / CORS against standalone Vite preview). |
 
 ---
 
-## 9. Outstanding Tasks & Next Priorities
+## 9. Project-Wide UI/UX Readability, Contrast & Visual Quality Audit (2026-12-15)
+
+| Audit Area | Status | Details & Fixes Applied |
+| :--- | :--- | :--- |
+| **Global CSS Cascade (`index.css`)** | `COMPLETED` | Wrapped base resets and `h1`–`h6` defaults inside `@layer base` and removed overriding `color: var(--foreground)` from headings so `text-white` works reliably on `#292626` charcoal and `#6F1029` burgundy sections. Tuned `--muted-foreground` to `#5F5555` for WCAG AA contrast across all warm surfaces and set base body text to `15px`/`16px` (`line-height: 1.6`). |
+| **Shared Primitives (`button-variants.ts`, `badge.tsx`, `card.tsx`, `page-header.tsx`, `form-controls.tsx`)** | `COMPLETED` | Upgraded button sizing (`min-h-11` default, `min-h-12` lg CTA) and charcoal contrast on gold secondary variants; enforced crisp neutral/danger badge borders; expanded card padding (`p-5 sm:p-6`); raised form labels to `14px` and page titles to `24px–30px`. |
+| **Landing Page Readability & Layout (`components/landing/*`, `animations.ts`)** | `COMPLETED` | Repositioned Hero highlight cards beneath the preview card to prevent corner overlap; prevented tab wrapping in `InteractiveDemo`; replaced all `10px`–`11px` labels with `>= 12px`; raised dark-section copy contrast (`SecuritySection`, `GuestAccessSection`, `FinalCTA`, `LandingFooter`); lowered `LANDING_VIEWPORT.amount` to `0.05` so tall sections reveal cleanly. |
+| **Authenticated Modules & Soft-Surface Icon Contrast** | `COMPLETED` | Fixed white-on-soft-pink icon/pill text contrast in `SettingsPage.tsx` (`bg-brand-soft text-brand`) and `SupplierAgreementForm.tsx`; upgraded all inline action/submit buttons across `DashboardPage`, `HousePage`, `StageForm`, `StageReorder`, `VendorForm`, `VendorDetailsDialog`, `MaterialForm`, `MaterialReceiptForm`, `PaymentForm`, `ExpenseFormDialog`, `ReceiptUploadForm`, `ReceiptLinkDialog`, and all `*EmptyState` components; eliminated sub-`12px` labels across `AppShell`, `LoginPage`, `DashboardSummaries`, `Contract*`, `SupplierAgreement*`, and `StageProgressSummary`. |
+
+---
+
+## 10. Testing & Build Verification Results (2026-12-15)
+
+| Check | Command | Scope | Result |
+| :--- | :--- | :--- | :--- |
+| **Server TypeScript** | `npm run typecheck` (`tsc --noEmit`) in `server/` | All backend TS sources (prior backend edit check) | `COMPLETED` — Exited `0` (`0` errors) |
+| **Server Build** | `npm run build` (`tsc`) in `server/` | Server JS compilation (prior backend edit check) | `COMPLETED` — Exited `0` |
+| **Server Vitest Integration** | `npm test` (`vitest run`) in `server/` | `tests/guestAuth.test.ts` (5 tests, prior check) | `COMPLETED` — Exited `0` (`5/5` passed) |
+| **Client TypeScript** | `npm run typecheck` (`tsc --noEmit`) in `client/` | All frontend TS sources after final visual/readability fixes | `COMPLETED` — Exited `0` (`0` errors) |
+| **Client ESLint** | `npm run lint` (`eslint .`) in `client/` | Entire `client/` workspace after final visual/readability fixes | `COMPLETED` — Exited `0` (`0` errors, `0` warnings) |
+| **Client Production Build & PWA** | `npm run build` (`tsc -b && vite build`) in `client/` | Full app + LandingPage + SW bundle after final visual/readability fixes | `COMPLETED` — Exited `0` (`✓ built in 5.57s`, 3714 modules, 68 precache entries) |
+| **Live Browser Inspection (`/` & `/login`)** | `vite preview` (`127.0.0.1:4173`) + Chromium inspector | `1440x900`, `768x1024`, `375x812`, interactive tabs, FAQ, mobile drawer, password toggle | `COMPLETED` — Zero overflow, zero stuck `opacity: 0`, high contrast verified via screenshots |
+| **Live Authenticated Flow (`/dashboard` & CRUD)** | Browser check via `Continue as Guest` | Requires running backend + MongoDB server | `BLOCKED` — Standalone frontend preview hits CORS / unreachable API (`Unable to start guest session`) |
+
+---
+
+## 11. Outstanding Tasks & Next Priorities
 
 1. **Runtime Smoke Verification:** Start `server` (`npm run dev`) and `client` (`npm run dev` or `npm run preview`) with `.env` configured to verify end-to-end CRUD, Cloudinary uploads, PDF previews, and PWA standalone installation in Chrome/mobile.
 2. **Stage Restore Backend Route:** Implement `PATCH /api/stages/:stageId/restore` on the backend to match `restoreStage` on the frontend.

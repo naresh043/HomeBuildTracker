@@ -182,7 +182,7 @@ function MobileBottomNavItem({ item }: { item: NavItemConfig }) {
       to={item.path}
       className={({ isActive }) =>
         cn(
-          "group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-medium transition-colors",
+          "group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs font-medium transition-colors",
           isActive ? "text-primary" : "text-muted-foreground hover:text-foreground",
         )
       }
@@ -363,7 +363,7 @@ export default function AppShell() {
                   <p className="truncate text-sm font-bold tracking-tight text-foreground">
                     HomeBuild
                   </p>
-                  <p className="truncate text-[11px] font-medium text-muted-foreground">
+                  <p className="truncate text-xs font-medium text-muted-foreground">
                     Sanjeev&apos;s Tracker
                   </p>
                 </div>
@@ -404,7 +404,7 @@ export default function AppShell() {
             {visibleNavGroups.map((group) => (
               <div key={group.id} className="space-y-1">
                 {!sidebarCollapsed ? (
-                  <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
+                  <p className="px-3 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                     {group.label}
                   </p>
                 ) : (
@@ -440,17 +440,17 @@ export default function AppShell() {
               {!sidebarCollapsed && (
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <p className="truncate text-xs font-semibold text-foreground">
+                    <p className="truncate text-sm font-semibold text-foreground">
                       {user?.name || "Signed in"}
                     </p>
                     {isGuest && (
-                      <span className="shrink-0 rounded-full border border-gold/45 bg-gold-soft px-1.5 py-0.5 text-[10px] font-semibold text-gold-foreground">
+                      <span className="shrink-0 rounded-full border border-gold/55 bg-gold-soft px-2 py-0.5 text-xs font-semibold text-gold-foreground">
                         Guest
                       </span>
                     )}
                   </div>
                   {user?.email && (
-                    <p className="truncate text-[11px] text-muted-foreground">
+                    <p className="truncate text-xs text-muted-foreground">
                       {isGuest ? "Read-only demo" : user.email}
                     </p>
                   )}
@@ -483,7 +483,7 @@ export default function AppShell() {
                   <p className="truncate text-sm font-bold tracking-tight text-foreground">
                     HomeBuild Tracker
                   </p>
-                  <p className="truncate text-[11px] text-muted-foreground">
+                  <p className="truncate text-xs text-muted-foreground">
                     {pageContext.title}
                   </p>
                 </div>
@@ -491,10 +491,10 @@ export default function AppShell() {
 
               {/* Desktop Context & Breadcrumb */}
               <div className="hidden min-w-0 lg:block">
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-xs sm:text-[13px] text-muted-foreground">
                   <span>{pageContext.section}</span>
-                  <ChevronRight className="h-3 w-3 opacity-60" aria-hidden="true" />
-                  <span className="font-medium text-foreground">{pageContext.title}</span>
+                  <ChevronRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+                  <span className="font-semibold text-foreground">{pageContext.title}</span>
                 </div>
                 <p className="truncate text-xs text-muted-foreground">
                   {pageContext.subtitle}
@@ -505,7 +505,7 @@ export default function AppShell() {
             {/* Desktop User Profile Menu */}
             <div className="hidden items-center gap-2.5 lg:flex" ref={profileMenuRef}>
               {isGuest && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/45 bg-gold-soft px-3 py-1 text-xs font-semibold text-gold-foreground">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/55 bg-gold-soft px-3 py-1 text-xs font-semibold text-gold-foreground">
                   <Compass className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   Guest Mode
                 </span>
@@ -518,10 +518,10 @@ export default function AppShell() {
                   onClick={() => setProfileMenuOpen((open) => !open)}
                   className="flex min-h-10 items-center gap-2.5 rounded-xl border border-border bg-background px-2.5 py-1.5 text-left transition-colors hover:bg-muted/70"
                 >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-[11px] font-semibold text-primary-foreground">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground">
                     {userInitials}
                   </span>
-                  <span className="max-w-[140px] truncate text-xs font-medium text-foreground">
+                  <span className="max-w-[140px] truncate text-sm font-medium text-foreground">
                     {user?.name || "Account"}
                   </span>
                   <ChevronDown
@@ -548,7 +548,7 @@ export default function AppShell() {
                           {user?.name || "Signed in"}
                         </p>
                         {user?.email && (
-                          <p className="truncate text-[11px] text-muted-foreground">
+                          <p className="truncate text-xs text-muted-foreground">
                             {user.email}
                           </p>
                         )}
@@ -585,8 +585,8 @@ export default function AppShell() {
             {/* Mobile Guest Indicator + Hamburger Button */}
             <div className="flex items-center gap-2 lg:hidden">
               {isGuest && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-gold/45 bg-gold-soft px-2.5 py-1 text-[11px] font-semibold text-gold-foreground">
-                  <Compass className="h-3 w-3 text-primary" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-gold/55 bg-gold-soft px-2.5 py-1 text-xs font-semibold text-gold-foreground">
+                  <Compass className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   Guest
                 </span>
               )}
@@ -627,7 +627,7 @@ export default function AppShell() {
                   >
                     {visibleNavGroups.map((group) => (
                       <div key={group.id} className="space-y-1">
-                        <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                        <p className="px-3 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                           {group.label}
                         </p>
                         {group.items.map((item) => (
@@ -688,10 +688,10 @@ export default function AppShell() {
                   aria-live="polite"
                   className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:px-8"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-gold/45 bg-gold-soft/90 px-4 py-2.5 text-xs text-foreground shadow-xs sm:text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-gold/55 bg-gold-soft/90 px-4 py-3 text-sm text-foreground shadow-xs">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold text-primary-foreground">
-                        <Compass className="h-3 w-3" aria-hidden="true" />
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
+                        <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                         Guest Mode
                       </span>
                       <span className="text-foreground">
@@ -701,7 +701,7 @@ export default function AppShell() {
                     <button
                       type="button"
                       onClick={() => void handleLogout()}
-                      className="inline-flex min-h-8 shrink-0 items-center rounded-lg border border-primary/35 bg-card px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft"
+                      className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-primary/45 bg-card px-3.5 text-xs sm:text-sm font-semibold text-primary transition-colors hover:bg-primary-soft"
                     >
                       Sign in as owner
                     </button>
@@ -727,7 +727,7 @@ export default function AppShell() {
                 aria-label="Open all modules menu"
                 onClick={() => setMobileMenuOpen((open) => !open)}
                 className={cn(
-                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-medium transition-colors",
+                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs font-medium transition-colors",
                   mobileMenuOpen ? "text-brand" : "text-muted-foreground hover:text-foreground",
                 )}
               >

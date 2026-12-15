@@ -10,8 +10,8 @@ import type {
 
 function MiniMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-border/70 bg-muted/35 p-3">
-      <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
+    <div className="min-w-0 rounded-xl border border-border/70 bg-muted/35 p-3.5">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <p className="tabular-nums mt-1 break-words text-sm font-semibold text-foreground sm:text-base">
         {value}
       </p>
@@ -149,7 +149,7 @@ export function DashboardSummaries({
                       <p className="tabular-nums text-sm font-bold text-foreground">
                         {formatCurrency(contract.outstanding)}
                       </p>
-                      <p className="text-[11px] text-muted-foreground">outstanding</p>
+                      <p className="text-xs text-muted-foreground">outstanding</p>
                     </div>
                   </div>
                 ))}

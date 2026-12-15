@@ -127,16 +127,16 @@ export default function LoginPage() {
               <Home className="h-7 w-7" aria-hidden="true" />
             </div>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/45 bg-gold-soft px-3 py-0.5 text-[11px] font-semibold tracking-wide text-gold-foreground uppercase">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/55 bg-gold-soft px-3.5 py-1 text-xs font-semibold tracking-wide text-gold-foreground uppercase">
               <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               Private Family Workspace
             </span>
 
-            <h1 className="mt-3 text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="mt-3.5 text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
               HomeBuild Tracker
             </h1>
 
-            <p className="mt-1.5 text-sm text-muted-foreground">
+            <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">
               Sign in to manage construction stages, payments, and receipts.
             </p>
           </div>
@@ -157,7 +157,7 @@ export default function LoginPage() {
                 onChange={(event) => setEmail(event.target.value)}
                 disabled={busy}
                 required
-                className="min-h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
+                className="min-h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60 sm:text-[15px]"
               />
             </div>
 
@@ -177,7 +177,7 @@ export default function LoginPage() {
                   onChange={(event) => setPassword(event.target.value)}
                   disabled={busy}
                   required
-                  className="min-h-11 w-full rounded-xl border border-input bg-background px-3.5 pr-11 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="min-h-11 w-full rounded-xl border border-input bg-background px-3.5 pr-11 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60 sm:text-[15px]"
                 />
 
                 <button
@@ -224,13 +224,13 @@ export default function LoginPage() {
 
           <div className="my-5 flex items-center gap-3" role="separator" aria-label="or">
             <span className="h-px flex-1 bg-border" />
-            <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+            <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               OR
             </span>
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <Button
               type="button"
               variant="outline"
@@ -252,7 +252,7 @@ export default function LoginPage() {
               )}
             </Button>
 
-            <p className="text-center text-xs text-muted-foreground">
+            <p className="text-center text-xs sm:text-[13px] text-muted-foreground">
               Explore HomeBuild Tracker using a read-only demo account.
             </p>
           </div>

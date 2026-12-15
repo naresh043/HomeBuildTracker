@@ -14,6 +14,8 @@ import PublicRoute from "./PublicRoute";
 // LAZY-LOADED APPLICATION PAGES
 // =========================================================
 
+const LandingPage = lazy(() => import("@/pages/LandingPage"));
+
 const DashboardPage = lazy(() => import("@/pages/Dashboard/DashboardPage"));
 
 const HousePage = lazy(() => import("@/pages/House/HousePage"));
@@ -44,8 +46,17 @@ export default function AppRoutes() {
   return (
     <Routes>
       {/* =====================================================
-          PUBLIC
+          PUBLIC LANDING & AUTH
       ===================================================== */}
+
+      <Route
+        path="/"
+        element={
+          <LazyPage>
+            <LandingPage />
+          </LazyPage>
+        }
+      />
 
       <Route element={<PublicRoute />}>
         <Route path="/login" element={<LoginPage />} />
@@ -203,7 +214,7 @@ export default function AppRoutes() {
           FALLBACK
       ===================================================== */}
 
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

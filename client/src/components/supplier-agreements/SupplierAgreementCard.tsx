@@ -78,7 +78,7 @@ export default function SupplierAgreementCard({
       <div className="mt-3 flex flex-wrap gap-1.5">
         {materialNames.length > 0 ? (
           materialNames.slice(0, 4).map((name) => (
-            <Badge key={name} variant="outline" className="text-[11px]">
+            <Badge key={name} variant="outline">
               {name}
             </Badge>
           ))
@@ -88,14 +88,14 @@ export default function SupplierAgreementCard({
           </span>
         )}
         {materialNames.length > 4 && (
-          <Badge variant="neutral" className="text-[11px]">
+          <Badge variant="neutral">
             +{materialNames.length - 4} more
           </Badge>
         )}
       </div>
 
-      <div className="mt-4 flex-1 rounded-xl border border-border/70 bg-muted/35 p-3.5">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="mt-4 flex-1 rounded-xl border border-border/70 bg-muted/35 p-4">
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           Advance commitment
         </p>
         <p className="mt-1 text-xl font-bold tracking-tight text-foreground tabular-nums">

@@ -40,7 +40,7 @@ export default function VendorDetailsDialog({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted"
+              className="min-h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
             >
               Close
             </button>
@@ -51,7 +51,7 @@ export default function VendorDetailsDialog({
                   onClose();
                   onRestore(vendor);
                 }}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 Restore vendor

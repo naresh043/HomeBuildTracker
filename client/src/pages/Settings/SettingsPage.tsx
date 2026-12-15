@@ -157,7 +157,7 @@ export default function SettingsPage() {
             <CardHeader>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand-foreground">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
                     <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div>
@@ -172,16 +172,16 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-border/70 bg-muted/35 p-3">
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                <div className="rounded-xl border border-border/70 bg-muted/35 p-3.5">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     Signed-in user
                   </p>
                   <p className="mt-1 truncate text-sm font-semibold text-foreground">
                     {user?.name ?? "Unavailable"}
                   </p>
                 </div>
-                <div className="rounded-xl border border-border/70 bg-muted/35 p-3">
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                <div className="rounded-xl border border-border/70 bg-muted/35 p-3.5">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     Email address
                   </p>
                   <p className="mt-1 truncate text-sm font-semibold text-foreground">
@@ -190,8 +190,8 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3">
-                <p className="text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3.5">
+                <p className="text-xs sm:text-sm text-muted-foreground">
                   Sign out to clear the session cookie on this device.
                 </p>
                 <Button
@@ -403,8 +403,8 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-border/70 bg-muted/35 p-3">
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                <div className="rounded-xl border border-border/70 bg-muted/35 p-3.5">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     Backend API health
                   </p>
                   <div className="mt-1.5 flex items-center gap-2">
@@ -428,8 +428,8 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-border/70 bg-muted/35 p-3">
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                <div className="rounded-xl border border-border/70 bg-muted/35 p-3.5">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     Display mode
                   </p>
                   <div className="mt-1.5 flex items-center gap-2">

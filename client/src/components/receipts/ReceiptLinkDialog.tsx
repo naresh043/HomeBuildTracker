@@ -89,7 +89,7 @@ export default function ReceiptLinkDialog({
             type="button"
             disabled={isLinking}
             onClick={onClose}
-            className="min-h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted disabled:opacity-50"
+            className="min-h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-55"
           >
             Close
           </button>
@@ -97,7 +97,7 @@ export default function ReceiptLinkDialog({
             type="button"
             disabled={!selected || isLinking}
             onClick={() => onLink(kind, selected)}
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary disabled:opacity-55"
           >
             {isLinking ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

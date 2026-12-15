@@ -220,14 +220,14 @@ export default function StageForm({
           type="button"
           onClick={onClose}
           disabled={isSubmitting}
-          className="min-h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted disabled:opacity-50"
+          className="min-h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-55"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary disabled:opacity-55"
         >
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {isSubmitting ? "Creating…" : "Create stage"}
@@ -277,7 +277,7 @@ export default function StageForm({
         </FormField>
 
         <div>
-          <span className="mb-1.5 block text-xs font-medium text-foreground sm:text-sm">
+          <span className="mb-1.5 block text-sm font-medium text-foreground">
             Current order
           </span>
           <div className="flex min-h-11 items-center rounded-xl border border-border bg-muted/40 px-3.5 text-sm font-medium text-muted-foreground">
@@ -352,14 +352,14 @@ export default function StageForm({
           type="button"
           onClick={onClose}
           disabled={isSubmitting}
-          className="min-h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted disabled:opacity-50"
+          className="min-h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-55"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary disabled:opacity-55"
         >
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {isSubmitting ? "Saving…" : "Save changes"}

@@ -489,7 +489,7 @@ function HouseEditDialog({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary disabled:opacity-60"
           >
             {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {isSubmitting ? "Saving…" : "Save changes"}
@@ -605,7 +605,7 @@ function HouseEmptyState({
         <button
           type="submit"
           disabled={isInitializing}
-          className="mx-auto mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-60"
+          className="mx-auto mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary disabled:opacity-60"
         >
           {isInitializing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {isInitializing ? "Initializing…" : "Initialize house"}

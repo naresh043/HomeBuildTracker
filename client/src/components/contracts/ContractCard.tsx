@@ -77,14 +77,14 @@ export default function ContractCard({
         </Badge>
       </div>
 
-      <div className="mt-4 flex-1 rounded-xl border border-border/70 bg-muted/35 p-3.5">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="mt-4 flex-1 rounded-xl border border-border/70 bg-muted/35 p-4">
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           Estimated contract value
         </p>
         <p className="mt-1 text-xl font-bold tracking-tight text-foreground tabular-nums">
           {formatContractCurrency(contract.estimatedAmount)}
         </p>
-        <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">
+        <p className="mt-1.5 text-xs sm:text-[13px] text-muted-foreground tabular-nums">
           Rate {formatContractCurrency(contract.rate)}
           {contract.measurement === null ? " fixed" : ` × ${contract.measurement}`}{" "}
           · Advance {formatContractCurrency(contract.advanceAmount)}
@@ -92,12 +92,12 @@ export default function ContractCard({
         {(contract.scopeIncluded.length > 0 || contract.scopeExcluded.length > 0) && (
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {contract.scopeIncluded.length > 0 && (
-              <Badge variant="outline" className="text-[11px]">
+              <Badge variant="outline">
                 {contract.scopeIncluded.length} included
               </Badge>
             )}
             {contract.scopeExcluded.length > 0 && (
-              <Badge variant="outline" className="text-[11px]">
+              <Badge variant="outline">
                 {contract.scopeExcluded.length} excluded
               </Badge>
             )}

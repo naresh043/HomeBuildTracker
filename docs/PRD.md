@@ -118,6 +118,26 @@ Each feature module preserves its backend API integration and extends the UI wit
 - **Construction Stages:** Progress bar summary, ordered cards with HTML5 drag-and-drop & accessible move-up/move-down buttons, initialize-defaults CTA, add/edit modal, and delete confirmation.
 - **Vendors, Materials, Material Receipts, Payments, Expenses, Receipts, Contracts, Supplier Agreements, Settings:** Documented individually in Sections 12–21 below.
 
+### 11B. Public SaaS Landing Page Requirements (`/` Route)
+
+- **Route Separation & Security:** The public `/` route (`client/src/pages/LandingPage.tsx`) is accessible to unauthenticated visitors without exposing any private family records or bypassing `/dashboard` `ProtectedRoute` authentication. Installed PWA launches directly into `/dashboard` (`start_url: "/dashboard"`).
+- **Regal Nuptial Minimal Aesthetic:** Uses `#6F1029` (Deep Burgundy), `#B9A17D` (Muted Gold), `#7B1530` (Rich Wine Burgundy hover/grad), `#292626` (Charcoal dark sections/headings/footer), `#F5EEEE` warm cream background, `#FFFFFF` cards, `#F8F2F1` secondary surface, `#E9DEDE` borders, and distinct semantic status tones.
+- **13 Marketing Sections:**
+  1. Sticky Reading-Progress Navbar (`LandingNavbar.tsx`) with smooth section anchor scrolling (`Home`, `Features`, `How It Works`, `Benefits`, `FAQ`), `Login`, `Get Started`, and animated mobile drawer.
+  2. Split Hero (`HeroSection.tsx`) with staggered reveal, GSAP entrance preview frame, parallax floating cards, *"Explore the Dashboard"* (guest auth flow), and *"Discover Features"* CTAs.
+  3. Browser-Framed Product Dashboard Showcase (`DashboardShowcase.tsx`) displaying sample KPIs, progress/budget meters, Recharts monthly bar chart, and recent ledger activity.
+  4. Value Proposition (`ValueProposition.tsx`) with 4 verified value pillars (no fabricated metrics or testimonials).
+  5. Asymmetric Interactive Bento Features Grid (`FeaturesSection.tsx`) showcasing all 8 actual workspace modules with mini previews.
+  6. 4-Step How It Works Timeline (`HowItWorksSection.tsx`) with animated horizontal desktop / vertical mobile connecting progress.
+  7. Financial Management Showcase (`FinancialShowcase.tsx`) featuring Indian currency (`₹`) KPIs, Recharts donut breakdown, and animated budget meter.
+  8. Construction Progress Showcase (`ConstructionShowcase.tsx`) with milestone statuses and viewport-animated completion bar.
+  9. Security & Data Integrity Section (`SecuritySection.tsx`) on `#292626` charcoal highlighting verified session/cookie, Multer/Cloudinary, audit, and guest read-only protections.
+  10. Interactive Tabbed Product Demo (`InteractiveDemo.tsx`) switching smoothly across `Dashboard`, `Construction`, `Payments`, `Expenses`, and `Materials` via Motion `layoutId` and `AnimatePresence`.
+  11. Guest Access Conversion Section (`GuestAccessSection.tsx`) connecting *"Explore as Guest"* directly to `POST /api/auth/guest`.
+  12. Accessible 10-Question FAQ Accordion (`FAQSection.tsx`) with `aria-expanded` / `aria-controls` keyboard support.
+  13. Final CTA & Footer (`FinalCTA.tsx`, `LandingFooter.tsx`) with verified links (`Home`, `Features`, `How It Works`, `Guest Access`, `Login`) and dynamic copyright year.
+- **SEO & Motion Architecture:** Title, description, robots, Open Graph, and Twitter metadata configured in `client/index.html` without inventing external domains or legal links. Combines single scoped `Lenis` smooth scrolling, `GSAP` hero entrance timeline, and `Motion` scroll/stagger/parallax interactions with `prefers-reduced-motion` support.
+
 ---
 
 ## 12. Authentication Requirements
@@ -228,9 +248,13 @@ Each feature module preserves its backend API integration and extends the UI wit
   - **Secondary:** Muted Gold / Warm Taupe `#B9A17D` (`--gold`) — secondary buttons, financial accents, chart highlights, supporting badges.
   - **Tertiary:** Rich Wine Burgundy `#7B1530` (`--tertiary`) — primary button hover states, gradient combinations, selected highlights.
   - **Neutral Charcoal:** `#292626` (`--foreground`, `--neutral`) — main text, headings, labels, high-contrast dark surfaces.
-  - **Supporting Surfaces & Text:** Main background `#F5EEEE`, Card surface `#FFFFFF`, Secondary surface `#F8F2F1`, Borders `#E9DEDE`, Muted text `#766B6B`, Light burgundy surface `#F5E6EA`, Light gold surface `#F3EBDD`.
+  - **Supporting Surfaces & Text:** Main background `#F5EEEE`, Card surface `#FFFFFF`, Secondary surface `#F8F2F1`, Borders `#E9DEDE`, Muted foreground `#5F5555` (tuned warm charcoal-taupe for WCAG AA `>= 4.5:1` contrast across `#FFFFFF`, `#F5EEEE`, `#F8F2F1`, `#F5E6EA`, and `#F3EBDD`), Light burgundy surface `#F5E6EA`, Light gold surface `#F3EBDD`.
   - **Semantic Status Colors (Preserved Distinct):** Emerald Success (`#059669`), Amber Warning (`#D97706`), Rose Destructive (`#E11D48`), Blue Info (`#2563EB`).
-- **Button Hierarchy & Elevation:** Primary (`#6F1029` -> hover `#7B1530`, white text), Outlined (`#6F1029` border/text with `#F5E6EA` hover), Secondary (`#F3EBDD` muted gold tint), Destructive (`#E11D48`), warm charcoal shadows (`shadow-card`, `shadow-card-hover`, `shadow-dialog`), and `rounded-xl` / `rounded-2xl` geometry.
+- **Typography Scale & CSS Cascade:**
+  - Base element resets (`*`, `html`, `body`, `h1`–`h6`, `p`, `a`, form controls) live inside `@layer base` in `client/src/index.css` with inherited heading color so Tailwind utility classes (such as `text-white` on `#292626` charcoal and `#6F1029` burgundy sections) never get overridden by global defaults.
+  - Standardized sizing: body text `15px–16px` (`line-height: 1.6`), hero display `36px` mobile / `54px` desktop, section headings `28px` mobile / `36px` desktop, page titles `24px–30px`, form labels `14px`, card titles `18px–20px`, and minimum metadata sizing of `12px` (`text-xs`) throughout the landing page and application modules.
+- **Button Hierarchy & Elevation:** Primary (`#6F1029` -> hover `#7B1530`, white text, `min-h-11` default / `min-h-12` CTA), Outlined (`#6F1029` border/text with `#F5E6EA` hover), Secondary (`#F3EBDD` / `#B9A17D` gold tint paired strictly with `#292626` charcoal text for contrast), Destructive (`#E11D48`), warm charcoal shadows (`shadow-card`, `shadow-card-hover`, `shadow-dialog`), and `rounded-xl` / `rounded-2xl` geometry.
+- **Card Spacing & Contrast Guardrails:** Generous internal padding (`20px–24px` across `CardHeader`, `CardContent`, landing bento cards, and KPI cards), non-overlapping Hero highlight cards arranged beneath the preview frame, pure `#FFFFFF` / `#F5EEEE` copy on dark charcoal (`#292626`) and burgundy (`#6F1029`) surfaces, and high-contrast `text-brand` icons on soft burgundy surfaces (`bg-brand-soft`).
 
 ---
 

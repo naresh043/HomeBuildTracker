@@ -272,10 +272,10 @@ export default function MaterialReceiptForm({
         </FormField>
       </div>
 
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-indigo-200/70 bg-brand-soft/60 px-4 py-3">
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/25 bg-brand-soft/60 px-4 py-3">
         <div>
-          <p className="text-xs font-medium text-brand">Estimated total</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs font-semibold text-brand">Estimated total</p>
+          <p className="text-xs text-muted-foreground">
             Final total is calculated by the server
           </p>
         </div>
@@ -301,7 +301,7 @@ export default function MaterialReceiptForm({
           type="button"
           onClick={onCancel}
           disabled={isSubmitting}
-          className="min-h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted disabled:opacity-50"
+          className="min-h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-55"
         >
           Cancel
         </button>
@@ -314,7 +314,7 @@ export default function MaterialReceiptForm({
             !materials.length ||
             !stages.length
           }
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary disabled:opacity-55"
         >
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {isSubmitting ? "Saving…" : receipt ? "Save changes" : "Add receipt"}

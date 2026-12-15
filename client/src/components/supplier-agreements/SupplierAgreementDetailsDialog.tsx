@@ -51,8 +51,8 @@ function errorMessage(error: unknown, fallback: string) {
 
 function InfoTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-border/70 bg-muted/35 p-3">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+    <div className="min-w-0 rounded-xl border border-border/70 bg-muted/35 p-3.5">
+      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
         {label}
       </p>
       <p className="mt-1 break-words text-sm font-semibold text-foreground tabular-nums">

@@ -254,8 +254,8 @@ export default function ContractForm({
         </FormField>
       </div>
 
-      <div className="rounded-xl border border-border/70 bg-muted/40 p-3.5">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="rounded-xl border border-border/70 bg-muted/40 p-4">
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           Estimated contract value preview
         </p>
         <p className="mt-1 text-lg font-bold tracking-tight text-foreground tabular-nums">

@@ -37,7 +37,7 @@
   --secondary-soft: #f3ebdd;
 
   --muted: #f8f2f1;
-  --muted-foreground: #766b6b;
+  --muted-foreground: #5f5555;
 
   --accent: #f5e6ea;
   --accent-foreground: #6f1029;
@@ -149,119 +149,121 @@
   --font-sans: var(--font-sans);
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  border-color: var(--border);
-}
-
-html {
-  min-width: 320px;
-  min-height: 100%;
-  background: var(--background);
-  font-family: var(--font-sans);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-body {
-  min-width: 320px;
-  min-height: 100vh;
-  margin: 0;
-  background:
-    radial-gradient(ellipse 80% 42% at 50% -10%, rgba(111, 16, 41, 0.055), transparent 60%),
-    radial-gradient(circle at top right, rgba(185, 161, 125, 0.14), transparent 46%),
-    var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.5;
-  letter-spacing: -0.008em;
-  overflow-x: hidden;
-}
-
-@media (min-width: 640px) {
-  body {
-    font-size: 15px;
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-color: var(--border);
   }
-}
 
-#root {
-  min-width: 320px;
-  min-height: 100vh;
-}
+  html {
+    min-width: 320px;
+    min-height: 100%;
+    background: var(--background);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-/* Typography Hierarchy */
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  margin: 0;
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  font-weight: 650;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    background:
+      radial-gradient(ellipse 80% 42% at 50% -10%, rgba(111, 16, 41, 0.055), transparent 60%),
+      radial-gradient(circle at top right, rgba(185, 161, 125, 0.14), transparent 46%),
+      var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.6;
+    letter-spacing: -0.008em;
+    overflow-x: hidden;
+  }
 
-p {
-  margin: 0;
-}
+  @media (min-width: 640px) {
+    body {
+      font-size: 16px;
+    }
+  }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+  #root {
+    min-width: 320px;
+    min-height: 100vh;
+  }
 
-/* Form Controls */
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
+  /* Typography Hierarchy — layered so utility classes (e.g. text-white) always override */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
 
-button,
-[role="button"] {
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
+  p {
+    margin: 0;
+  }
 
-button:disabled,
-[aria-disabled="true"] {
-  cursor: not-allowed;
-}
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 
-input,
-textarea,
-select {
-  color: var(--foreground);
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: var(--muted-foreground);
-  opacity: 0.78;
-}
-
-input[type="search"]::-webkit-search-decoration,
-input[type="search"]::-webkit-search-cancel-button,
-input[type="search"]::-webkit-search-results-button,
-input[type="search"]::-webkit-search-results-decoration {
-  -webkit-appearance: none;
-}
-
-@media (max-width: 639px) {
+  /* Form Controls */
+  button,
   input,
-  select,
-  textarea {
-    font-size: 16px;
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  input,
+  textarea,
+  select {
+    color: var(--foreground);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted-foreground);
+    opacity: 0.82;
+  }
+
+  input[type="search"]::-webkit-search-decoration,
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-results-button,
+  input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+  }
+
+  @media (max-width: 639px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 }
 

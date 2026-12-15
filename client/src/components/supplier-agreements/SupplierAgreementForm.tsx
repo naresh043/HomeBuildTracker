@@ -222,7 +222,7 @@ export default function SupplierAgreementForm({
               {selectedMaterials.map((material) => (
                 <li
                   key={material._id}
-                  className="inline-flex max-w-full items-center gap-1 rounded-full border border-brand/20 bg-brand-soft py-1 pl-3 pr-1 text-xs font-medium text-brand-foreground"
+                  className="inline-flex max-w-full items-center gap-1 rounded-full border border-brand/30 bg-brand-soft py-1 pl-3 pr-1.5 text-xs font-semibold text-brand"
                 >
                   <span className="truncate">{material.name}</span>
                   <button

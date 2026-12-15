@@ -12,13 +12,13 @@ export type BadgeVariant =
   | "outline";
 
 const BADGE_STYLES: Record<BadgeVariant, string> = {
-  neutral: "bg-muted text-muted-foreground border-transparent",
-  brand: "bg-brand-soft text-brand border-primary/25",
-  gold: "bg-gold-soft text-gold-foreground border-gold/45",
-  success: "bg-success-soft text-success-foreground border-emerald-200/70",
-  warning: "bg-warning-soft text-warning-foreground border-amber-200/70",
-  danger: "bg-destructive-soft text-destructive border-rose-200/70",
-  info: "bg-info-soft text-info-foreground border-blue-200/70",
+  neutral: "bg-muted text-foreground/85 border-border/80",
+  brand: "bg-brand-soft text-brand border-primary/30",
+  gold: "bg-gold-soft text-gold-foreground border-gold/55",
+  success: "bg-success-soft text-success-foreground border-emerald-200/80",
+  warning: "bg-warning-soft text-warning-foreground border-amber-200/80",
+  danger: "bg-destructive-soft text-[#9F1239] border-rose-200/80",
+  info: "bg-info-soft text-info-foreground border-blue-200/80",
   outline: "bg-card text-foreground border-border",
 };
 

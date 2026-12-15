@@ -3,13 +3,13 @@ import { Filter, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const fieldInputClass =
-  "min-h-11 w-full min-w-0 rounded-xl border border-input bg-background px-3.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:cursor-not-allowed disabled:opacity-60";
+  "min-h-11 w-full min-w-0 rounded-xl border border-input bg-background px-3.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:cursor-not-allowed disabled:opacity-60 sm:text-[15px]";
 
 export const fieldTextareaClass =
-  "w-full min-w-0 resize-y rounded-xl border border-input bg-background p-3.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full min-w-0 resize-y rounded-xl border border-input bg-background p-3.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:cursor-not-allowed disabled:opacity-60 sm:text-[15px]";
 
 export const fieldLabelClass =
-  "mb-1.5 block text-xs font-medium text-foreground sm:text-sm";
+  "mb-1.5 block text-sm font-medium text-foreground";
 
 export function FormField({
   label,

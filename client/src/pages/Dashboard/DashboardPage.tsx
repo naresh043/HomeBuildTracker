@@ -106,7 +106,7 @@ const BUDGET_BADGE: Record<BudgetHealth, { label: string; variant: BadgeVariant 
 function StageMilestone({ label, stage }: { label: string; stage: DashboardStage | null }) {
   return (
     <div className="min-w-0 rounded-xl border border-border bg-muted/30 p-3.5">
-      <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
         {label}
       </p>
       <p className="mt-1 break-words text-sm font-semibold text-foreground">
@@ -254,7 +254,7 @@ export default function DashboardPage() {
             houseUninitialized ? (
               <Link
                 to="/house"
-                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs hover:bg-primary/90"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary"
               >
                 Set up your house
               </Link>
@@ -283,18 +283,18 @@ export default function DashboardPage() {
           <p className="text-xs font-semibold tracking-wider text-brand uppercase">
             Construction &amp; Finance Overview
           </p>
-          <h1 className="mt-1 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {user?.name ? `Welcome back, ${user.name}` : dashboard.house.name}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
             Monitor house build progress, cash outflow, contractor balances, and receipts.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link
             to="/payments"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Payments
@@ -373,19 +373,19 @@ export default function DashboardPage() {
                 <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                   {dashboard.house.name}
                 </h2>
-                <p className="mt-1 text-sm text-white/80">
+                <p className="mt-1 text-sm text-[#F5EEEE]">
                   Started {formatDate(dashboard.house.startDate)}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
                   <span className="h-2 w-2 rounded-full bg-emerald-400" />
                   {dashboard.house.status.replaceAll("_", " ")}
                 </span>
                 <Link
                   to="/house"
-                  className="inline-flex min-h-9 items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-full border border-white/30 bg-white/15 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-white/25"
                 >
                   Configure
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -396,13 +396,13 @@ export default function DashboardPage() {
 
           <CardContent className="space-y-3 pt-5">
             {currentStage && (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/20 bg-brand-soft/65 p-3.5">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/20 bg-brand-soft/65 p-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-xs">
                     <Hammer className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold tracking-wide text-brand uppercase">
+                    <p className="text-xs font-semibold tracking-wide text-brand uppercase">
                       Current Construction Stage
                     </p>
                     <p className="truncate text-sm font-semibold text-foreground sm:text-base">

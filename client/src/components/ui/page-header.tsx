@@ -71,13 +71,13 @@ export function PageHeader({
           )}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+              <h1 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
                 {title}
               </h1>
               {countLabel && <Badge variant="neutral">{countLabel}</Badge>}
             </div>
             {description && (
-              <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-[15px]">{description}</p>
             )}
           </div>
         </div>

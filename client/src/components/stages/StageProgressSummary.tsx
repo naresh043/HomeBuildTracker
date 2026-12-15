@@ -65,7 +65,7 @@ export default function StageProgressSummary({ stages }: StageProgressSummaryPro
               style={{ width: `${progress}%` }}
             />
           </div>
-          <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
+          <div className="mt-1.5 flex items-center justify-between text-xs font-medium text-muted-foreground">
             <span>0%</span>
             <span>100%</span>
           </div>
