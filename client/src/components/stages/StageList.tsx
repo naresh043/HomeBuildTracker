@@ -1,9 +1,10 @@
 import { ClipboardList } from "lucide-react";
-
 import StageActions from "@/components/stages/StageActions";
 import StageCard from "@/components/stages/StageCard";
-
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/states";
 import type { ConstructionStage } from "@/features/stages/stage.types";
+import { MotionCardItem, MotionGrid } from "@/lib/motion";
 
 interface StageListProps {
   stages: ConstructionStage[];
@@ -26,25 +27,11 @@ export default function StageList({
 }: StageListProps) {
   if (stages.length === 0) {
     return (
-      <section
-        aria-label="Construction stages"
-        className="flex min-h-56 w-full flex-col items-center justify-center rounded-2xl border bg-card px-5 py-8 text-center shadow-sm"
-      >
-        <div
-          aria-hidden="true"
-          className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted"
-        >
-          <ClipboardList className="h-6 w-6 text-muted-foreground" />
-        </div>
-
-        <h2 className="mt-4 text-base font-semibold text-foreground">
-          No construction stages
-        </h2>
-
-        <p className="mt-1 max-w-sm text-sm leading-5 text-muted-foreground">
-          There are currently no stages available for this house.
-        </p>
-      </section>
+      <EmptyState
+        icon={ClipboardList}
+        title="No construction stages"
+        description="There are currently no stages available for this house."
+      />
     );
   }
 
@@ -53,24 +40,19 @@ export default function StageList({
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-foreground">
-            Construction Stages
+            Construction timeline
           </h2>
-
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Track the progress of each construction stage.
+            Track status, dates, and notes for each stage.
           </p>
         </div>
-
-        <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-          {stages.length}
-        </span>
+        <Badge variant="neutral">{stages.length}</Badge>
       </div>
 
-      <div className="space-y-3">
+      <MotionGrid className="space-y-3">
         {stages.map((stage) => (
-          <div key={stage._id} className="relative">
+          <MotionCardItem key={stage._id} className="relative">
             <StageCard stage={stage} onClick={onStageClick} />
-
             <div className="absolute right-3 top-3">
               <StageActions
                 stage={stage}
@@ -81,9 +63,9 @@ export default function StageList({
                 onRestore={onRestoreStage}
               />
             </div>
-          </div>
+          </MotionCardItem>
         ))}
-      </div>
+      </MotionGrid>
     </section>
   );
 }

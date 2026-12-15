@@ -1,7 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
 
-import { Settings } from "lucide-react";
-
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import AppShell from "@/components/layout/AppShell";
@@ -36,10 +34,7 @@ const PaymentsPage = lazy(() => import("@/pages/Payments/PaymentsPage"));
 const ExpensesPage = lazy(() => import("@/pages/Expenses/ExpensesPage"));
 const ContractsPage = lazy(() => import("@/pages/Contracts/ContractsPage"));
 const SupplierAgreementsPage = lazy(() => import("@/pages/SupplierAgreements/SupplierAgreementsPage"));
-
-const FeaturePlaceholderPage = lazy(
-  () => import("@/pages/common/FeaturePlaceholderPage"),
-);
+const SettingsPage = lazy(() => import("@/pages/Settings/SettingsPage"));
 
 function LazyPage({ children }: { children: ReactNode }) {
   return <Suspense fallback={<PageLoadingSkeleton />}>{children}</Suspense>;
@@ -197,11 +192,7 @@ export default function AppRoutes() {
             path="/settings"
             element={
               <LazyPage>
-                <FeaturePlaceholderPage
-                  title="Settings"
-                  description="Manage application and house configuration."
-                  icon={Settings}
-                />
+                <SettingsPage />
               </LazyPage>
             }
           />

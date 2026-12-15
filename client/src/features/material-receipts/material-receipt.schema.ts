@@ -1,18 +1,23 @@
 import { z } from "zod";
-
 import { MATERIAL_UNIT } from "@/features/materials/material.types";
 
-const materialUnitSchema = z.enum(Object.values(MATERIAL_UNIT) as [
-  (typeof MATERIAL_UNIT)[keyof typeof MATERIAL_UNIT],
-  ...(typeof MATERIAL_UNIT)[keyof typeof MATERIAL_UNIT][],
-]);
+const materialUnitSchema = z.enum(
+  Object.values(MATERIAL_UNIT) as [
+    (typeof MATERIAL_UNIT)[keyof typeof MATERIAL_UNIT],
+    ...(typeof MATERIAL_UNIT)[keyof typeof MATERIAL_UNIT][],
+  ],
+);
 
-const dateSchema = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Select a valid date");
+const dateSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Select a valid date");
 
 export const materialReceiptFormSchema = z.object({
   vendorId: z.string().trim().min(1, "Select a vendor"),
   materialId: z.string().trim().min(1, "Select a material"),
   stageId: z.string().trim().min(1, "Select a construction stage"),
+  agreementId: z.string().trim().optional(),
   date: dateSchema,
   quantity: z.coerce
     .number()
@@ -26,4 +31,6 @@ export const materialReceiptFormSchema = z.object({
   notes: z.string().trim().max(1000, "Notes must not exceed 1000 characters"),
 });
 
-export type MaterialReceiptFormValues = z.infer<typeof materialReceiptFormSchema>;
+export type MaterialReceiptFormValues = z.infer<
+  typeof materialReceiptFormSchema
+>;

@@ -1,9 +1,9 @@
-import { ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
 import axios from "axios";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import MaterialReceiptDeleteDialog from "@/components/material-receipts/MaterialReceiptDeleteDialog";
+import MaterialReceiptDetailsDialog from "@/components/material-receipts/MaterialReceiptDetailsDialog";
 import MaterialReceiptEmptyState from "@/components/material-receipts/MaterialReceiptEmptyState";
 import MaterialReceiptErrorState from "@/components/material-receipts/MaterialReceiptErrorState";
 import MaterialReceiptFilters from "@/components/material-receipts/MaterialReceiptFilters";
@@ -11,12 +11,14 @@ import MaterialReceiptFormDialog from "@/components/material-receipts/MaterialRe
 import MaterialReceiptHeader from "@/components/material-receipts/MaterialReceiptHeader";
 import MaterialReceiptList from "@/components/material-receipts/MaterialReceiptList";
 import MaterialReceiptLoadingState from "@/components/material-receipts/MaterialReceiptLoadingState";
+import { PaginationBar, UpdatingBanner } from "@/components/ui/states";
 import {
   useActiveVendorsQuery,
   useVendorsQuery,
 } from "@/features/vendors/vendor.queries";
 import { useMaterialsQuery } from "@/features/materials/material.queries";
 import { useStagesQuery } from "@/features/stages/stage.queries";
+import { useSupplierAgreementsQuery } from "@/features/supplier-agreements/supplier-agreement.queries";
 import {
   useCreateMaterialReceiptMutation,
   useDeleteMaterialReceiptMutation,
@@ -24,10 +26,7 @@ import {
   useUpdateMaterialReceiptMutation,
   useVerifyMaterialReceiptMutation,
 } from "@/features/material-receipts/material-receipt.mutations";
-import {
-  useMaterialReceiptQuery,
-  useMaterialReceiptsQuery,
-} from "@/features/material-receipts/material-receipt.queries";
+import { useMaterialReceiptsQuery } from "@/features/material-receipts/material-receipt.queries";
 import type { MaterialReceiptFormValues } from "@/features/material-receipts/material-receipt.schema";
 import type {
   MaterialReceipt,
@@ -38,9 +37,8 @@ import type {
 import {
   formatReceiptCurrency,
   formatReceiptDate,
-  formatReceiptUnit,
-  VERIFICATION_STATUS_LABELS,
 } from "@/features/material-receipts/material-receipt.utils";
+import { MotionPage } from "@/lib/motion";
 
 const PAGE_SIZE = 20;
 
@@ -64,14 +62,9 @@ export default function MaterialReceiptsPage() {
   const [includeDeleted, setIncludeDeleted] = useState(false);
   const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
-  const [editingReceipt, setEditingReceipt] = useState<MaterialReceipt | null>(
-    null,
-  );
-  const [deletingReceipt, setDeletingReceipt] =
-    useState<MaterialReceipt | null>(null);
-  const [detailReceipt, setDetailReceipt] = useState<MaterialReceipt | null>(
-    null,
-  );
+  const [editingReceipt, setEditingReceipt] = useState<MaterialReceipt | null>(null);
+  const [deletingReceipt, setDeletingReceipt] = useState<MaterialReceipt | null>(null);
+  const [detailReceipt, setDetailReceipt] = useState<MaterialReceipt | null>(null);
 
   const params: MaterialReceiptListParams = {
     page,
@@ -87,11 +80,6 @@ export default function MaterialReceiptsPage() {
   };
 
   const receiptsQuery = useMaterialReceiptsQuery(params);
-  const detailQuery = useMaterialReceiptQuery(
-    detailReceipt?.id ?? "",
-    Boolean(detailReceipt),
-    detailReceipt?.isDeleted ?? false,
-  );
   const vendorsQuery = useActiveVendorsQuery();
   const vendorDirectoryQuery = useVendorsQuery({
     page: 1,
@@ -100,6 +88,8 @@ export default function MaterialReceiptsPage() {
   });
   const materialsQuery = useMaterialsQuery({ page: 1, limit: 100 });
   const stagesQuery = useStagesQuery();
+  const agreementsQuery = useSupplierAgreementsQuery({ page: 1, limit: 100 });
+
   const createMutation = useCreateMaterialReceiptMutation();
   const updateMutation = useUpdateMaterialReceiptMutation();
   const verifyMutation = useVerifyMaterialReceiptMutation();
@@ -108,12 +98,9 @@ export default function MaterialReceiptsPage() {
 
   const receipts = useMemo(() => {
     const items = receiptsQuery.data?.data.items ?? [];
-
-    if (!includeDeleted) {
-      return items.filter((receipt) => !receipt.isDeleted);
-    }
-
-    return items.filter((receipt) => receipt.isDeleted);
+    return includeDeleted
+      ? items.filter((receipt) => receipt.isDeleted)
+      : items.filter((receipt) => !receipt.isDeleted);
   }, [receiptsQuery.data?.data.items, includeDeleted]);
 
   const vendors = (vendorsQuery.data?.data ?? []).filter(
@@ -125,6 +112,7 @@ export default function MaterialReceiptsPage() {
     for (const vendor of vendors) byId.set(vendor._id, vendor);
     return [...byId.values()];
   }, [vendorDirectoryQuery.data?.data.vendors, vendors]);
+
   const formVendors = useMemo(() => {
     const byId = new Map(vendors.map((vendor) => [vendor._id, vendor]));
     const existingVendor =
@@ -133,12 +121,18 @@ export default function MaterialReceiptsPage() {
     if (existingVendor) byId.set(existingVendor._id, existingVendor);
     return [...byId.values()];
   }, [allVendors, editingReceipt, vendors]);
+
   const materials = (materialsQuery.data?.data.materials ?? []).filter(
     (material) => !material.isDeleted,
   );
   const stages = (stagesQuery.data?.data ?? []).filter(
     (stage) => !stage.isDeleted,
   );
+  const agreements = useMemo(
+    () => agreementsQuery.data?.data.items ?? [],
+    [agreementsQuery.data?.data.items],
+  );
+
   const vendorNames = useMemo(
     () =>
       new Map(
@@ -157,16 +151,26 @@ export default function MaterialReceiptsPage() {
     () => new Map(stages.map((stage) => [stage._id, stage.name])),
     [stages],
   );
+  const agreementLabels = useMemo(
+    () =>
+      new Map(
+        agreements.map((agreement) => [
+          agreement.id,
+          `${vendorNames.get(agreement.vendorId) ?? "Supplier"} (${formatReceiptDate(agreement.startDate)})`,
+        ]),
+      ),
+    [agreements, vendorNames],
+  );
 
   const hasFilters = Boolean(
     search.trim() ||
-    vendorId ||
-    materialId ||
-    stageId ||
-    verificationStatus ||
-    fromDate ||
-    toDate ||
-    includeDeleted,
+      vendorId ||
+      materialId ||
+      stageId ||
+      verificationStatus ||
+      fromDate ||
+      toDate ||
+      includeDeleted,
   );
   const optionsLoading =
     vendorsQuery.isLoading || materialsQuery.isLoading || stagesQuery.isLoading;
@@ -181,7 +185,6 @@ export default function MaterialReceiptsPage() {
     if (!receiptsQuery.isSuccess || !pagination) return;
     const lastValidPage = Math.max(1, pagination.totalPages);
     if (page <= lastValidPage) return;
-
     const timeoutId = window.setTimeout(() => setPage(lastValidPage), 0);
     return () => window.clearTimeout(timeoutId);
   }, [page, receiptsQuery.data?.data.pagination, receiptsQuery.isSuccess]);
@@ -197,10 +200,12 @@ export default function MaterialReceiptsPage() {
     setIncludeDeleted(false);
     setPage(1);
   };
+
   const openCreate = () => {
     setEditingReceipt(null);
     setFormOpen(true);
   };
+
   const closeForm = () => {
     if (!isSubmitting) {
       setFormOpen(false);
@@ -218,25 +223,25 @@ export default function MaterialReceiptsPage() {
       unit: values.unit,
       unitPrice: values.unitPrice,
     };
+
     try {
       if (editingReceipt) {
         const payload: UpdateMaterialReceiptRequest = {};
-        if (values.vendorId !== editingReceipt.vendorId)
-          payload.vendorId = values.vendorId;
-        if (values.materialId !== editingReceipt.materialId)
-          payload.materialId = values.materialId;
-        if (values.stageId !== editingReceipt.stageId)
-          payload.stageId = values.stageId;
-        if (values.date !== editingReceipt.date.slice(0, 10))
-          payload.date = values.date;
-        if (values.quantity !== editingReceipt.quantity)
-          payload.quantity = values.quantity;
+        if (values.vendorId !== editingReceipt.vendorId) payload.vendorId = values.vendorId;
+        if (values.materialId !== editingReceipt.materialId) payload.materialId = values.materialId;
+        if (values.stageId !== editingReceipt.stageId) payload.stageId = values.stageId;
+        if (values.date !== editingReceipt.date.slice(0, 10)) payload.date = values.date;
+        if (values.quantity !== editingReceipt.quantity) payload.quantity = values.quantity;
         if (values.unit !== editingReceipt.unit) payload.unit = values.unit;
-        if (values.unitPrice !== editingReceipt.unitPrice)
-          payload.unitPrice = values.unitPrice;
+        if (values.unitPrice !== editingReceipt.unitPrice) payload.unitPrice = values.unitPrice;
+        const nextAgreementId = values.agreementId?.trim() || null;
+        if (nextAgreementId !== (editingReceipt.agreementId ?? null)) {
+          payload.agreementId = nextAgreementId;
+        }
         const notes = values.notes.trim();
-        if (notes !== (editingReceipt.notes?.trim() ?? ""))
+        if (notes !== (editingReceipt.notes?.trim() ?? "")) {
           payload.notes = notes || null;
+        }
 
         if (!Object.keys(payload).length) {
           toast.info("No receipt details were changed");
@@ -250,16 +255,18 @@ export default function MaterialReceiptsPage() {
           payload,
         });
         toast.success(
-          `${response.data.receiptNo} updated. Total: ${formatReceiptCurrency(response.data.totalAmount)}`,
+          `${response.data.receiptNo} updated · Total ${formatReceiptCurrency(response.data.totalAmount)}`,
         );
       } else {
         const notes = values.notes.trim();
+        const agreementId = values.agreementId?.trim();
         const response = await createMutation.mutateAsync({
           ...sharedPayload,
+          ...(agreementId ? { agreementId } : {}),
           ...(notes ? { notes } : {}),
         });
         toast.success(
-          `${response.data.receiptNo} recorded. Total: ${formatReceiptCurrency(response.data.totalAmount)}`,
+          `${response.data.receiptNo} recorded · Total ${formatReceiptCurrency(response.data.totalAmount)}`,
         );
       }
       setFormOpen(false);
@@ -274,6 +281,7 @@ export default function MaterialReceiptsPage() {
   const handleVerify = async (receipt: MaterialReceipt) => {
     try {
       const response = await verifyMutation.mutateAsync(receipt.id);
+      setDetailReceipt(response.data);
       toast.success(`${response.data.receiptNo} verified`);
     } catch (error) {
       toast.error(
@@ -285,6 +293,7 @@ export default function MaterialReceiptsPage() {
   const handleRestore = async (receipt: MaterialReceipt) => {
     try {
       const response = await restoreMutation.mutateAsync(receipt.id);
+      setDetailReceipt(null);
       toast.success(`${response.data.receiptNo} restored`);
     } catch (error) {
       toast.error(
@@ -295,10 +304,10 @@ export default function MaterialReceiptsPage() {
 
   const handleDelete = async () => {
     if (!deletingReceipt) return;
-    const deletedReceipt = deletingReceipt;
     try {
-      const response = await deleteMutation.mutateAsync(deletedReceipt.id);
+      const response = await deleteMutation.mutateAsync(deletingReceipt.id);
       setDeletingReceipt(null);
+      setDetailReceipt(null);
       toast(`${response.data.receiptNo} removed from the active list`, {
         action: {
           label: "Restore",
@@ -315,29 +324,13 @@ export default function MaterialReceiptsPage() {
     }
   };
 
-  const detail = detailQuery.data?.data;
-  const detailVendor = detail
-    ? (vendorNames.get(detail.vendorId) ?? "Vendor unavailable")
-    : "";
-  const detailMaterial = detail
-    ? (materialNames.get(detail.materialId) ?? "Material unavailable")
-    : "";
-  const detailStage = detail
-    ? (stageNames.get(detail.stageId) ?? "Stage unavailable")
-    : "";
-
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 pb-24 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
-      <div className="space-y-1">
-        <MaterialReceiptHeader
-          count={receiptsQuery.data?.data.pagination.total ?? 0}
-          onAdd={openCreate}
-        />
-        <p className="text-sm text-muted-foreground">
-          Track what arrived on site, its supplier, construction stage, and
-          verified value.
-        </p>
-      </div>
+    <MotionPage className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 pb-24 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
+      <MaterialReceiptHeader
+        count={receiptsQuery.data?.data.pagination.total ?? receipts.length}
+        onAdd={openCreate}
+      />
+
       <MaterialReceiptFilters
         search={search}
         vendorId={vendorId}
@@ -386,23 +379,18 @@ export default function MaterialReceiptsPage() {
       />
 
       {receiptsQuery.isFetching && !receiptsQuery.isLoading && (
-        <p
-          role="status"
-          className="flex items-center gap-2 text-xs text-muted-foreground"
-        >
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Updating results…
-        </p>
+        <UpdatingBanner message="Updating material receipts…" />
       )}
+
       {receiptsQuery.isLoading && <MaterialReceiptLoadingState />}
+
       {receiptsQuery.isError && (
         <MaterialReceiptErrorState
           message="Unable to load material receipts. Check your connection and try again."
-          onRetry={() => {
-            void receiptsQuery.refetch();
-          }}
+          onRetry={() => void receiptsQuery.refetch()}
         />
       )}
+
       {receiptsQuery.isSuccess && receipts.length === 0 && (
         <MaterialReceiptEmptyState
           hasFilters={hasFilters}
@@ -410,6 +398,7 @@ export default function MaterialReceiptsPage() {
           onClear={clearFilters}
         />
       )}
+
       {receiptsQuery.isSuccess && receipts.length > 0 && (
         <>
           <MaterialReceiptList
@@ -417,186 +406,71 @@ export default function MaterialReceiptsPage() {
             vendorNames={vendorNames}
             materialNames={materialNames}
             stageNames={stageNames}
-            verifyingId={
-              verifyMutation.isPending ? verifyMutation.variables : undefined
-            }
-            restoringId={
-              restoreMutation.isPending ? restoreMutation.variables : undefined
-            }
+            verifyingId={verifyMutation.isPending ? verifyMutation.variables : undefined}
+            restoringId={restoreMutation.isPending ? restoreMutation.variables : undefined}
             onDetails={setDetailReceipt}
             onEdit={(receipt) => {
               setEditingReceipt(receipt);
               setFormOpen(true);
             }}
-            onVerify={(receipt) => {
-              void handleVerify(receipt);
-            }}
+            onVerify={(receipt) => void handleVerify(receipt)}
             onDelete={setDeletingReceipt}
-            onRestore={(receipt) => {
-              void handleRestore(receipt);
-            }}
+            onRestore={(receipt) => void handleRestore(receipt)}
           />
-          {receiptsQuery.data.data.pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3">
-              <button
-                type="button"
-                disabled={!receiptsQuery.data.data.pagination.hasPreviousPage}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
-                className="inline-flex min-h-10 items-center gap-1 rounded-xl border px-3 text-sm font-medium disabled:opacity-40"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Previous</span>
-              </button>
-              <span className="text-sm font-medium text-muted-foreground">
-                Page {receiptsQuery.data.data.pagination.page} of{" "}
-                {receiptsQuery.data.data.pagination.totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={!receiptsQuery.data.data.pagination.hasNextPage}
-                onClick={() => setPage((current) => current + 1)}
-                className="inline-flex min-h-10 items-center gap-1 rounded-xl border px-3 text-sm font-medium disabled:opacity-40"
-              >
-                <span className="hidden sm:inline">Next</span>
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          )}
+
+          <PaginationBar
+            page={receiptsQuery.data.data.pagination.page}
+            totalPages={receiptsQuery.data.data.pagination.totalPages}
+            totalItems={receiptsQuery.data.data.pagination.total}
+            itemLabel="receipts"
+            hasPreviousPage={receiptsQuery.data.data.pagination.hasPreviousPage}
+            hasNextPage={receiptsQuery.data.data.pagination.hasNextPage}
+            onPageChange={setPage}
+            ariaLabel="Material receipts pagination"
+          />
         </>
       )}
+
       <MaterialReceiptFormDialog
         open={formOpen}
         receipt={editingReceipt}
         vendors={formVendors}
         materials={materials}
         stages={stages}
+        agreements={agreements}
         optionsLoading={optionsLoading}
         optionsError={optionsError}
         isSubmitting={isSubmitting}
         onSubmit={handleSubmit}
         onClose={closeForm}
       />
+
       <MaterialReceiptDeleteDialog
         receipt={deletingReceipt}
         isDeleting={deleteMutation.isPending}
         onClose={() => {
           if (!deleteMutation.isPending) setDeletingReceipt(null);
         }}
-        onConfirm={() => {
-          void handleDelete();
-        }}
+        onConfirm={() => void handleDelete()}
       />
 
-      {detailReceipt && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setDetailReceipt(null);
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="receipt-detail-title"
-            className="max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border bg-card p-5 shadow-xl sm:max-w-lg sm:rounded-2xl"
-          >
-            <header className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs text-muted-foreground">
-                  {detail?.isDeleted
-                    ? "Deleted material receipt"
-                    : "Material receipt"}
-                </p>
-                <h2 id="receipt-detail-title" className="text-lg font-semibold">
-                  {detail?.receiptNo ??
-                    (detailQuery.isLoading
-                      ? "Loading receipt…"
-                      : "Receipt details")}
-                </h2>
-              </div>
-              <button
-                type="button"
-                aria-label="Close details"
-                onClick={() => setDetailReceipt(null)}
-                className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-muted"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </header>
-            {detailQuery.isLoading && (
-              <div className="py-8 text-center text-sm text-muted-foreground">
-                Loading receipt details…
-              </div>
-            )}
-            {detailQuery.isError && (
-              <MaterialReceiptErrorState
-                message="Unable to load this receipt."
-                onRetry={() => {
-                  void detailQuery.refetch();
-                }}
-              />
-            )}
-            {detail && (
-              <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
-                <div>
-                  <dt className="text-xs text-muted-foreground">Date</dt>
-                  <dd className="mt-1 font-medium">
-                    {formatReceiptDate(detail.date)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">Status</dt>
-                  <dd className="mt-1 font-medium">
-                    {VERIFICATION_STATUS_LABELS[detail.verificationStatus]}
-                    {detail.isDeleted ? " · Deleted" : ""}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">Material</dt>
-                  <dd className="mt-1 font-medium">{detailMaterial}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">Vendor</dt>
-                  <dd className="mt-1 font-medium">{detailVendor}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">Stage</dt>
-                  <dd className="mt-1 font-medium">{detailStage}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">
-                    Quantity and unit
-                  </dt>
-                  <dd className="mt-1 font-medium">
-                    {detail.quantity} {formatReceiptUnit(detail.unit)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">Unit price</dt>
-                  <dd className="mt-1 font-medium">
-                    {formatReceiptCurrency(detail.unitPrice)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">
-                    Total received value
-                  </dt>
-                  <dd className="mt-1 font-semibold">
-                    {formatReceiptCurrency(detail.totalAmount)}
-                  </dd>
-                </div>
-                {detail.notes && (
-                  <div className="col-span-2">
-                    <dt className="text-xs text-muted-foreground">Notes</dt>
-                    <dd className="mt-1 whitespace-pre-wrap">{detail.notes}</dd>
-                  </div>
-                )}
-              </dl>
-            )}
-          </section>
-        </div>
-      )}
-    </main>
+      <MaterialReceiptDetailsDialog
+        receipt={detailReceipt}
+        vendorNames={vendorNames}
+        materialNames={materialNames}
+        stageNames={stageNames}
+        agreementLabels={agreementLabels}
+        isVerifying={verifyMutation.isPending}
+        isRestoring={restoreMutation.isPending}
+        onClose={() => setDetailReceipt(null)}
+        onEdit={(receipt) => {
+          setEditingReceipt(receipt);
+          setFormOpen(true);
+        }}
+        onVerify={(receipt) => void handleVerify(receipt)}
+        onDelete={setDeletingReceipt}
+        onRestore={(receipt) => void handleRestore(receipt)}
+      />
+    </MotionPage>
   );
 }

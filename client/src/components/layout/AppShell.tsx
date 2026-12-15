@@ -1,362 +1,207 @@
 import {
   BarChart3,
   Building2,
+  ChevronDown,
+  ChevronRight,
   CreditCard,
   FileSignature,
+  FileText,
   Handshake,
   Home,
   LogOut,
   Menu,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   ReceiptText,
-  FileText,
-  Truck,
   Settings,
+  Truck,
+  UserRound,
   UsersRound,
   X,
-  UserRound,
 } from "lucide-react";
-
-import { useState } from "react";
-import { useAppSelector } from "@/store/hooks";
-
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import Lenis from "lenis";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { logout } from "@/features/auth/authSlice";
-import { useAppDispatch } from "@/store/hooks";
 import { selectAuthUser } from "@/features/auth/auth.selectors";
+import { loadUiPreferences, saveUiPreferences } from "@/lib/preferences";
+import { EASE_SAAS } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
-const primaryNavigation = [
-  {
-    label: "Home",
-    path: "/dashboard",
-    icon: Home,
-  },
-  {
-    label: "Payments",
-    path: "/payments",
-    icon: CreditCard,
-  },
-  {
-    label: "Receipts",
-    path: "/receipts",
-    icon: FileText,
-  },
-  {
-    label: "Expenses",
-    path: "/expenses",
-    icon: ReceiptText,
-  },
-];
-
-const secondaryNavigation = [
-  {
-    label: "Construction",
-    path: "/construction",
-    icon: BarChart3,
-  },
-  {
-    label: "House",
-    path: "/house",
-    icon: Building2,
-  },
-  {
-    label: "Materials",
-    path: "/materials",
-    icon: Package,
-  },
-  {
-    label: "Material Receipts",
-    path: "/material-receipts",
-    icon: Truck,
-  },
-  {
-    label: "Vendors",
-    path: "/vendors",
-    icon: UsersRound,
-  },
-  {
-    label: "Contracts",
-    path: "/contracts",
-    icon: FileSignature,
-  },
-  {
-    label: "Supplier Agreements",
-    path: "/supplier-agreements",
-    icon: Handshake,
-  },
-  {
-    label: "Settings",
-    path: "/settings",
-    icon: Settings,
-  },
-];
-
-interface NavigationItemProps {
+interface NavItemConfig {
   label: string;
+  shortLabel?: string;
   path: string;
   icon: typeof Home;
-  mobile?: boolean;
-  onNavigate?: () => void;
+  group: "Primary" | "Construction" | "Business" | "Other";
 }
 
-function NavigationItem({
-  label,
-  path,
-  icon: Icon,
-  mobile = false,
+const navigationItems: NavItemConfig[] = [
+  { label: "Dashboard", shortLabel: "Home", path: "/dashboard", icon: Home, group: "Primary" },
+  { label: "Payments", path: "/payments", icon: CreditCard, group: "Primary" },
+  { label: "Receipts", path: "/receipts", icon: FileText, group: "Primary" },
+  { label: "Expenses", path: "/expenses", icon: ReceiptText, group: "Primary" },
+
+  { label: "Construction Stages", shortLabel: "Stages", path: "/construction", icon: BarChart3, group: "Construction" },
+  { label: "House", path: "/house", icon: Building2, group: "Construction" },
+  { label: "Materials", path: "/materials", icon: Package, group: "Construction" },
+  { label: "Material Receipts", path: "/material-receipts", icon: Truck, group: "Construction" },
+
+  { label: "Vendors", path: "/vendors", icon: UsersRound, group: "Business" },
+  { label: "Contracts", path: "/contracts", icon: FileSignature, group: "Business" },
+  { label: "Supplier Agreements", path: "/supplier-agreements", icon: Handshake, group: "Business" },
+
+  { label: "Settings", path: "/settings", icon: Settings, group: "Other" },
+];
+
+const primaryMobileNav = navigationItems.filter((item) => item.group === "Primary");
+
+const navGroups: Array<{
+  id: NavItemConfig["group"];
+  label: string;
+  items: NavItemConfig[];
+}> = [
+  { id: "Primary", label: "Overview & Finance", items: navigationItems.filter((i) => i.group === "Primary") },
+  { id: "Construction", label: "Construction", items: navigationItems.filter((i) => i.group === "Construction") },
+  { id: "Business", label: "Business", items: navigationItems.filter((i) => i.group === "Business") },
+  { id: "Other", label: "System", items: navigationItems.filter((i) => i.group === "Other") },
+];
+
+function getPageContext(pathname: string): {
+  title: string;
+  subtitle: string;
+  section: string;
+} {
+  if (pathname === "/dashboard" || pathname === "/") {
+    return {
+      title: "Dashboard",
+      subtitle: "Home construction & financial command center",
+      section: "Overview",
+    };
+  }
+  if (pathname.startsWith("/house")) {
+    return { title: "House", subtitle: "Configuration, budget range, and layout", section: "Construction" };
+  }
+  if (pathname.startsWith("/payments")) {
+    return { title: "Payments", subtitle: "Track payments to contractors, suppliers, and services", section: "Finance" };
+  }
+  if (pathname.startsWith("/materials")) {
+    return { title: "Materials", subtitle: "Manage construction materials catalog", section: "Construction" };
+  }
+  if (pathname.startsWith("/material-receipts")) {
+    return { title: "Material Receipts", subtitle: "Track materials delivered to the site", section: "Construction" };
+  }
+  if (pathname.startsWith("/receipts")) {
+    return { title: "Receipts", subtitle: "Supporting bills, invoices, and transaction links", section: "Finance" };
+  }
+  if (pathname.startsWith("/expenses")) {
+    return { title: "Expenses", subtitle: "Track non-payment construction expenses", section: "Finance" };
+  }
+  if (pathname.startsWith("/contracts")) {
+    return { title: "Contracts", subtitle: "Manage contractor agreements, scope, and balances", section: "Business" };
+  }
+  if (pathname.startsWith("/supplier-agreements")) {
+    return { title: "Supplier Agreements", subtitle: "Track supplier commitments and material advances", section: "Business" };
+  }
+  if (pathname.startsWith("/construction")) {
+    return { title: "Construction Stages", subtitle: "Track stage progress, dates, and sequence", section: "Construction" };
+  }
+  if (pathname.startsWith("/vendors")) {
+    return { title: "Vendors", subtitle: "Manage contractors, suppliers, and service providers", section: "Business" };
+  }
+  if (pathname.startsWith("/settings")) {
+    return { title: "Settings", subtitle: "Account, preferences, and application status", section: "System" };
+  }
+  return { title: "HomeBuild Tracker", subtitle: "Home construction tracker", section: "App" };
+}
+
+function SidebarNavItem({
+  item,
+  collapsed,
   onNavigate,
-}: NavigationItemProps) {
+}: {
+  item: NavItemConfig;
+  collapsed?: boolean;
+  onNavigate?: () => void;
+}) {
+  const Icon = item.icon;
   return (
     <NavLink
-      to={path}
+      to={item.path}
+      title={collapsed ? item.label : undefined}
       onClick={onNavigate}
       className={({ isActive }) =>
-        [
-          "group relative flex min-w-0 transition-all duration-150 ease-out",
-
-          mobile
-            ? "flex-1 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg px-0 py-1"
-            : "items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium",
-
+        cn(
+          "group relative flex min-w-0 items-center rounded-xl text-sm font-medium transition-all duration-150",
+          collapsed ? "justify-center p-2.5" : "gap-3 px-3 py-2",
           isActive
-            ? mobile
-              ? "bg-muted font-semibold text-foreground"
-              : "bg-muted font-semibold text-foreground shadow-sm"
-            : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-        ].join(" ")
+            ? "bg-brand-soft/80 font-semibold text-primary shadow-xs"
+            : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+        )
       }
     >
       {({ isActive }) => (
         <>
-          {!mobile && isActive && (
+          {!collapsed && isActive && (
             <span
               aria-hidden="true"
-              className="absolute left-0 top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-primary"
+              className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand"
             />
           )}
 
           <span
-            className={[
-              "flex shrink-0 items-center justify-center transition-all duration-150",
-
-              mobile ? "h-10 w-10 rounded-lg" : "h-8 w-8 rounded-lg",
-
-              mobile
-                ? isActive
-                  ? "bg-transparent text-black"
-                  : "bg-transparent text-muted-foreground group-hover:bg-background group-hover:text-foreground"
-                : isActive
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "bg-transparent text-muted-foreground group-hover:bg-background group-hover:text-foreground",
-            ].join(" ")}
+            className={cn(
+              "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors duration-150",
+              isActive
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted-foreground group-hover:bg-card group-hover:text-foreground",
+            )}
           >
-            <Icon className={mobile ? "h-8 w-8" : "h-[17px] w-[17px]"} />
+            <Icon className="h-[17px] w-[17px]" aria-hidden="true" />
           </span>
 
-          <span
-            className={[
-              "block min-w-0 max-w-full truncate leading-none",
-
-              mobile
-                ? "w-full text-center text-[12px] font-medium"
-                : "font-medium",
-
-              isActive ? "font-semibold" : "",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-          >
-            {label}
-          </span>
+          {!collapsed && (
+            <span className="block min-w-0 flex-1 truncate">{item.label}</span>
+          )}
         </>
       )}
     </NavLink>
   );
 }
 
-function Sidebar({
-  onLogout,
-  userName,
-  userEmail,
-}: {
-  onLogout: () => void;
-  userName?: string;
-  userEmail?: string;
-}) {
+function MobileBottomNavItem({ item }: { item: NavItemConfig }) {
+  const Icon = item.icon;
   return (
-    <aside className="hidden h-screen w-64 shrink-0 overflow-hidden border-r bg-background lg:flex lg:flex-col">
-      {/* =====================================================
-          SIDEBAR BRAND
-      ===================================================== */}
-
-      <div className="flex h-[70px] shrink-0 items-center border-b px-5">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <Home className="h-[18px] w-[18px]" />
-          </div>
-
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold tracking-tight text-foreground">
-              HomeBuild Tracker
-            </p>
-
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">
-              Home construction
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* =====================================================
-          DESKTOP NAVIGATION
-
-          Only this section scrolls.
-
-          Logout stays outside this container so it remains
-          pinned to the bottom of the sidebar.
-      ===================================================== */}
-
-      <nav
-        aria-label="Main navigation"
-        className="min-h-0 flex-1 space-y-1 overflow-y-auto p-4"
-      >
-        {primaryNavigation.map((item) => (
-          <NavigationItem key={item.path} {...item} />
-        ))}
-
-        <div aria-hidden="true" className="my-4 border-t" />
-
-        {secondaryNavigation.map((item) => (
-          <NavigationItem key={item.path} {...item} />
-        ))}
-      </nav>
-
-      {/* =====================================================
-          LOGOUT
-
-          Always stays at the bottom of the sidebar.
-      ===================================================== */}
-
-      <div className="shrink-0 border-t px-4 py-3">
-        <div className="flex min-w-0 items-center gap-3 rounded-xl px-2 py-1.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-            <UserRound aria-hidden="true" className="h-4 w-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium text-foreground">
-              {userName || "Signed in"}
-            </span>
-            {userEmail && (
-              <span className="block truncate text-xs text-muted-foreground">
-                {userEmail}
-              </span>
+    <NavLink
+      to={item.path}
+      className={({ isActive }) =>
+        cn(
+          "group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-medium transition-colors",
+          isActive ? "text-primary" : "text-muted-foreground hover:text-foreground",
+        )
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <span
+            className={cn(
+              "flex h-8 w-11 items-center justify-center rounded-full transition-colors duration-150",
+              isActive ? "bg-brand-soft text-brand" : "bg-transparent",
             )}
-          </span>
-          <button
-            type="button"
-            onClick={onLogout}
-            aria-label="Log out of your account"
-            title="Log out"
-            className="group flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-destructive transition-colors duration-150 hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <LogOut aria-hidden="true" className="h-[17px] w-[17px]" />
-          </button>
-        </div>
-      </div>
-    </aside>
+            <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+          </span>
+          <span className={cn("max-w-full truncate leading-none", isActive && "font-semibold")}>
+            {item.shortLabel ?? item.label}
+          </span>
+        </>
+      )}
+    </NavLink>
   );
-}
-
-function getPageContext(pathname: string) {
-  if (pathname === "/dashboard" || pathname === "/") {
-    return {
-      title: "Home",
-      subtitle: "Home construction overview",
-    };
-  }
-
-  if (pathname.startsWith("/house")) {
-    return {
-      title: "House",
-      subtitle: "View house configuration",
-    };
-  }
-
-  if (pathname.startsWith("/payments")) {
-    return {
-      title: "Payments",
-      subtitle: "Track construction payments",
-    };
-  }
-
-  if (pathname.startsWith("/materials")) {
-    return {
-      title: "Materials",
-      subtitle: "Manage construction materials",
-    };
-  }
-
-  if (pathname.startsWith("/material-receipts")) {
-    return {
-      title: "Material Receipts",
-      subtitle: "Track materials received on site",
-    };
-  }
-
-  if (pathname.startsWith("/receipts")) {
-    return {
-      title: "Receipts",
-      subtitle: "Manage supporting documents",
-    };
-  }
-
-  if (pathname.startsWith("/expenses")) {
-    return {
-      title: "Expenses",
-      subtitle: "Track construction expenses",
-    };
-  }
-
-  if (pathname.startsWith("/contracts")) {
-    return {
-      title: "Contracts",
-      subtitle: "Manage contractor terms and payments",
-    };
-  }
-
-  if (pathname.startsWith("/supplier-agreements")) {
-    return {
-      title: "Supplier Agreements",
-      subtitle: "Manage material supplier commitments",
-    };
-  }
-
-  if (pathname.startsWith("/construction")) {
-    return {
-      title: "Construction",
-      subtitle: "Track construction progress",
-    };
-  }
-
-  if (pathname.startsWith("/vendors")) {
-    return {
-      title: "Vendors",
-      subtitle: "Manage construction vendors",
-    };
-  }
-
-  if (pathname.startsWith("/settings")) {
-    return {
-      title: "Settings",
-      subtitle: "Manage application settings",
-    };
-  }
-
-  return {
-    title: "HomeBuild Tracker",
-    subtitle: "Home construction tracker",
-  };
 }
 
 export default function AppShell() {
@@ -366,11 +211,108 @@ export default function AppShell() {
   const user = useAppSelector(selectAuthUser);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [prevPathname, setPrevPathname] = useState(location.pathname);
+
+  if (prevPathname !== location.pathname) {
+    setPrevPathname(location.pathname);
+    setMobileMenuOpen(false);
+    setProfileMenuOpen(false);
+  }
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => loadUiPreferences().sidebarCollapsed,
+  );
+  const [smoothScrolling, setSmoothScrolling] = useState(
+    () => loadUiPreferences().smoothScrolling,
+  );
+
+  const mainRef = useRef<HTMLElement | null>(null);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
 
   const pageContext = getPageContext(location.pathname);
 
+  // Listen for UI preferences updates (e.g. from SettingsPage)
+  useEffect(() => {
+    const syncPrefs = () => {
+      const prefs = loadUiPreferences();
+      setSmoothScrolling(prefs.smoothScrolling);
+      setSidebarCollapsed(prefs.sidebarCollapsed);
+    };
+    window.addEventListener("hbt-preferences-changed", syncPrefs);
+    return () => window.removeEventListener("hbt-preferences-changed", syncPrefs);
+  }, []);
+
+  // Single Lenis smooth-scroll instance scoped to the main scroll container
+  useEffect(() => {
+    const container = mainRef.current;
+    if (!container || !smoothScrolling) return;
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (prefersReducedMotion) return;
+
+    const lenis = new Lenis({
+      wrapper: container,
+      content: container.firstElementChild as HTMLElement | undefined,
+      duration: 0.9,
+      smoothWheel: true,
+      touchMultiplier: 1.1,
+    });
+
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = window.requestAnimationFrame(raf);
+    };
+    rafId = window.requestAnimationFrame(raf);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
+  }, [smoothScrolling]);
+
+  // Reset scroll on route change
+  useEffect(() => {
+    if (mainRef.current) {
+      mainRef.current.scrollTop = 0;
+    }
+  }, [location.pathname]);
+
+  // Close profile menu on outside click / Escape
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (
+        profileMenuRef.current &&
+        event.target instanceof Node &&
+        !profileMenuRef.current.contains(event.target)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setProfileMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [profileMenuOpen]);
+
+  const toggleSidebar = () => {
+    const next = !sidebarCollapsed;
+    setSidebarCollapsed(next);
+    const current = loadUiPreferences();
+    saveUiPreferences({ ...current, sidebarCollapsed: next });
+  };
+
   const handleLogout = async () => {
     setMobileMenuOpen(false);
+    setProfileMenuOpen(false);
     try {
       await dispatch(logout()).unwrap();
     } finally {
@@ -378,201 +320,370 @@ export default function AppShell() {
     }
   };
 
+  const userInitials = (user?.name || "U")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+
   return (
-    <div className="h-screen overflow-hidden bg-muted/30">
+    <div className="h-screen overflow-hidden bg-background">
       <div className="flex h-screen min-h-0">
-        {/* ===================================================
-            DESKTOP SIDEBAR
-        =================================================== */}
+        {/* Desktop Collapsible Sidebar */}
+        <aside
+          aria-label="Sidebar"
+          className={cn(
+            "hidden h-screen shrink-0 flex-col border-r border-border bg-card transition-[width] duration-200 ease-out lg:flex",
+            sidebarCollapsed ? "w-[76px]" : "w-64",
+          )}
+        >
+          <div
+            className={cn(
+              "flex h-[68px] shrink-0 items-center border-b border-border",
+              sidebarCollapsed ? "justify-center px-2" : "justify-between px-4",
+            )}
+          >
+            <Link
+              to="/dashboard"
+              className="flex min-w-0 items-center gap-3 rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-900 to-indigo-700 text-white shadow-sm">
+                <Home className="h-[18px] w-[18px]" aria-hidden="true" />
+              </div>
+              {!sidebarCollapsed && (
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold tracking-tight text-foreground">
+                    HomeBuild
+                  </p>
+                  <p className="truncate text-[11px] font-medium text-muted-foreground">
+                    Sanjeev&apos;s Tracker
+                  </p>
+                </div>
+              )}
+            </Link>
 
-        <Sidebar
-          onLogout={() => void handleLogout()}
-          userName={user?.name}
-          userEmail={user?.email}
-        />
+            {!sidebarCollapsed && (
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-label="Collapse sidebar"
+                title="Collapse sidebar"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
 
-        {/* ===================================================
-            RIGHT APPLICATION AREA
+          {sidebarCollapsed && (
+            <div className="flex justify-center border-b border-border py-2">
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-label="Expand sidebar"
+                title="Expand sidebar"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
 
-            The application is constrained to the viewport.
-            Header stays outside the scrolling main.
-        =================================================== */}
+          <nav
+            aria-label="Main navigation"
+            className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4"
+          >
+            {navGroups.map((group) => (
+              <div key={group.id} className="space-y-1">
+                {!sidebarCollapsed ? (
+                  <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
+                    {group.label}
+                  </p>
+                ) : (
+                  <div className="mx-2 my-1 border-t border-border/60" aria-hidden="true" />
+                )}
 
+                {group.items.map((item) => (
+                  <SidebarNavItem
+                    key={item.path}
+                    item={item}
+                    collapsed={sidebarCollapsed}
+                  />
+                ))}
+              </div>
+            ))}
+          </nav>
+
+          {/* User Profile & Logout */}
+          <div className="shrink-0 border-t border-border p-3">
+            <div
+              className={cn(
+                "flex items-center rounded-xl bg-muted/45 p-2",
+                sidebarCollapsed ? "flex-col gap-2" : "gap-2.5",
+              )}
+            >
+              <div
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground"
+              >
+                {userInitials}
+              </div>
+
+              {!sidebarCollapsed && (
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold text-foreground">
+                    {user?.name || "Signed in"}
+                  </p>
+                  {user?.email && (
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      {user.email}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                aria-label="Log out of your account"
+                title="Log out"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-destructive transition-colors hover:bg-destructive-soft focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* Right Application Area */}
         <div className="flex h-screen min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          {/* =================================================
-              APPLICATION HEADER
-
-              Desktop:
-              Shows current page/context.
-
-              Mobile:
-              Shows HomeBuild Tracker branding.
-          ================================================= */}
-
-          <header className="z-40 flex h-16 shrink-0 items-center justify-between border-b bg-background/95 px-4 backdrop-blur lg:h-[70px] lg:px-6">
+          <header className="z-40 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-card/90 px-4 backdrop-blur-md lg:h-[68px] lg:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              {/* =================================================
-                  MOBILE BRANDING
-              ================================================= */}
+              {/* Mobile Brand */}
+              <Link to="/dashboard" className="flex items-center gap-2.5 lg:hidden">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-900 to-indigo-700 text-white shadow-xs">
+                  <Home className="h-[18px] w-[18px]" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold tracking-tight text-foreground">
+                    HomeBuild Tracker
+                  </p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {pageContext.title}
+                  </p>
+                </div>
+              </Link>
 
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm lg:hidden">
-                <Home className="h-[18px] w-[18px]" />
-              </div>
-
-              <div className="min-w-0 lg:hidden">
-                <p className="truncate text-sm font-bold tracking-tight text-foreground">
-                  HomeBuild Tracker
-                </p>
-
-                <p className="hidden truncate text-xs text-muted-foreground sm:block">
-                  Home construction tracker
-                </p>
-              </div>
-
-              {/* =================================================
-                  DESKTOP PAGE CONTEXT
-
-                  This avoids duplicating the sidebar's
-                  HomeBuild Tracker branding.
-              ================================================= */}
-
+              {/* Desktop Context & Breadcrumb */}
               <div className="hidden min-w-0 lg:block">
-                <p className="truncate text-sm font-semibold tracking-tight text-foreground">
-                  {pageContext.title}
-                </p>
-
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span>{pageContext.section}</span>
+                  <ChevronRight className="h-3 w-3 opacity-60" aria-hidden="true" />
+                  <span className="font-medium text-foreground">{pageContext.title}</span>
+                </div>
                 <p className="truncate text-xs text-muted-foreground">
                   {pageContext.subtitle}
                 </p>
               </div>
             </div>
 
-            {/* =================================================
-                MOBILE MENU BUTTON
-            ================================================= */}
+            {/* Desktop User Profile Menu */}
+            <div className="hidden items-center gap-2 lg:flex" ref={profileMenuRef}>
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-expanded={profileMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setProfileMenuOpen((open) => !open)}
+                  className="flex min-h-10 items-center gap-2.5 rounded-xl border border-border bg-background px-2.5 py-1.5 text-left transition-colors hover:bg-muted/70"
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-[11px] font-semibold text-primary-foreground">
+                    {userInitials}
+                  </span>
+                  <span className="max-w-[140px] truncate text-xs font-medium text-foreground">
+                    {user?.name || "Account"}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "h-3.5 w-3.5 text-muted-foreground transition-transform duration-150",
+                      profileMenuOpen && "rotate-180",
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
 
+                <AnimatePresence>
+                  {profileMenuOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                      transition={{ duration: 0.16, ease: EASE_SAAS }}
+                      role="menu"
+                      className="absolute right-0 top-12 z-50 w-56 overflow-hidden rounded-2xl border border-border bg-card p-1.5 shadow-dialog"
+                    >
+                      <div className="border-b border-border px-3 py-2">
+                        <p className="truncate text-xs font-semibold text-foreground">
+                          {user?.name || "Signed in"}
+                        </p>
+                        {user?.email && (
+                          <p className="truncate text-[11px] text-muted-foreground">
+                            {user.email}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="pt-1">
+                        <Link
+                          to="/settings"
+                          role="menuitem"
+                          onClick={() => setProfileMenuOpen(false)}
+                          className="flex min-h-9 items-center gap-2.5 rounded-xl px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                          <Settings className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                          Settings
+                        </Link>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => void handleLogout()}
+                          className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-3 text-xs font-medium text-destructive transition-colors hover:bg-destructive-soft"
+                        >
+                          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                          Log out
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+
+            {/* Mobile Hamburger Button */}
             <button
               type="button"
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((current) => !current)}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-background text-foreground shadow-sm transition-colors hover:bg-muted active:scale-95 lg:hidden"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background text-foreground shadow-xs transition-colors hover:bg-muted active:scale-95 lg:hidden"
             >
-              {mobileMenuOpen ? (
-                <X className="h-5 w-5" />
-              ) : (
-                <Menu className="h-5 w-5" />
-              )}
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </header>
 
-          {/* =================================================
-              MOBILE MENU
-
-              The mobile header is 64px high, therefore this
-              menu starts at top-16.
-
-              Desktop never renders this menu.
-          ================================================= */}
-
-          {mobileMenuOpen && (
-            <div className="fixed inset-x-0 top-16 z-30 border-b bg-background shadow-lg lg:hidden">
-              <nav
-                aria-label="Mobile menu"
-                className="max-h-[calc(100vh-4rem-var(--mobile-nav-height))] space-y-1 overflow-y-auto p-4"
-              >
-                {[...primaryNavigation, ...secondaryNavigation].map((item) => (
-                  <NavigationItem
-                    key={item.path}
-                    {...item}
-                    onNavigate={() => setMobileMenuOpen(false)}
-                  />
-                ))}
-
-                <div aria-hidden="true" className="my-3 border-t" />
-
-                <div
-                  className="flex min-w-0 items-center gap-3 rounded-xl bg-muted/50 px-3 py-3"
-                  aria-label="Current account"
+          {/* Mobile Drawer */}
+          <AnimatePresence>
+            {mobileMenuOpen && (
+              <>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.18 }}
+                  className="fixed inset-0 top-16 z-30 bg-slate-950/35 backdrop-blur-[1px] lg:hidden"
+                  onClick={() => setMobileMenuOpen(false)}
+                />
+                <motion.div
+                  initial={{ opacity: 0, y: -12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.22, ease: EASE_SAAS }}
+                  className="fixed inset-x-0 top-16 z-40 border-b border-border bg-card shadow-dialog lg:hidden"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-background text-muted-foreground"
+                  <nav
+                    aria-label="Mobile menu"
+                    className="max-h-[calc(100dvh-4rem-var(--mobile-nav-height))] space-y-4 overflow-y-auto p-4"
                   >
-                    <UserRound className="h-4 w-4" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                      Account
-                    </span>
-                    <span className="block truncate text-sm font-medium">
-                      {user?.name || "Signed in"}
-                    </span>
-                    {user?.email && (
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {user.email}
-                      </span>
-                    )}
-                  </span>
-                </div>
+                    {navGroups.map((group) => (
+                      <div key={group.id} className="space-y-1">
+                        <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                          {group.label}
+                        </p>
+                        {group.items.map((item) => (
+                          <SidebarNavItem
+                            key={item.path}
+                            item={item}
+                            onNavigate={() => setMobileMenuOpen(false)}
+                          />
+                        ))}
+                      </div>
+                    ))}
 
-                <button
-                  type="button"
-                  aria-label="Log out of your account"
-                  onClick={() => void handleLogout()}
-                  className="group mt-2 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg group-hover:bg-background">
-                    <LogOut className="h-[17px] w-[17px]" />
-                  </span>
+                    <div className="border-t border-border pt-3">
+                      <div
+                        className="flex min-w-0 items-center gap-3 rounded-xl bg-muted/50 px-3 py-2.5"
+                        aria-label="Current account"
+                      >
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground">
+                          <UserRound className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-foreground">
+                            {user?.name || "Signed in"}
+                          </span>
+                          {user?.email && (
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {user.email}
+                            </span>
+                          )}
+                        </span>
+                      </div>
 
-                  <span>Log out</span>
-                </button>
-              </nav>
+                      <button
+                        type="button"
+                        aria-label="Log out of your account"
+                        onClick={() => void handleLogout()}
+                        className="mt-2 flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive-soft"
+                      >
+                        <LogOut className="h-4 w-4" aria-hidden="true" />
+                        <span>Log out</span>
+                      </button>
+                    </div>
+                  </nav>
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
+
+          {/* Main Scroll Container */}
+          <main
+            ref={mainRef}
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-[calc(var(--mobile-nav-height)+var(--safe-area-bottom)+1.25rem)] lg:pb-6"
+          >
+            <div>
+              <Outlet />
             </div>
-          )}
-
-          {/* =================================================
-              MAIN CONTENT
-
-              This is the ONLY desktop vertical scroll
-              container.
-
-              The header remains visible because it is
-              outside this scrolling element.
-          ================================================= */}
-
-          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-[calc(var(--mobile-nav-height)+var(--safe-area-bottom)+1rem)] lg:pb-0">
-            <Outlet />
           </main>
 
-          {/* =================================================
-              MOBILE BOTTOM NAVIGATION
-
-              This is the ONLY fixed bottom navigation.
-          ================================================= */}
-
+          {/* Fixed Mobile Bottom Navigation */}
           <nav
             aria-label="Mobile bottom navigation"
-            className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-1 pb-[var(--safe-area-bottom)] shadow-[0_-4px_20px_rgba(15,23,42,0.04)] backdrop-blur lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-2 pb-[var(--safe-area-bottom)] shadow-[0_-6px_24px_rgba(15,23,42,0.06)] backdrop-blur-md lg:hidden"
           >
-            <div className="mx-auto flex h-[var(--mobile-nav-height)] max-w-lg items-stretch">
-              {primaryNavigation.map((item) => (
-                <NavigationItem key={item.path} {...item} mobile />
+            <div className="mx-auto flex h-[var(--mobile-nav-height)] max-w-lg items-center justify-around gap-1">
+              {primaryMobileNav.map((item) => (
+                <MobileBottomNavItem key={item.path} item={item} />
               ))}
 
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                className="group flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg px-0 py-1 text-[12px] font-medium leading-none text-muted-foreground transition-colors hover:text-foreground active:scale-[0.98]"
+                aria-label="Open all modules menu"
+                onClick={() => setMobileMenuOpen((open) => !open)}
+                className={cn(
+                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-medium transition-colors",
+                  mobileMenuOpen ? "text-brand" : "text-muted-foreground hover:text-foreground",
+                )}
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors group-hover:bg-muted">
-                  <Menu className="h-8 w-8" />
+                <span
+                  className={cn(
+                    "flex h-8 w-11 items-center justify-center rounded-full transition-colors",
+                    mobileMenuOpen ? "bg-brand-soft text-brand" : "bg-transparent",
+                  )}
+                >
+                  <Menu className="h-[18px] w-[18px]" aria-hidden="true" />
                 </span>
-
-                <span className="w-full truncate text-center text-[12px] font-medium">
-                  More
-                </span>
+                <span className="truncate leading-none">More</span>
               </button>
             </div>
           </nav>

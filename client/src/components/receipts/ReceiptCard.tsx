@@ -7,13 +7,14 @@ import {
   Trash2,
   Unlink,
 } from "lucide-react";
-
+import { Badge } from "@/components/ui/badge";
 import type { Receipt } from "@/features/receipts/receipt.types";
 import {
   formatReceiptCreatedDate,
   formatReceiptSize,
   RECEIPT_SOURCE_LABELS,
 } from "@/features/receipts/receipt.utils";
+import { cn } from "@/lib/utils";
 
 interface Props {
   receipt: Receipt;
@@ -31,10 +32,8 @@ const getLinkedTransactionLabel = (
   switch (type) {
     case "payment":
       return "Payment";
-
     case "materialReceipt":
       return "Material Receipt";
-
     case "expense":
       return "Expense";
   }
@@ -56,18 +55,14 @@ export default function ReceiptCard({
 
   return (
     <article
-      className={[
-        "min-w-0 overflow-hidden rounded-2xl border p-4 shadow-sm",
-        isDeleted
-          ? "border-destructive/30 bg-muted/40"
-          : "border-border bg-card",
-      ].join(" ")}
+      className={cn(
+        "flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:shadow-card-hover sm:p-5",
+        isDeleted && "border-destructive/30 bg-muted/35 opacity-80",
+      )}
     >
-      {/* Main content */}
-      <div className="flex min-w-0 gap-4">
-        {/* Preview */}
+      <div className="flex min-w-0 gap-3.5">
         <div
-          className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted"
+          className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/40"
           aria-hidden="true"
         >
           {isImage ? (
@@ -78,121 +73,111 @@ export default function ReceiptCard({
               loading="lazy"
             />
           ) : isPdf ? (
-            <FileText className="h-8 w-8 text-muted-foreground" />
+            <FileText className="h-7 w-7 text-brand" />
           ) : (
-            <ImageIcon className="h-8 w-8 text-muted-foreground" />
+            <ImageIcon className="h-7 w-7 text-muted-foreground" />
           )}
         </div>
 
-        {/* Receipt information */}
         <div className="min-w-0 flex-1">
-          <h2 className="break-words font-semibold leading-snug">
+          <h2 className="truncate text-sm font-semibold text-foreground sm:text-base">
             {receipt.originalFileName}
           </h2>
-
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {formatReceiptCreatedDate(receipt.createdAt)}
           </p>
 
-          <div className="mt-2 flex flex-wrap gap-2">
-            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium">
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <Badge variant="brand">
               {RECEIPT_SOURCE_LABELS[receipt.sourceType]}
-            </span>
-
-            <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
-              {receipt.fileType}
-            </span>
-
-            <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
-              {formatReceiptSize(receipt.sizeBytes)}
-            </span>
-
-            {linkedTransaction && (
-              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                <Link2
-                  className="h-3.5 w-3.5 shrink-0"
-                  aria-hidden="true"
-                />
-
-                <span className="truncate">
-                  {getLinkedTransactionLabel(linkedTransaction.type)}:{" "}
-                  {linkedTransaction.label}
-                </span>
-              </span>
-            )}
-
-            {isDeleted && (
-              <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive">
-                Deleted
-              </span>
-            )}
+            </Badge>
+            <Badge variant="neutral">{receipt.fileType}</Badge>
+            <Badge variant="outline">{formatReceiptSize(receipt.sizeBytes)}</Badge>
           </div>
         </div>
       </div>
 
-      {/* Actions */}
-      <div className="mt-3 flex flex-wrap justify-end gap-1 border-t pt-3">
-        {/* Details / Preview */}
-        <button
-          type="button"
-          aria-label={`View ${receipt.originalFileName}`}
-          onClick={() => onDetails(receipt)}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          <Eye className="h-4 w-4" aria-hidden="true" />
-          View
-        </button>
-
-        {/* Active receipt actions */}
-        {!isDeleted && (
-          <>
-            {!linkedTransaction ? (
-              <button
-                type="button"
-                aria-label={`Link ${receipt.originalFileName}`}
-                onClick={() => onLink(receipt)}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <Link2 className="h-4 w-4" aria-hidden="true" />
-                Link
-              </button>
-            ) : (
-              <button
-                type="button"
-                aria-label={`Unlink ${receipt.originalFileName}`}
-                onClick={() => onUnlink(receipt)}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <Unlink className="h-4 w-4" aria-hidden="true" />
-                Unlink
-              </button>
-            )}
-
-            <button
-              type="button"
-              aria-label={`Delete ${receipt.originalFileName}`}
-              onClick={() => onDelete(receipt)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm text-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-              Delete
-            </button>
-          </>
+      <div className="mt-3">
+        {linkedTransaction ? (
+          <Badge
+            variant="success"
+            icon={<Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />}
+            className="max-w-full"
+          >
+            <span className="truncate">
+              {getLinkedTransactionLabel(linkedTransaction.type)}:{" "}
+              {linkedTransaction.label}
+            </span>
+          </Badge>
+        ) : (
+          <Badge variant="neutral">Not linked to any transaction</Badge>
         )}
-
-        {/* Deleted receipt action */}
         {isDeleted && (
+          <Badge variant="danger" className="ml-1.5">
+            Deleted
+          </Badge>
+        )}
+      </div>
+
+      <div className="mt-auto pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-1 border-t border-border pt-3">
           <button
             type="button"
-            aria-label={`Restore ${receipt.originalFileName}`}
-            disabled={isRestoring}
-            onClick={() => onRestore(receipt)}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label={`View ${receipt.originalFileName}`}
+            onClick={() => onDetails(receipt)}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            {isRestoring ? "Restoring…" : "Restore"}
+            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+            Preview
           </button>
-        )}
+
+          {!isDeleted ? (
+            <div className="flex items-center gap-1">
+              {!linkedTransaction ? (
+                <button
+                  type="button"
+                  aria-label={`Link ${receipt.originalFileName}`}
+                  onClick={() => onLink(receipt)}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-brand transition-colors hover:bg-brand-soft"
+                >
+                  <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Link
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`Unlink ${receipt.originalFileName}`}
+                  onClick={() => onUnlink(receipt)}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <Unlink className="h-3.5 w-3.5" aria-hidden="true" />
+                  Unlink
+                </button>
+              )}
+
+              <button
+                type="button"
+                aria-label={`Delete ${receipt.originalFileName}`}
+                title="Delete"
+                onClick={() => onDelete(receipt)}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-destructive transition-colors hover:bg-destructive-soft"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              aria-label={`Restore ${receipt.originalFileName}`}
+              disabled={isRestoring}
+              onClick={() => onRestore(receipt)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-success-foreground transition-colors hover:bg-success-soft disabled:opacity-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              {isRestoring ? "Restoring…" : "Restore"}
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );

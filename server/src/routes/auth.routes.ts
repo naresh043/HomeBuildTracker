@@ -1,4 +1,5 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 
 import {
   login,
@@ -15,11 +16,24 @@ import { asyncHandler } from "../utils/asyncHandler";
 
 const router = Router();
 
+const loginRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === "test",
+  message: {
+    success: false,
+    message: "Too many login attempts. Please try again in 15 minutes.",
+  },
+});
+
 /**
  * POST /api/auth/login
  */
 router.post(
   "/login",
+  loginRateLimiter,
   validate(loginSchema),
   asyncHandler(login),
 );

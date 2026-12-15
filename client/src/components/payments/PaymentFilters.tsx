@@ -1,4 +1,4 @@
-import { Filter, Search, X } from "lucide-react";
+import { FilterBar, SearchInput, fieldInputClass } from "@/components/ui/form-controls";
 import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_TYPE_LABELS,
@@ -25,78 +25,39 @@ interface PaymentFiltersProps {
   onClear: () => void;
 }
 
-const controlClass =
-  "min-h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-foreground focus:ring-2 focus:ring-foreground/10";
-
 export default function PaymentFilters(props: PaymentFiltersProps) {
   const hasFilters = Boolean(
     props.search.trim() ||
-    props.paymentType ||
-    props.method ||
-    props.hasReceipt ||
-    props.verificationStatus ||
-    props.includeDeleted,
+      props.paymentType ||
+      props.method ||
+      props.hasReceipt ||
+      props.verificationStatus ||
+      props.includeDeleted,
   );
-  return (
-    <section
-      aria-label="Payment filters"
-      className="w-full rounded-2xl border border-border bg-card p-4 shadow-sm"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted">
-            <Filter className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-foreground">
-              Find payments
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Search and narrow by reference, type, method, receipt, or
-              verification.
-            </p>
-          </div>
-        </div>
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={props.onClear}
-            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-            Clear
-          </button>
-        )}
-      </div>
 
-      <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="sm:col-span-2 lg:col-span-3">
-          <label
-            htmlFor="payment-search"
-            className="mb-1.5 block text-xs font-medium"
-          >
+  return (
+    <FilterBar
+      title="Find payments"
+      subtitle="Search by payment number, transaction reference, or notes."
+      ariaLabel="Payment filters"
+      hasActiveFilters={hasFilters}
+      onClear={props.onClear}
+    >
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="sm:col-span-2 lg:col-span-4">
+          <label htmlFor="payment-search" className="mb-1.5 block text-xs font-medium text-foreground">
             Search payment number, reference, or notes
           </label>
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <input
-              id="payment-search"
-              type="search"
-              value={props.search}
-              onChange={(event) => props.onSearchChange(event.target.value)}
-              placeholder="e.g. PAY-0001"
-              className={`${controlClass} pl-10`}
-            />
-          </div>
+          <SearchInput
+            id="payment-search"
+            value={props.search}
+            onChange={props.onSearchChange}
+            placeholder="e.g. PAY-0001 or UPI reference"
+          />
         </div>
+
         <div>
-          <label
-            htmlFor="payment-filter-type"
-            className="mb-1.5 block text-xs font-medium"
-          >
+          <label htmlFor="payment-filter-type" className="mb-1.5 block text-xs font-medium text-foreground">
             Payment type
           </label>
           <select
@@ -105,7 +66,7 @@ export default function PaymentFilters(props: PaymentFiltersProps) {
             onChange={(event) =>
               props.onPaymentTypeChange(event.target.value as PaymentType | "")
             }
-            className={controlClass}
+            className={fieldInputClass}
           >
             <option value="">All types</option>
             {Object.entries(PAYMENT_TYPE_LABELS).map(([value, label]) => (
@@ -115,11 +76,9 @@ export default function PaymentFilters(props: PaymentFiltersProps) {
             ))}
           </select>
         </div>
+
         <div>
-          <label
-            htmlFor="payment-filter-method"
-            className="mb-1.5 block text-xs font-medium"
-          >
+          <label htmlFor="payment-filter-method" className="mb-1.5 block text-xs font-medium text-foreground">
             Payment method
           </label>
           <select
@@ -128,7 +87,7 @@ export default function PaymentFilters(props: PaymentFiltersProps) {
             onChange={(event) =>
               props.onMethodChange(event.target.value as PaymentMethod | "")
             }
-            className={controlClass}
+            className={fieldInputClass}
           >
             <option value="">All methods</option>
             {Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => (
@@ -138,11 +97,9 @@ export default function PaymentFilters(props: PaymentFiltersProps) {
             ))}
           </select>
         </div>
+
         <div>
-          <label
-            htmlFor="payment-filter-receipt"
-            className="mb-1.5 block text-xs font-medium"
-          >
+          <label htmlFor="payment-filter-receipt" className="mb-1.5 block text-xs font-medium text-foreground">
             Receipt
           </label>
           <select
@@ -151,18 +108,16 @@ export default function PaymentFilters(props: PaymentFiltersProps) {
             onChange={(event) =>
               props.onReceiptChange(event.target.value as "" | "true" | "false")
             }
-            className={controlClass}
+            className={fieldInputClass}
           >
             <option value="">Any receipt</option>
             <option value="true">Has receipt</option>
             <option value="false">No receipt</option>
           </select>
         </div>
+
         <div>
-          <label
-            htmlFor="payment-filter-verification"
-            className="mb-1.5 block text-xs font-medium"
-          >
+          <label htmlFor="payment-filter-verification" className="mb-1.5 block text-xs font-medium text-foreground">
             Verification
           </label>
           <select
@@ -173,52 +128,31 @@ export default function PaymentFilters(props: PaymentFiltersProps) {
                 event.target.value as VerificationStatus | "",
               )
             }
-            className={controlClass}
+            className={fieldInputClass}
           >
             <option value="">All statuses</option>
             <option value="NEEDS_VERIFICATION">Needs verification</option>
             <option value="VERIFIED">Verified</option>
           </select>
         </div>
-        {/* <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 px-3 py-2.5 sm:col-span-2 lg:col-span-2">
-          <span>
-            <span className="block text-sm font-medium">
-              Include deleted payments
+
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 px-3.5 py-2 sm:col-span-2 lg:col-span-4">
+          <div className="min-w-0">
+            <span className="block text-sm font-medium text-foreground">
+              Show deleted payments only
             </span>
             <span className="block text-xs text-muted-foreground">
-              Deleted records are marked and can be restored.
+              Browse removed payments and restore them.
             </span>
-          </span>
-          <input
-            type="checkbox"
-            checked={props.includeDeleted}
-            onChange={(event) =>
-              props.onIncludeDeletedChange(event.target.checked)
-            }
-            className="h-5 w-5 shrink-0 accent-foreground"
-          />
-        </label> */}
-
-        {/* Include Deleted */}
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 px-3 py-2.5 sm:col-span-2 lg:col-span-3">
-          <span>
-            <span className="block text-sm font-medium">
-              Include deleted payments
-            </span>
-
-            <span className="block text-xs text-muted-foreground">
-              Deleted records are marked and can be restored.
-            </span>
-          </span>
-
+          </div>
           <input
             type="checkbox"
             checked={props.includeDeleted}
             onChange={(e) => props.onIncludeDeletedChange(e.target.checked)}
-            className="h-5 w-5 shrink-0 accent-foreground"
+            className="h-5 w-5 shrink-0 accent-brand"
           />
         </label>
       </div>
-    </section>
+    </FilterBar>
   );
 }

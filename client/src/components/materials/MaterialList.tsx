@@ -1,6 +1,6 @@
 import MaterialCard from "./MaterialCard";
-
 import type { Material } from "@/features/materials/material.types";
+import { MotionCardItem, MotionGrid } from "@/lib/motion";
 
 interface MaterialListProps {
   materials: Material[];
@@ -15,21 +15,20 @@ export default function MaterialList({
   onDelete,
   onRestore,
 }: MaterialListProps) {
-  if (materials.length === 0) {
-    return null;
-  }
+  if (materials.length === 0) return null;
 
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+    <MotionGrid className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
       {materials.map((material) => (
-        <MaterialCard
-          key={material._id}
-          material={material}
-          onEdit={onEdit}
-          onDelete={onDelete}
-          onRestore={onRestore}
-        />
+        <MotionCardItem key={material._id}>
+          <MaterialCard
+            material={material}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            onRestore={onRestore}
+          />
+        </MotionCardItem>
       ))}
-    </div>
+    </MotionGrid>
   );
 }

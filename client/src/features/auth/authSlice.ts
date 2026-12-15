@@ -1,5 +1,6 @@
 // client/src/features/auth/authSlice.ts
 
+import axios from "axios";
 import {
   createAsyncThunk,
   createSlice,
@@ -43,10 +44,11 @@ export const login = createAsyncThunk<
     }
 
     return response.data.user;
-  } catch (error: any) {
-    return rejectWithValue(
-      error?.response?.data?.message ?? "Login failed",
-    );
+  } catch (error: unknown) {
+    const message = axios.isAxiosError<{ message?: string }>(error)
+      ? (error.response?.data?.message ?? "Login failed")
+      : "Login failed";
+    return rejectWithValue(message);
   }
 });
 
@@ -82,10 +84,11 @@ export const logout = createAsyncThunk<
 >("auth/logout", async (_, { rejectWithValue }) => {
   try {
     await logoutApi();
-  } catch (error: any) {
-    return rejectWithValue(
-      error?.response?.data?.message ?? "Logout failed",
-    );
+  } catch (error: unknown) {
+    const message = axios.isAxiosError<{ message?: string }>(error)
+      ? (error.response?.data?.message ?? "Logout failed")
+      : "Logout failed";
+    return rejectWithValue(message);
   }
 });
 

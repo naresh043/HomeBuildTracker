@@ -1,6 +1,5 @@
-import { Filter, Search, X } from "lucide-react";
-import { DatePicker } from "../ui/date-picker";
-
+import { DatePicker } from "@/components/ui/date-picker";
+import { FilterBar, SearchInput, fieldInputClass } from "@/components/ui/form-controls";
 import type { Material } from "@/features/materials/material.types";
 import type { ConstructionStage } from "@/features/stages/stage.types";
 import type { Vendor } from "@/features/vendors/vendor.types";
@@ -32,36 +31,19 @@ interface MaterialReceiptFiltersProps {
   onClear: () => void;
 }
 
-const selectClass =
-  "min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-foreground focus:ring-2 focus:ring-foreground/10";
-
 function parseDate(value: string): Date | undefined {
-  if (!value) {
-    return undefined;
-  }
-
+  if (!value) return undefined;
   const [year, month, day] = value.split("-").map(Number);
-
-  if (!year || !month || !day) {
-    return undefined;
-  }
-
+  if (!year || !month || !day) return undefined;
   const date = new Date(year, month - 1, day);
-
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day
-  ) {
-    return undefined;
-  }
-
-  return date;
+  return date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+    ? date
+    : undefined;
 }
 
-export default function MaterialReceiptFilters(
-  props: MaterialReceiptFiltersProps,
-) {
+export default function MaterialReceiptFilters(props: MaterialReceiptFiltersProps) {
   const hasFilters = Boolean(
     props.search.trim() ||
       props.vendorId ||
@@ -77,85 +59,37 @@ export default function MaterialReceiptFilters(
   const toDate = parseDate(props.toDate);
 
   return (
-    <section
-      aria-label="Material receipt filters"
-      className="w-full rounded-2xl border border-border bg-card p-4 shadow-sm"
+    <FilterBar
+      title="Find material receipts"
+      subtitle="Search by receipt number or narrow by supplier, material, stage, or date."
+      ariaLabel="Material receipt filters"
+      hasActiveFilters={hasFilters}
+      onClear={props.onClear}
     >
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted">
-            <Filter className="h-4 w-4" aria-hidden="true" />
-          </span>
-
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">
-              Find receipts
-            </h2>
-
-            <p className="text-xs text-muted-foreground">
-              Search and narrow by supplier, material, stage or date.
-            </p>
-          </div>
-        </div>
-
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={props.onClear}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted"
-          >
-            <X className="h-3.5 w-3.5" />
-            Clear
-          </button>
-        )}
-      </div>
-
-      {/* Filters */}
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {/* Search */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <div className="sm:col-span-2 lg:col-span-3">
-          <label
-            htmlFor="receipt-search"
-            className="mb-1.5 block text-xs font-medium"
-          >
+          <label htmlFor="receipt-search" className="mb-1.5 block text-xs font-medium text-foreground">
             Search receipt number
           </label>
-
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-
-            <input
-              id="receipt-search"
-              type="search"
-              value={props.search}
-              onChange={(e) => props.onSearchChange(e.target.value)}
-              placeholder="e.g. MR-0001"
-              className={`${selectClass} pl-10`}
-            />
-          </div>
+          <SearchInput
+            id="receipt-search"
+            value={props.search}
+            onChange={props.onSearchChange}
+            placeholder="e.g. MR-0001"
+          />
         </div>
 
-        {/* Vendor */}
         <div>
-          <label
-            htmlFor="receipt-vendor"
-            className="mb-1.5 block text-xs font-medium"
-          >
+          <label htmlFor="receipt-vendor" className="mb-1.5 block text-xs font-medium text-foreground">
             Vendor
           </label>
-
           <select
             id="receipt-vendor"
             value={props.vendorId}
             onChange={(e) => props.onVendorChange(e.target.value)}
-            className={selectClass}
+            className={fieldInputClass}
           >
             <option value="">All vendors</option>
-
             {props.vendors.map((vendor) => (
               <option key={vendor._id} value={vendor._id}>
                 {vendor.name}
@@ -169,23 +103,17 @@ export default function MaterialReceiptFilters(
           </select>
         </div>
 
-        {/* Material */}
         <div>
-          <label
-            htmlFor="receipt-material"
-            className="mb-1.5 block text-xs font-medium"
-          >
+          <label htmlFor="receipt-material" className="mb-1.5 block text-xs font-medium text-foreground">
             Material
           </label>
-
           <select
             id="receipt-material"
             value={props.materialId}
             onChange={(e) => props.onMaterialChange(e.target.value)}
-            className={selectClass}
+            className={fieldInputClass}
           >
             <option value="">All materials</option>
-
             {props.materials.map((material) => (
               <option key={material._id} value={material._id}>
                 {material.name}
@@ -194,23 +122,17 @@ export default function MaterialReceiptFilters(
           </select>
         </div>
 
-        {/* Construction Stage */}
         <div>
-          <label
-            htmlFor="receipt-stage"
-            className="mb-1.5 block text-xs font-medium"
-          >
+          <label htmlFor="receipt-stage" className="mb-1.5 block text-xs font-medium text-foreground">
             Construction stage
           </label>
-
           <select
             id="receipt-stage"
             value={props.stageId}
             onChange={(e) => props.onStageChange(e.target.value)}
-            className={selectClass}
+            className={fieldInputClass}
           >
             <option value="">All stages</option>
-
             {props.stages.map((stage) => (
               <option key={stage._id} value={stage._id}>
                 {stage.name}
@@ -219,15 +141,10 @@ export default function MaterialReceiptFilters(
           </select>
         </div>
 
-        {/* Verification Status */}
         <div>
-          <label
-            htmlFor="receipt-status"
-            className="mb-1.5 block text-xs font-medium"
-          >
+          <label htmlFor="receipt-status" className="mb-1.5 block text-xs font-medium text-foreground">
             Verification
           </label>
-
           <select
             id="receipt-status"
             value={props.verificationStatus}
@@ -236,76 +153,63 @@ export default function MaterialReceiptFilters(
                 e.target.value as MaterialReceiptVerificationStatus | "",
               )
             }
-            className={selectClass}
+            className={fieldInputClass}
           >
             <option value="">All statuses</option>
-
-            <option
-              value={MATERIAL_RECEIPT_VERIFICATION_STATUS.NEEDS_VERIFICATION}
-            >
+            <option value={MATERIAL_RECEIPT_VERIFICATION_STATUS.NEEDS_VERIFICATION}>
               Needs verification
             </option>
-
             <option value={MATERIAL_RECEIPT_VERIFICATION_STATUS.VERIFIED}>
               Verified
             </option>
           </select>
         </div>
 
-        {/* From Date */}
         <div>
-          <label
-            htmlFor="receipt-from-date"
-            className="mb-1.5 block text-xs font-medium"
-          >
+          <span id="mr-from-date-label" className="mb-1.5 block text-xs font-medium text-foreground">
             From date
-          </label>
-
+          </span>
           <DatePicker
             value={props.fromDate}
             onChange={props.onFromDateChange}
             maxDate={toDate}
+            clearable
+            ariaLabelledBy="mr-from-date-label"
             placeholder="Select start date"
           />
         </div>
 
-        {/* To Date */}
         <div>
-          <label
-            htmlFor="receipt-to-date"
-            className="mb-1.5 block text-xs font-medium"
-          >
+          <span id="mr-to-date-label" className="mb-1.5 block text-xs font-medium text-foreground">
             To date
-          </label>
-
+          </span>
           <DatePicker
             value={props.toDate}
             onChange={props.onToDateChange}
             minDate={fromDate}
+            clearable
+            ariaLabelledBy="mr-to-date-label"
             placeholder="Select end date"
           />
         </div>
 
-        {/* Include Deleted */}
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 px-3 py-2.5 sm:col-span-2 lg:col-span-3">
-          <span>
-            <span className="block text-sm font-medium">
-              Include deleted receipts
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 px-3.5 py-2 sm:col-span-2 lg:col-span-3">
+          <div className="min-w-0">
+            <span className="block text-sm font-medium text-foreground">
+              Show deleted receipts only
             </span>
-
             <span className="block text-xs text-muted-foreground">
-              Deleted records are marked and can be restored.
+              Browse soft-deleted material receipts and restore them.
             </span>
-          </span>
-
+          </div>
           <input
             type="checkbox"
             checked={props.includeDeleted}
             onChange={(e) => props.onIncludeDeletedChange(e.target.checked)}
-            className="h-5 w-5 shrink-0 accent-foreground"
+            className="h-5 w-5 shrink-0 accent-brand"
           />
         </label>
       </div>
-    </section>
+    </FilterBar>
   );
 }

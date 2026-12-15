@@ -1,4 +1,5 @@
-import { Plus, WalletCards } from "lucide-react";
+import { CreditCard, Plus } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface PaymentHeaderProps {
   count: number;
@@ -7,19 +8,22 @@ interface PaymentHeaderProps {
 
 export default function PaymentHeader({ count, onAdd }: PaymentHeaderProps) {
   return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <WalletCards className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">Payments</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">{count} {count === 1 ? "payment" : "payments"} on this page</p>
-        </div>
-      </div>
-      <button type="button" onClick={onAdd} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-foreground px-4 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto">
-        <Plus className="h-4 w-4" aria-hidden="true" /> Add payment
-      </button>
-    </header>
+    <PageHeader
+      title="Payments"
+      description="Track payments made to contractors, suppliers, and service providers."
+      icon={CreditCard}
+      countLabel={`${count} ${count === 1 ? "payment" : "payments"}`}
+      breadcrumbs={[{ label: "Dashboard", to: "/dashboard" }, { label: "Payments" }]}
+      actions={
+        <button
+          type="button"
+          onClick={onAdd}
+          className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 sm:w-auto"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Add payment
+        </button>
+      }
+    />
   );
 }

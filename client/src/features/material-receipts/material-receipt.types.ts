@@ -33,6 +33,7 @@ export interface CreateMaterialReceiptRequest {
   vendorId: string;
   materialId: string;
   stageId: string;
+  agreementId?: string;
   date: string;
   quantity: number;
   unit: MaterialUnit;
@@ -41,8 +42,11 @@ export interface CreateMaterialReceiptRequest {
 }
 
 export type UpdateMaterialReceiptRequest = Partial<
-  Omit<CreateMaterialReceiptRequest, "notes">
-> & { notes?: string | null };
+  Omit<CreateMaterialReceiptRequest, "notes" | "agreementId">
+> & {
+  agreementId?: string | null;
+  notes?: string | null;
+};
 
 export interface MaterialReceiptResponse {
   success: boolean;

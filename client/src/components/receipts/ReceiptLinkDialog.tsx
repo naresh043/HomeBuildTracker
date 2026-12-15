@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Link2, Loader2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Link2, Loader2 } from "lucide-react";
+import { Dialog } from "@/components/ui/dialog";
+import { fieldInputClass } from "@/components/ui/form-controls";
 import { getPayments } from "@/api/payments.api";
 import { getMaterialReceipts } from "@/api/material-receipts.api";
 import { getExpenses } from "@/api/expenses.api";
@@ -8,14 +10,193 @@ import type { Receipt } from "@/features/receipts/receipt.types";
 import type { Payment } from "@/features/payments/payment.types";
 import type { MaterialReceipt } from "@/features/material-receipts/material-receipt.types";
 import type { Expense } from "@/features/expenses/expense.types";
-type Kind="payment"|"materialReceipt"|"expense";
-const pageLimit=20;
-interface Props{receipt:Receipt|null;isLinking:boolean;onLink:(kind:Kind,id:string)=>void;onClose:()=>void}
-export default function ReceiptLinkDialog({receipt,isLinking,onLink,onClose}:Props){const [kind,setKind]=useState<Kind>("payment");const [page,setPage]=useState(1);const [selected,setSelected]=useState("");
- const results=useQuery({queryKey:["receipts","link-options",kind,page],enabled:Boolean(receipt),queryFn:async()=>{
- if(kind==="payment"){const r=await getPayments({page,limit:pageLimit,hasReceipt:false});return {options:r.data.items.map((x:Payment)=>({id:x.id,label:`${x.paymentNo} · ₹${x.amount.toLocaleString("en-IN")} · ${new Date(x.date).toLocaleDateString("en-IN")}`})),pages:r.data.pagination.totalPages};}
- if(kind==="expense"){const r=await getExpenses({page,limit:pageLimit,hasReceipt:false});return {options:r.data.items.map((x:Expense)=>({id:x.id,label:`${x.category.replaceAll("_"," ")} · ₹${x.amount.toLocaleString("en-IN")} · ${new Date(x.date).toLocaleDateString("en-IN")}`})),pages:r.data.pagination.totalPages};}
-  const r=await getMaterialReceipts({page,limit:pageLimit});return {options:r.data.items.filter((x:MaterialReceipt)=>!x.receiptId).map((x:MaterialReceipt)=>({id:x.id,label:`${x.receiptNo} · ₹${x.totalAmount.toLocaleString("en-IN")} · ${new Date(x.date).toLocaleDateString("en-IN")}`})),pages:r.data.pagination.totalPages};
- }});
- if(!receipt)return null;const options=results.data?.options??[];return <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onMouseDown={e=>{if(e.target===e.currentTarget&&!isLinking)onClose();}}><section role="dialog" aria-modal="true" aria-labelledby="receipt-link-title" className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border bg-card p-5 shadow-xl sm:max-w-xl sm:rounded-2xl"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 id="receipt-link-title" className="text-lg font-semibold">Link receipt</h2><p className="mt-1 break-words text-sm text-muted-foreground">Choose an existing transaction for {receipt.originalFileName}.</p></div><button aria-label="Close link dialog" disabled={isLinking} onClick={onClose} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-muted"><X className="h-5 w-5"/></button></div><label className="mt-4 block text-sm font-medium" htmlFor="receipt-link-kind">Transaction type</label><select id="receipt-link-kind" value={kind} onChange={e=>{setKind(e.target.value as Kind);setPage(1);setSelected("");}} className="mt-1 min-h-11 w-full rounded-xl border bg-background px-3 text-sm"><option value="payment">Payment</option><option value="materialReceipt">Material Receipt</option><option value="expense">Expense</option></select><p className="mt-3 text-xs text-muted-foreground">Only existing active transactions without an attachment are available.</p>{results.isLoading?<div role="status" className="flex min-h-28 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin"/>Loading transactions…</div>:results.isError?<p role="alert" className="mt-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Could not load transactions. Try closing and reopening this dialog.</p>:options.length===0?<p className="mt-4 rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">No unlinked transactions on this page.</p>:<div className="mt-3 space-y-2">{options.map(x=><label key={x.id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3"><input type="radio" name="receipt-link-target" checked={selected===x.id} onChange={()=>setSelected(x.id)} className="h-4 w-4 accent-primary"/><span className="break-words text-sm">{x.label}</span></label>)}</div>}<div className="mt-3 flex items-center justify-between gap-2"><button type="button" disabled={page<=1||results.isLoading} onClick={()=>{setPage(p=>p-1);setSelected("")}} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm disabled:opacity-40"><ChevronLeft className="h-4 w-4"/>Previous</button><span className="text-xs text-muted-foreground">Page {page} of {results.data?.pages||1}</span><button type="button" disabled={!results.data||page>=results.data.pages} onClick={()=>{setPage(p=>p+1);setSelected("")}} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm disabled:opacity-40">Next<ChevronRight className="h-4 w-4"/></button></div><div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" disabled={isLinking} onClick={onClose} className="min-h-11 rounded-xl border px-4">Close</button><button type="button" disabled={!selected||isLinking} onClick={()=>onLink(kind,selected)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-primary-foreground disabled:opacity-50">{isLinking?<Loader2 className="h-4 w-4 animate-spin"/>:<Link2 className="h-4 w-4"/>}Link receipt</button></div></section></div>}
 
+type Kind = "payment" | "materialReceipt" | "expense";
+const pageLimit = 20;
+
+interface Props {
+  receipt: Receipt | null;
+  isLinking: boolean;
+  onLink: (kind: Kind, id: string) => void;
+  onClose: () => void;
+}
+
+export default function ReceiptLinkDialog({
+  receipt,
+  isLinking,
+  onLink,
+  onClose,
+}: Props) {
+  const [kind, setKind] = useState<Kind>("payment");
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState("");
+
+  const results = useQuery({
+    queryKey: ["receipts", "link-options", kind, page],
+    enabled: Boolean(receipt),
+    queryFn: async () => {
+      if (kind === "payment") {
+        const r = await getPayments({ page, limit: pageLimit, hasReceipt: false });
+        return {
+          options: r.data.items.map((x: Payment) => ({
+            id: x.id,
+            label: `${x.paymentNo} · ₹${x.amount.toLocaleString("en-IN")} · ${new Date(x.date).toLocaleDateString("en-IN")}`,
+          })),
+          pages: r.data.pagination.totalPages,
+        };
+      }
+      if (kind === "expense") {
+        const r = await getExpenses({ page, limit: pageLimit, hasReceipt: false });
+        return {
+          options: r.data.items.map((x: Expense) => ({
+            id: x.id,
+            label: `${x.category.replaceAll("_", " ")} · ₹${x.amount.toLocaleString("en-IN")} · ${new Date(x.date).toLocaleDateString("en-IN")}`,
+          })),
+          pages: r.data.pagination.totalPages,
+        };
+      }
+      const r = await getMaterialReceipts({ page, limit: pageLimit });
+      return {
+        options: r.data.items
+          .filter((x: MaterialReceipt) => !x.receiptId)
+          .map((x: MaterialReceipt) => ({
+            id: x.id,
+            label: `${x.receiptNo} · ₹${x.totalAmount.toLocaleString("en-IN")} · ${new Date(x.date).toLocaleDateString("en-IN")}`,
+          })),
+        pages: r.data.pagination.totalPages,
+      };
+    },
+  });
+
+  const options = results.data?.options ?? [];
+
+  return (
+    <Dialog
+      open={Boolean(receipt)}
+      onClose={onClose}
+      title="Link receipt"
+      description={
+        receipt
+          ? `Choose an existing transaction for ${receipt.originalFileName}.`
+          : undefined
+      }
+      titleId="receipt-link-title"
+      size="xl"
+      preventClose={isLinking}
+      footer={
+        <>
+          <button
+            type="button"
+            disabled={isLinking}
+            onClick={onClose}
+            className="min-h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted disabled:opacity-50"
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            disabled={!selected || isLinking}
+            onClick={() => onLink(kind, selected)}
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+          >
+            {isLinking ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Link2 className="h-4 w-4" aria-hidden="true" />
+            )}
+            Link receipt
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <div>
+          <label className="mb-1.5 block text-sm font-medium" htmlFor="receipt-link-kind">
+            Transaction type
+          </label>
+          <select
+            id="receipt-link-kind"
+            value={kind}
+            onChange={(e) => {
+              setKind(e.target.value as Kind);
+              setPage(1);
+              setSelected("");
+            }}
+            className={fieldInputClass}
+          >
+            <option value="payment">Payment</option>
+            <option value="materialReceipt">Material Receipt</option>
+            <option value="expense">Expense</option>
+          </select>
+        </div>
+
+        <p className="text-xs text-muted-foreground">
+          Only active transactions without an attachment are listed below.
+        </p>
+
+        {results.isLoading ? (
+          <div role="status" className="flex min-h-28 items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Loading transactions…
+          </div>
+        ) : results.isError ? (
+          <p role="alert" className="rounded-xl bg-destructive-soft p-3 text-sm text-destructive">
+            Could not load transactions. Try closing and reopening this dialog.
+          </p>
+        ) : options.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
+            No unlinked transactions on this page.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {options.map((x) => (
+              <label
+                key={x.id}
+                className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border px-3.5 transition-colors hover:bg-muted/40"
+              >
+                <input
+                  type="radio"
+                  name="receipt-link-target"
+                  checked={selected === x.id}
+                  onChange={() => setSelected(x.id)}
+                  className="h-4 w-4 accent-brand"
+                />
+                <span className="break-words text-sm">{x.label}</span>
+              </label>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            disabled={page <= 1 || results.isLoading}
+            onClick={() => {
+              setPage((p) => p - 1);
+              setSelected("");
+            }}
+            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-2.5 text-xs font-medium disabled:opacity-40"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            Previous
+          </button>
+          <span className="text-xs text-muted-foreground">
+            Page {page} of {results.data?.pages || 1}
+          </span>
+          <button
+            type="button"
+            disabled={!results.data || page >= results.data.pages}
+            onClick={() => {
+              setPage((p) => p + 1);
+              setSelected("");
+            }}
+            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-2.5 text-xs font-medium disabled:opacity-40"
+          >
+            Next
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
