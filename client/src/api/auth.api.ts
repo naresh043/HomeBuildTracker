@@ -24,6 +24,18 @@ export const loginApi = async (
 };
 
 // =========================================================
+// GUEST LOGIN
+// =========================================================
+
+export const guestLoginApi = async (): Promise<AuthResponse> => {
+  const response = await apiClient.post<AuthResponse>(
+    API_ENDPOINTS.auth.guest,
+  );
+
+  return response.data;
+};
+
+// =========================================================
 // CURRENT USER
 // =========================================================
 

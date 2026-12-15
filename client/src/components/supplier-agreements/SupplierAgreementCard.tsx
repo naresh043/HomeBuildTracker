@@ -1,6 +1,7 @@
 import { Eye, Loader2, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type {
   SupplierAgreement,
   SupplierAgreementStatus,
@@ -42,6 +43,8 @@ export default function SupplierAgreementCard({
   onDelete,
   onRestore,
 }: Props) {
+  const isGuest = useIsGuest();
+
   return (
     <article
       className={cn(
@@ -116,7 +119,7 @@ export default function SupplierAgreementCard({
           Details
         </Button>
 
-        {agreement.isDeleted ? (
+        {isGuest ? null : agreement.isDeleted ? (
           <Button
             type="button"
             variant="outline"

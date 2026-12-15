@@ -18,7 +18,8 @@
 
 | Backend Module | Status | Notes |
 | :--- | :--- | :--- |
-| **Auth (`/api/auth`)** | `COMPLETED` | Login, logout, current user (`/me`), and login brute-force rate limiter (`20 req / 15 min`, skipped in `test` env). |
+| **Auth (`/api/auth`)** | `COMPLETED` | Login, guest demo login (`/api/auth/guest`), logout, current user (`/me` returning `role` & `isGuest`), login/guest rate limiters, and `seed:guest` script. |
+| **Guest Read-Only & Isolation Middleware** | `COMPLETED` | `createGuestDomainGuard` enforces HTTP `403` on all guest mutations across 11 routers and isolates guest `GET` traffic onto `guestDemoService`. |
 | **Health (`/api/health`)** | `COMPLETED` | Simple server liveness probe returning `{ success: true, message: "Server Healthy" }`. |
 | **Dashboard (`/api/dashboard`)** | `COMPLETED` | Aggregated KPIs, stage progress, budget utilization, monthly spending, category breakdown, pending actions, vendor/family summaries, recent transactions. |
 | **House (`/api/house`)** | `COMPLETED` | Initialize, fetch, update (`budgetMin`/`budgetMax` persisted in integer paise), and update current active construction stage. |
@@ -40,9 +41,9 @@
 
 | Module / Route | Feature Implementation | UI/UX Redesign Status | Notes |
 | :--- | :--- | :--- | :--- |
-| **Design System (`index.css`, `components/ui/*`)** | `COMPLETED` | `COMPLETED` | Inter font, CSS tokens, `Badge`, `Card`, `StatCard`, `Dialog`, `ConfirmDialog`, `PageHeader`, `Breadcrumbs`, `FilterBar`, `SearchInput`, `EmptyState`, `ErrorState`, `PaginationBar`, `UpdatingBanner`, `Skeleton`. |
-| **App Shell & Navigation (`AppShell.tsx`)** | `COMPLETED` | `COMPLETED` | Collapsible desktop sidebar, breadcrumb top header + user profile menu, animated mobile drawer, safe-area fixed bottom bar, scoped Lenis smooth scrolling. |
-| **Authentication (`/login`)** | `COMPLETED` | `COMPLETED` | Split/clean SaaS auth card, email/password validation, show/hide password toggle, loading & error feedback. |
+| **Design System (`index.css`, `components/ui/*`)** | `COMPLETED` | `COMPLETED` | Regal Nuptial Minimal tokens (`#6F1029`, `#B9A17D`, `#7B1530`, `#292626`, `#F5EEEE`, `#F8F2F1`, `#E9DEDE`, `#766B6B`, `#F5E6EA`, `#F3EBDD`), `Inter` typography, and unified `buttonVariants`. |
+| **App Shell & Navigation (`AppShell.tsx`)** | `COMPLETED` | `COMPLETED` | Collapsible desktop sidebar, breadcrumb top header + user profile menu, animated mobile drawer, safe-area fixed bottom bar, scoped Lenis smooth scrolling, persistent **Guest Mode** badge & banner. |
+| **Authentication (`/login`)** | `COMPLETED` | `COMPLETED` | Regal Nuptial Minimal auth card + **"Continue as Guest"** button beneath `"OR"` divider (`POST /api/auth/guest`), loading/error feedback, and HTTP-only cookie sessions. |
 | **Dashboard (`/dashboard`)** | `COMPLETED` | `COMPLETED` | Redesigned KPI cards, Recharts monthly bar & category donut charts, construction & budget health meters, clickable pending actions, vendor/family summaries, recent transactions. |
 | **House (`/house`)** | `COMPLETED` | `COMPLETED` | Fixed paise-to-rupees budget display bug, redesigned overview cards, stage switcher, layout details, initialize/edit dialogs. |
 | **Construction Stages (`/construction`)** | `COMPLETED` | `COMPLETED` | Removed duplicate modal wrapper (`StageForm.tsx`), added progress summary, drag-and-drop + accessible arrow reordering, search & status filter. |
@@ -93,19 +94,37 @@
 
 ---
 
-## 7. Testing & Build Verification Results (2026-12-15)
+## 7. Visual Identity & Guest Login Milestone Checklist (2026-12-15)
+
+| Milestone Item | Status | Notes |
+| :--- | :--- | :--- |
+| **Color Palette Migration & Design Tokens** | `COMPLETED` | `client/src/index.css`, `client/index.html`, `client/vite.config.ts`, `button-variants.ts`, `badge.tsx`, `stat-card.tsx`, `dialog.tsx`, `date-picker.tsx`. |
+| **Application-Wide Visual Update** | `COMPLETED` | Updated `AppShell`, `LoginPage`, `DashboardPage`, `DashboardCharts` (burgundy/gold/wine/charcoal palette), `ExpenseCard`, `MaterialCard`, `PaymentForm`, `ReceiptUploadForm`, `StageProgressSummary`, and all modules. |
+| **Login Page Redesign & Continue as Guest UI** | `COMPLETED` | `"OR"` divider, **Continue as Guest** button, loading/disabled state, demo disclaimer text. |
+| **Guest Authentication (`POST /api/auth/guest`)** | `COMPLETED` | Dedicated `role: "GUEST"` `User` record, `seed:guest` script (`server/src/scripts/seedGuest.ts`), env-driven config, HTTP-only JWT cookie reuse. |
+| **Guest Role Backend Authorization (`403`)** | `COMPLETED` | `createGuestDomainGuard` wired across all 11 domain routers after `authenticate`; blocks all mutating requests with HTTP `403` (`GUEST_READ_ONLY`). |
+| **Demo Data Isolation** | `COMPLETED` | Guest `GET` traffic served exclusively from isolated fictional demo dataset (`server/src/demo/guestDemoService.ts`), returning `404` on non-demo IDs. |
+| **Guest Mode Indicator & Read-Only UX** | `COMPLETED` | Persistent header/sidebar badges, read-only banner in `AppShell`, `useIsGuest` UI action guards across domain headers/cards/dialogs, `/settings` restriction, and 403 interceptor toast. |
+| **Guest Auth & RBAC Automated Integration Tests** | `COMPLETED` | `server/tests/guestAuth.test.ts` (Vitest + Supertest): 5/5 tests passing (cookie auth, 16 demo GETs, foreign ID `404` isolation, 35 mutation `403` checks, logout + normal owner login). |
+| **Live Browser Visual & MongoDB Walkthrough** | `NEEDS VERIFICATION` | Static checks and Supertest API suite passed; manual full-stack browser inspection against live MongoDB + Vite dev/preview server pending local launch. |
+
+---
+
+## 8. Testing & Build Verification Results (2026-12-15)
 
 | Check | Command | Scope | Result |
 | :--- | :--- | :--- | :--- |
 | **Server TypeScript** | `npm run typecheck` (`tsc --noEmit`) in `server/` | All backend TS sources | `COMPLETED` — Exited `0` (`0` errors) |
+| **Server Build** | `npm run build` (`tsc`) in `server/` | Server JS compilation | `COMPLETED` — Exited `0` |
+| **Server Vitest Integration** | `npm test` (`vitest run`) in `server/` | `tests/guestAuth.test.ts` (5 tests) | `COMPLETED` — Exited `0` (`5/5` passed) |
 | **Client TypeScript** | `npm run typecheck` (`tsc --noEmit`) in `client/` | All frontend TS sources | `COMPLETED` — Exited `0` (`0` errors) |
 | **Client ESLint** | `npm run lint` (`eslint .`) in `client/` | Entire `client/` workspace | `COMPLETED` — Exited `0` (`0` errors, `0` warnings) |
-| **Client Production Build & PWA** | `npm run build` (`tsc -b && vite build`) in `client/` | Full app compile + bundle + SW generation | `COMPLETED` — Exited `0` (`✓ built in 7.92s`, 3693 modules, 59 PWA precache entries) |
+| **Client Production Build & PWA** | `npm run build` (`tsc -b && vite build`) in `client/` | Full app compile + bundle + SW generation | `COMPLETED` — Exited `0` (`✓ built in 5.90s`, 3694 modules) |
 | **Live Full-Stack E2E / UI Runtime** | Manual browser walkthrough against MongoDB + Express | Interactive CRUD, uploads, PDF preview, PWA install | `NEEDS VERIFICATION` — Requires running backend + MongoDB + Cloudinary credentials |
 
 ---
 
-## 8. Outstanding Tasks & Next Priorities
+## 9. Outstanding Tasks & Next Priorities
 
 1. **Runtime Smoke Verification:** Start `server` (`npm run dev`) and `client` (`npm run dev` or `npm run preview`) with `.env` configured to verify end-to-end CRUD, Cloudinary uploads, PDF previews, and PWA standalone installation in Chrome/mobile.
 2. **Stage Restore Backend Route:** Implement `PATCH /api/stages/:stageId/restore` on the backend to match `restoreStage` on the frontend.

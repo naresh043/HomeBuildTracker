@@ -2,6 +2,7 @@
 
 import { Router } from "express";
 import { authenticate } from "../middleware/auth.middleware";
+import { createGuestDomainGuard } from "../middleware/guest.middleware";
 import { validate } from "../middleware/validate.middleware";
 
 import {
@@ -25,6 +26,7 @@ import {
 const router = Router();
 
 router.use(authenticate);
+router.use(createGuestDomainGuard("materials"));
 
 router.post("/", validate(createMaterialSchema), createMaterialController);
 

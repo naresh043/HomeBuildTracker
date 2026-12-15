@@ -15,7 +15,7 @@ const STATUS_SUMMARY: ReadonlyArray<{
   toneClass: string;
 }> = [
   { status: "COMPLETED", label: "Completed", icon: CheckCircle2, toneClass: "bg-success-soft/70 text-success-foreground border-emerald-200/70" },
-  { status: "IN_PROGRESS", label: "In Progress", icon: Clock3, toneClass: "bg-brand-soft/80 text-brand border-indigo-200/70" },
+  { status: "IN_PROGRESS", label: "In Progress", icon: Clock3, toneClass: "bg-brand-soft/80 text-brand border-primary/25" },
   { status: "NOT_STARTED", label: "Not Started", icon: Circle, toneClass: "bg-muted/60 text-muted-foreground border-border" },
   { status: "ON_HOLD", label: "On Hold", icon: PauseCircle, toneClass: "bg-warning-soft/70 text-warning-foreground border-amber-200/70" },
 ];

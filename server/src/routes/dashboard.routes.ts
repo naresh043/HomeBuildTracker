@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import { authenticate } from "../middleware/auth.middleware";
+import { createGuestDomainGuard } from "../middleware/guest.middleware";
 import { validate } from "../middleware/validate.middleware";
 
 import { dashboardSchema } from "../validators/dashboard.schema";
@@ -18,6 +19,7 @@ const router = Router();
  */
 
 router.use(authenticate);
+router.use(createGuestDomainGuard("dashboard"));
 
 /**
  * GET DASHBOARD

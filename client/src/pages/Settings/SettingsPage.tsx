@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { logout } from "@/features/auth/authSlice";
+import { selectIsGuest } from "@/features/auth/auth.selectors";
 import { useHouseQuery } from "@/features/house/house.queries";
 import { useStagesQuery } from "@/features/stages/stage.queries";
 import { MotionPage, MotionSection } from "@/lib/motion";
@@ -47,6 +48,7 @@ interface HealthResponse {
 export default function SettingsPage() {
   const dispatch = useAppDispatch();
   const { user, isLoading: authLoading } = useAppSelector((state) => state.auth);
+  const isGuest = useAppSelector(selectIsGuest);
   const [preferences, setPreferences] = useState<UiPreferences>(() =>
     loadUiPreferences(),
   );
@@ -100,6 +102,46 @@ export default function SettingsPage() {
 
   const houseConfigured = Boolean(houseQuery.data?.data);
   const stagesCount = stagesQuery.data?.data?.length ?? 0;
+
+  if (isGuest) {
+    return (
+      <MotionPage className="space-y-6">
+        <PageHeader
+          title="Settings"
+          description="Administrative settings are unavailable in read-only Guest Mode."
+          icon={Settings}
+        />
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold-soft text-gold-foreground">
+                <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+              </span>
+              <div>
+                <CardTitle>Guest Mode Restriction</CardTitle>
+                <CardDescription>
+                  Read-only demo sessions cannot access administrative settings or system configuration.
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              Sign in with an owner account to manage workspace settings and diagnostics.
+            </p>
+            <Button
+              type="button"
+              disabled={authLoading}
+              onClick={() => void handleLogout()}
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Exit Guest Mode
+            </Button>
+          </CardContent>
+        </Card>
+      </MotionPage>
+    );
+  }
 
   return (
     <MotionPage className="space-y-6">

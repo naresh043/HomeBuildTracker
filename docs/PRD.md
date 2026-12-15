@@ -122,10 +122,16 @@ Each feature module preserves its backend API integration and extends the UI wit
 
 ## 12. Authentication Requirements
 
-- **Implemented:**
+- **Normal Owner Authentication (Implemented):**
   - `LoginPage` with email/password inputs, show/hide password toggle, Zod schema validation, loading state, backend error banner, and post-login redirect to intended route.
   - Protected & Public route guards (`ProtectedRoute.tsx`, `PublicRoute.tsx`) driven by Redux `auth` slice (`authSlice.ts`).
   - `express-rate-limit` middleware wired on `POST /api/auth/login` (`20 requests / 15 minutes`, bypassed in `NODE_ENV === "test"`).
+- **Read-Only Guest Authentication & Authorization (Implemented):**
+  - `LoginPage` presents an `"OR"` divider below the login form with a secondary **Continue as Guest** button (`guestLogin` thunk -> `POST /api/auth/guest`) and informational copy (*"Explore HomeBuild Tracker using a read-only demo account."*).
+  - Guest login issues a valid HTTP-only JWT cookie for a dedicated `role: "GUEST"` MongoDB `User` record (`authenticateGuestUser`), seeded reproducibly via `npm run seed:guest` (`server/src/scripts/seedGuest.ts`) and configured via `GUEST_LOGIN_ENABLED`, `GUEST_USER_NAME`, `GUEST_USER_EMAIL`, and `GUEST_USER_PASSWORD` environment variables (never hardcoded in frontend source or production code).
+  - **Backend Read-Only Enforcement:** `createGuestDomainGuard` (`server/src/middleware/guest.middleware.ts`) runs after `authenticate` across all 11 domain routers (`dashboard`, `house`, `stages`, `vendors`, `materials`, `material-receipts`, `payments`, `expenses`, `receipts`, `contracts`, `supplier-agreements`). Every `POST`, `PUT`, `PATCH`, and `DELETE` request from a `GUEST` user is rejected immediately with HTTP `403` (`GUEST_READ_ONLY`). Frontend never controls authorization flags (`role` is loaded exclusively from MongoDB per request).
+  - **Guest Data Isolation:** Authenticated guest `GET` queries never query real private family MongoDB collections; `handleGuestGetRequest` (`server/src/demo/guestDemoService.ts`) serves an entirely fictional demonstration project (*Lotus Courtyard Residence*), returning `404` if any non-demo family ID is requested.
+  - **Guest User Experience:** Shows a persistent `"Guest Mode"` badge and `"You are exploring HomeBuild Tracker in read-only guest mode."` banner inside `AppShell.tsx`, hides/disables mutation actions across domain headers/cards/detail dialogs (`useIsGuest`), locks administrative `/settings`, displays friendly feedback on restricted `403` attempts (`api/client.ts`), and clears React Query cache on login/logout.
 
 ---
 
@@ -214,15 +220,17 @@ Each feature module preserves its backend API integration and extends the UI wit
 
 ---
 
-## 22. Design System
+## 22. Design System — Regal Nuptial Minimal Visual Identity
 
 - **Typography (`index.html` + `index.css`):** `Inter` sans-serif webfont, standardized hierarchy for page titles, section headers, card titles, form labels, metadata captions, and tabular financial numerals.
-- **Semantic Color Tokens (`client/src/index.css`):**
-  - Primary / Ink: Deep Navy Slate (`#0f172a`)
-  - Brand Accent: Indigo (`#4f46e5`) with soft tint surfaces
-  - Canvas / Surface: Soft neutral gray (`#f8fafc`) and crisp white (`#ffffff`) cards
-  - Semantic Statuses: Emerald (Success/Verified), Amber (Warning/Pending), Rose (Danger/Archived), Sky (Info)
-- **Elevation & Radii:** Custom subtle card shadows (`shadow-card`, `shadow-card-hover`, `shadow-floating`) and rounded corners (`rounded-xl` controls, `rounded-2xl` cards/dialogs).
+- **Exact Regal Nuptial Minimal Color Palette (`client/src/index.css`):**
+  - **Primary:** Deep Burgundy `#6F1029` (`--primary`, `--brand`, `--ring`) — primary buttons, active nav indicators, key highlights, primary links.
+  - **Secondary:** Muted Gold / Warm Taupe `#B9A17D` (`--gold`) — secondary buttons, financial accents, chart highlights, supporting badges.
+  - **Tertiary:** Rich Wine Burgundy `#7B1530` (`--tertiary`) — primary button hover states, gradient combinations, selected highlights.
+  - **Neutral Charcoal:** `#292626` (`--foreground`, `--neutral`) — main text, headings, labels, high-contrast dark surfaces.
+  - **Supporting Surfaces & Text:** Main background `#F5EEEE`, Card surface `#FFFFFF`, Secondary surface `#F8F2F1`, Borders `#E9DEDE`, Muted text `#766B6B`, Light burgundy surface `#F5E6EA`, Light gold surface `#F3EBDD`.
+  - **Semantic Status Colors (Preserved Distinct):** Emerald Success (`#059669`), Amber Warning (`#D97706`), Rose Destructive (`#E11D48`), Blue Info (`#2563EB`).
+- **Button Hierarchy & Elevation:** Primary (`#6F1029` -> hover `#7B1530`, white text), Outlined (`#6F1029` border/text with `#F5E6EA` hover), Secondary (`#F3EBDD` muted gold tint), Destructive (`#E11D48`), warm charcoal shadows (`shadow-card`, `shadow-card-hover`, `shadow-dialog`), and `rounded-xl` / `rounded-2xl` geometry.
 
 ---
 

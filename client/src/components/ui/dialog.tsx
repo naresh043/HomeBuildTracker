@@ -69,7 +69,7 @@ export function Dialog({
             }
           }}
           className={cn(
-            "fixed inset-0 flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4",
+            "fixed inset-0 flex items-end justify-center bg-[#292626]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4",
             zIndexClass,
           )}
         >

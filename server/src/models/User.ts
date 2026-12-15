@@ -1,11 +1,19 @@
 import { Document, Schema, model } from "mongoose";
 import bcrypt from "bcrypt";
 
+export const USER_ROLE = {
+  USER: "USER",
+  GUEST: "GUEST",
+} as const;
+
+export type UserRole = (typeof USER_ROLE)[keyof typeof USER_ROLE];
+
 export interface IUser extends Document {
   name: string;
   email: string;
   phone?: string;
   passwordHash: string;
+  role: UserRole;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -42,6 +50,16 @@ const userSchema = new Schema<IUser>(
       type: String,
       required: [true, "Password hash is required"],
       select: false,
+    },
+
+    role: {
+      type: String,
+      enum: {
+        values: Object.values(USER_ROLE),
+        message: "Invalid user role",
+      },
+      default: USER_ROLE.USER,
+      index: true,
     },
 
     isActive: {

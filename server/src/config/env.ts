@@ -47,6 +47,32 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: z.string().min(1, "CLOUDINARY_API_KEY is required"),
 
   CLOUDINARY_API_SECRET: z.string().min(1, "CLOUDINARY_API_SECRET is required"),
+
+  // =====================================================
+  // GUEST DEMO ACCOUNT (READ-ONLY)
+  // =====================================================
+
+  GUEST_LOGIN_ENABLED: z
+    .preprocess(
+      (value) => (value === undefined ? true : value !== "false" && value !== false),
+      z.boolean(),
+    )
+    .default(true),
+
+  GUEST_USER_NAME: z
+    .string()
+    .trim()
+    .min(2)
+    .max(100)
+    .default("Guest Explorer"),
+
+  GUEST_USER_EMAIL: z
+    .string()
+    .trim()
+    .email()
+    .default("guest@homebuildtracker.demo"),
+
+  GUEST_USER_PASSWORD: z.string().optional(),
 });
 
 const result = envSchema.safeParse(process.env);

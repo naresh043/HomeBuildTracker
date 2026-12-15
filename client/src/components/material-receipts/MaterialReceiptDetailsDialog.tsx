@@ -2,6 +2,7 @@ import { Check, Loader2, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/states";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import { useMaterialReceiptQuery } from "@/features/material-receipts/material-receipt.queries";
 import type { MaterialReceipt } from "@/features/material-receipts/material-receipt.types";
 import {
@@ -40,6 +41,7 @@ export default function MaterialReceiptDetailsDialog({
   onDelete,
   onRestore,
 }: Props) {
+  const isGuest = useIsGuest();
   const detailQuery = useMaterialReceiptQuery(
     receipt?.id ?? "",
     Boolean(receipt),
@@ -67,7 +69,7 @@ export default function MaterialReceiptDetailsDialog({
             >
               Close
             </button>
-            {detail.isDeleted ? (
+            {isGuest ? null : detail.isDeleted ? (
               <button
                 type="button"
                 disabled={isRestoring}

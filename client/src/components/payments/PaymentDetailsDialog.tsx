@@ -1,6 +1,7 @@
 import { Check, Loader2, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { Payment } from "@/features/payments/payment.types";
 import {
   formatPaymentAmount,
@@ -56,6 +57,7 @@ export default function PaymentDetailsDialog({
   onDelete,
   onRestore,
 }: Props) {
+  const isGuest = useIsGuest();
   const paidBy = payment
     ? payment.paidByUserId === currentUserId
       ? currentUserName
@@ -89,7 +91,7 @@ export default function PaymentDetailsDialog({
             >
               Close
             </button>
-            {payment.isDeleted ? (
+            {isGuest ? null : payment.isDeleted ? (
               <button
                 type="button"
                 disabled={isRestoring}

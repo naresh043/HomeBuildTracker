@@ -1,5 +1,6 @@
 import { Eye, Mail, MapPin, Pencil, Phone, RotateCcw, Trash2, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { Vendor } from "@/features/vendors/vendor.types";
 import {
   getVendorStatusDescription,
@@ -23,6 +24,7 @@ export default function VendorCard({
   onDelete,
   onRestore,
 }: VendorCardProps) {
+  const isGuest = useIsGuest();
   const isDeleted = vendor.isDeleted;
   const active = isVendorActive(vendor);
   const statusLabel = getVendorStatusDescription(vendor);
@@ -108,7 +110,7 @@ export default function VendorCard({
             <span />
           )}
 
-          {!isDeleted ? (
+          {isGuest ? null : !isDeleted ? (
             <div className="flex items-center gap-1">
               <button
                 type="button"

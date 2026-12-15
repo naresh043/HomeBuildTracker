@@ -1,6 +1,7 @@
 export const API_ENDPOINTS = {
   auth: {
     login: "/auth/login",
+    guest: "/auth/guest",
     me: "/auth/me",
     logout: "/auth/logout",
   },

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { authenticate } from "../middleware/auth.middleware";
+import { createGuestDomainGuard } from "../middleware/guest.middleware";
 import { validate } from "../middleware/validate.middleware";
 import {
   createExpenseController,
@@ -21,6 +22,7 @@ import {
 const router = Router();
 
 router.use(authenticate);
+router.use(createGuestDomainGuard("expenses"));
 
 router.post("/", validate(createExpenseSchema), createExpenseController);
 

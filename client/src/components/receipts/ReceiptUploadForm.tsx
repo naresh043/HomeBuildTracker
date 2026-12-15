@@ -126,12 +126,12 @@ export default function ReceiptUploadForm({
       </FormField>
 
       {isUploading && (
-        <div className="space-y-1.5 rounded-xl border border-indigo-200/70 bg-brand-soft/60 p-3" role="status">
+        <div className="space-y-1.5 rounded-xl border border-primary/25 bg-brand-soft/60 p-3" role="status">
           <div className="flex items-center gap-2 text-xs font-medium text-brand">
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             Uploading receipt to secure storage…
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-indigo-200/60">
+          <div className="h-1.5 overflow-hidden rounded-full bg-primary/15">
             <div className="h-full w-2/3 animate-pulse rounded-full bg-brand" />
           </div>
         </div>

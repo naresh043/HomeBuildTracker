@@ -1,15 +1,21 @@
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, Home, Loader2, ShieldCheck } from "lucide-react";
+import { Compass, Eye, EyeOff, Home, Loader2, ShieldCheck } from "lucide-react";
 import { motion } from "motion/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { login, clearAuthError } from "@/features/auth/authSlice";
+import { Button } from "@/components/ui/button";
+import {
+  clearAuthError,
+  guestLogin,
+  login,
+} from "@/features/auth/authSlice";
 import {
   selectAuthError,
   selectAuthLoading,
 } from "@/features/auth/auth.selectors";
 import { EASE_SAAS } from "@/lib/motion";
+import { queryClient } from "@/lib/queryClient";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 interface LocationState {
@@ -29,6 +35,9 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"user" | "guest" | null>(
+    null,
+  );
 
   const locationState = location.state as LocationState | null;
   const redirectPath = locationState?.from?.pathname ?? "/dashboard";
@@ -36,6 +45,8 @@ export default function LoginPage() {
   useEffect(() => {
     dispatch(clearAuthError());
   }, [dispatch]);
+
+  const busy = isLoading || pendingAction !== null;
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -45,33 +56,63 @@ export default function LoginPage() {
       return;
     }
 
-    const result = await dispatch(
-      login({
-        email: normalizedEmail,
-        password,
-      }),
-    );
-
-    if (login.fulfilled.match(result)) {
-      toast.success("Welcome back!");
-      navigate(redirectPath, { replace: true });
-      return;
-    }
-
-    if (login.rejected.match(result)) {
-      toast.error(
-        typeof result.payload === "string"
-          ? result.payload
-          : "Login failed. Please check your email and password.",
+    setPendingAction("user");
+    try {
+      const result = await dispatch(
+        login({
+          email: normalizedEmail,
+          password,
+        }),
       );
+
+      if (login.fulfilled.match(result)) {
+        queryClient.clear();
+        toast.success("Welcome back!");
+        navigate(redirectPath, { replace: true });
+        return;
+      }
+
+      if (login.rejected.match(result)) {
+        toast.error(
+          typeof result.payload === "string"
+            ? result.payload
+            : "Login failed. Please check your email and password.",
+        );
+      }
+    } finally {
+      setPendingAction(null);
+    }
+  };
+
+  const handleGuestLogin = async () => {
+    setPendingAction("guest");
+    try {
+      const result = await dispatch(guestLogin());
+
+      if (guestLogin.fulfilled.match(result)) {
+        queryClient.clear();
+        toast.success("Exploring HomeBuild Tracker in read-only Guest Mode");
+        navigate("/dashboard", { replace: true });
+        return;
+      }
+
+      if (guestLogin.rejected.match(result)) {
+        toast.error(
+          typeof result.payload === "string"
+            ? result.payload
+            : "Unable to start guest demo session.",
+        );
+      }
+    } finally {
+      setPendingAction(null);
     }
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-8">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-8 safe-area-top safe-area-bottom">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-indigo-50/80 via-slate-50/40 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-gradient-to-b from-primary-soft/80 via-gold-soft/40 to-transparent"
       />
 
       <motion.div
@@ -82,12 +123,12 @@ export default function LoginPage() {
       >
         <div className="rounded-3xl border border-border bg-card p-6 shadow-dialog sm:p-8">
           <div className="mb-7 flex flex-col items-center text-center">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-700 text-white shadow-md">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#6F1029] to-[#7B1530] text-white shadow-md">
               <Home className="h-7 w-7" aria-hidden="true" />
             </div>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/70 bg-brand-soft px-3 py-0.5 text-[11px] font-semibold tracking-wide text-brand uppercase">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/45 bg-gold-soft px-3 py-0.5 text-[11px] font-semibold tracking-wide text-gold-foreground uppercase">
+              <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               Private Family Workspace
             </span>
 
@@ -114,9 +155,9 @@ export default function LoginPage() {
                 placeholder="you@example.com"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                disabled={isLoading}
+                disabled={busy}
                 required
-                className="min-h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:cursor-not-allowed disabled:opacity-60"
+                className="min-h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
               />
             </div>
 
@@ -134,15 +175,15 @@ export default function LoginPage() {
                   placeholder="Enter your password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  disabled={isLoading}
+                  disabled={busy}
                   required
-                  className="min-h-11 w-full rounded-xl border border-input bg-background px-3.5 pr-11 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="min-h-11 w-full rounded-xl border border-input bg-background px-3.5 pr-11 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
                 />
 
                 <button
                   type="button"
                   onClick={() => setShowPassword((current) => !current)}
-                  disabled={isLoading}
+                  disabled={busy}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-r-xl text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
                 >
@@ -164,12 +205,13 @@ export default function LoginPage() {
               </div>
             )}
 
-            <button
+            <Button
               type="submit"
-              disabled={isLoading || !email.trim() || !password}
-              className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-all duration-150 hover:bg-primary/90 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50"
+              disabled={busy || !email.trim() || !password}
+              className="mt-2 w-full"
+              size="lg"
             >
-              {isLoading ? (
+              {pendingAction === "user" ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   Signing in…
@@ -177,8 +219,43 @@ export default function LoginPage() {
               ) : (
                 "Sign in"
               )}
-            </button>
+            </Button>
           </form>
+
+          <div className="my-5 flex items-center gap-3" role="separator" aria-label="or">
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+              OR
+            </span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
+
+          <div className="space-y-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              disabled={busy}
+              onClick={() => void handleGuestLogin()}
+              className="w-full"
+            >
+              {pendingAction === "guest" ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Starting guest session…
+                </>
+              ) : (
+                <>
+                  <Compass className="h-4 w-4" aria-hidden="true" />
+                  Continue as Guest
+                </>
+              )}
+            </Button>
+
+            <p className="text-center text-xs text-muted-foreground">
+              Explore HomeBuild Tracker using a read-only demo account.
+            </p>
+          </div>
 
           <p className="mt-6 border-t border-border pt-4 text-center text-xs text-muted-foreground">
             Sanjeev&apos;s HomeTracker · Construction &amp; Expense Management

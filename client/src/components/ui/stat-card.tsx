@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 type StatTone = "default" | "brand" | "success" | "warning" | "danger";
 
 const TONE_ICON_STYLES: Record<StatTone, string> = {
-  default: "bg-slate-100 text-slate-700",
+  default: "bg-gold-soft text-gold-foreground",
   brand: "bg-brand-soft text-brand",
   success: "bg-success-soft text-success",
   warning: "bg-warning-soft text-warning",
@@ -12,7 +12,7 @@ const TONE_ICON_STYLES: Record<StatTone, string> = {
 };
 
 const TONE_ACCENT_BAR: Record<StatTone, string> = {
-  default: "bg-slate-300",
+  default: "bg-gold",
   brand: "bg-brand",
   success: "bg-success",
   warning: "bg-warning",

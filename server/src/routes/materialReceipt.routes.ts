@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import { authenticate } from "../middleware/auth.middleware";
+import { createGuestDomainGuard } from "../middleware/guest.middleware";
 import { validate } from "../middleware/validate.middleware";
 
 import {
@@ -29,6 +30,7 @@ const router = Router();
  * All material receipt APIs require authentication.
  */
 router.use(authenticate);
+router.use(createGuestDomainGuard("material-receipts"));
 
 /* =========================================================
    CREATE

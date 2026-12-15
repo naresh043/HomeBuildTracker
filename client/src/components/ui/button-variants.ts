@@ -6,20 +6,20 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
+          "bg-primary text-primary-foreground shadow-sm hover:bg-tertiary",
         brand:
-          "bg-brand text-brand-foreground shadow-sm hover:bg-brand/90",
+          "bg-tertiary text-brand-foreground shadow-sm hover:bg-primary",
         outline:
-          "border-border bg-card text-foreground shadow-xs hover:bg-muted/70",
+          "border-primary/40 bg-card text-primary shadow-xs hover:border-primary/70 hover:bg-primary-soft",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          "border-gold/35 bg-gold-soft text-secondary-foreground hover:bg-gold/25",
         ghost:
           "text-muted-foreground hover:bg-muted hover:text-foreground",
         destructive:
           "bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90",
         "destructive-soft":
           "border-destructive/20 bg-destructive-soft text-destructive hover:bg-destructive/15",
-        link: "text-brand underline-offset-4 hover:underline",
+        link: "text-primary underline-offset-4 hover:text-tertiary hover:underline",
       },
       size: {
         default: "min-h-10 gap-2 px-4 py-2",

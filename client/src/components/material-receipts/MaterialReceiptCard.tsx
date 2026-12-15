@@ -1,5 +1,6 @@
 import { Check, Eye, Loader2, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { MaterialReceipt } from "@/features/material-receipts/material-receipt.types";
 import {
   formatReceiptCurrency,
@@ -36,6 +37,7 @@ export default function MaterialReceiptCard({
   onDelete,
   onRestore,
 }: MaterialReceiptCardProps) {
+  const isGuest = useIsGuest();
   const verified = receipt.verificationStatus === "VERIFIED";
 
   return (
@@ -93,7 +95,7 @@ export default function MaterialReceiptCard({
             Details
           </button>
 
-          {receipt.isDeleted ? (
+          {isGuest ? null : receipt.isDeleted ? (
             <button
               type="button"
               aria-label={`Restore ${receipt.receiptNo}`}

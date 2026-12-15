@@ -15,14 +15,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import type { MonthlySpending } from "@/features/dashboard/dashboard.types";
 
 const CHART_PALETTE = [
-  "#0f172a",
-  "#4f46e5",
-  "#0284c7",
+  "#6F1029",
+  "#B9A17D",
+  "#7B1530",
+  "#292626",
   "#059669",
-  "#d97706",
-  "#e11d48",
-  "#7c3aed",
-  "#0d9488",
+  "#D97706",
+  "#2563EB",
+  "#8C6D46",
 ];
 
 interface BreakdownItem {
@@ -71,28 +71,28 @@ export function DashboardCharts({
             <div className="mt-2 h-64 w-full sm:h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={monthlySpending} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E9DEDE" />
                   <XAxis
                     dataKey="label"
                     tickLine={false}
                     axisLine={false}
                     fontSize={12}
-                    stroke="#64748b"
+                    stroke="#766B6B"
                   />
                   <YAxis
                     tickLine={false}
                     axisLine={false}
                     fontSize={12}
-                    stroke="#64748b"
+                    stroke="#766B6B"
                     width={62}
                     tickFormatter={(value) => formatAxisCurrency(Number(value))}
                   />
                   <Tooltip
-                    cursor={{ fill: "rgba(99, 102, 241, 0.06)" }}
+                    cursor={{ fill: "rgba(111, 16, 41, 0.06)" }}
                     contentStyle={{
                       borderRadius: "12px",
-                      border: "1px solid #e2e8f0",
-                      boxShadow: "0 10px 25px -5px rgba(15, 23, 42, 0.12)",
+                      border: "1px solid #E9DEDE",
+                      boxShadow: "0 10px 25px -5px rgba(41, 38, 38, 0.14)",
                       fontSize: "13px",
                     }}
                     formatter={(value) => [formatCurrency(Number(value)), "Spending"]}
@@ -100,7 +100,7 @@ export function DashboardCharts({
                   <Bar
                     dataKey="amount"
                     radius={[8, 8, 0, 0]}
-                    fill="#4f46e5"
+                    fill="#6F1029"
                     maxBarSize={44}
                   />
                 </BarChart>
@@ -151,8 +151,8 @@ export function DashboardCharts({
                     <Tooltip
                       contentStyle={{
                         borderRadius: "12px",
-                        border: "1px solid #e2e8f0",
-                        boxShadow: "0 10px 25px -5px rgba(15, 23, 42, 0.12)",
+                        border: "1px solid #E9DEDE",
+                        boxShadow: "0 10px 25px -5px rgba(41, 38, 38, 0.14)",
                         fontSize: "13px",
                       }}
                       formatter={(value) => formatCurrency(Number(value))}

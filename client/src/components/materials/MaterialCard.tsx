@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { Material } from "@/features/materials/material.types";
 import { getMaterialUnitLabel } from "@/features/materials/material.utils";
 import { cn } from "@/lib/utils";
@@ -36,7 +37,7 @@ const DEFAULT_CATEGORY_STYLE: MaterialCategoryStyle = {
   icon: Package,
   iconWrapperClassName: "bg-muted",
   iconClassName: "text-muted-foreground",
-  accentClassName: "border-l-slate-300",
+  accentClassName: "border-l-gold",
 };
 
 const MATERIAL_CATEGORY_STYLES: Record<string, MaterialCategoryStyle> = {
@@ -78,9 +79,9 @@ const MATERIAL_CATEGORY_STYLES: Record<string, MaterialCategoryStyle> = {
   },
   steel: {
     icon: Settings2,
-    iconWrapperClassName: "bg-slate-500/10",
-    iconClassName: "text-slate-700",
-    accentClassName: "border-l-slate-500",
+    iconWrapperClassName: "bg-gold-soft",
+    iconClassName: "text-gold-foreground",
+    accentClassName: "border-l-gold",
   },
   wood: {
     icon: TreePine,
@@ -103,6 +104,7 @@ export default function MaterialCard({
   onDelete,
   onRestore,
 }: MaterialCardProps) {
+  const isGuest = useIsGuest();
   const isDeleted = material.isDeleted;
   const categoryStyle = getCategoryStyle(material.category);
   const CategoryIcon = categoryStyle.icon;
@@ -151,42 +153,44 @@ export default function MaterialCard({
         </span>
       </div>
 
-      <div className="mt-auto pt-4">
-        <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
-          {isDeleted ? (
-            <button
-              type="button"
-              onClick={() => onRestore?.(material)}
-              disabled={!onRestore}
-              className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-success-soft/60 px-4 text-xs font-semibold text-success-foreground transition-colors hover:bg-success-soft disabled:opacity-50"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Restore
-            </button>
-          ) : (
-            <>
+      {!isGuest && (
+        <div className="mt-auto pt-4">
+          <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
+            {isDeleted ? (
               <button
                 type="button"
-                onClick={() => onEdit?.(material)}
-                disabled={!onEdit}
-                className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+                onClick={() => onRestore?.(material)}
+                disabled={!onRestore}
+                className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-success-soft/60 px-4 text-xs font-semibold text-success-foreground transition-colors hover:bg-success-soft disabled:opacity-50"
               >
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                Edit
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Restore
               </button>
-              <button
-                type="button"
-                onClick={() => onDelete?.(material)}
-                disabled={!onDelete}
-                className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-destructive/20 bg-destructive-soft/60 px-3 text-xs font-medium text-destructive transition-colors hover:bg-destructive-soft disabled:opacity-50"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Delete
-              </button>
-            </>
-          )}
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onEdit?.(material)}
+                  disabled={!onEdit}
+                  className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+                >
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete?.(material)}
+                  disabled={!onDelete}
+                  className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-destructive/20 bg-destructive-soft/60 px-3 text-xs font-medium text-destructive transition-colors hover:bg-destructive-soft disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Delete
+                </button>
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </article>
   );
 }

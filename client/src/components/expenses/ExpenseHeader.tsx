@@ -1,5 +1,6 @@
 import { Plus, ReceiptText } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 
 export default function ExpenseHeader({
   count,
@@ -8,6 +9,8 @@ export default function ExpenseHeader({
   count: number;
   onAdd: () => void;
 }) {
+  const isGuest = useIsGuest();
+
   return (
     <PageHeader
       title="Expenses"
@@ -16,14 +19,16 @@ export default function ExpenseHeader({
       countLabel={`${count} ${count === 1 ? "expense" : "expenses"}`}
       breadcrumbs={[{ label: "Dashboard", to: "/dashboard" }, { label: "Expenses" }]}
       actions={
-        <button
-          type="button"
-          onClick={onAdd}
-          className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 sm:w-auto"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Add expense
-        </button>
+        isGuest ? undefined : (
+          <button
+            type="button"
+            onClick={onAdd}
+            className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-tertiary sm:w-auto"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add expense
+          </button>
+        )
       }
     />
   );

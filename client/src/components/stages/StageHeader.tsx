@@ -1,5 +1,6 @@
 import { ArrowUpDown, Hammer, Plus } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 
 interface StageHeaderProps {
   totalStages: number;
@@ -16,6 +17,8 @@ export default function StageHeader({
   onAddStage,
   onReorder,
 }: StageHeaderProps) {
+  const isGuest = useIsGuest();
+
   return (
     <PageHeader
       title="Construction Stages"
@@ -24,27 +27,29 @@ export default function StageHeader({
       countLabel={`${totalStages} active ${totalStages === 1 ? "stage" : "stages"}`}
       breadcrumbs={[{ label: "Dashboard", to: "/dashboard" }, { label: "Construction Stages" }]}
       actions={
-        <>
-          {onReorder && (
+        isGuest ? undefined : (
+          <>
+            {onReorder && (
+              <button
+                type="button"
+                onClick={onReorder}
+                disabled={!canReorder || isReordering}
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-primary/40 bg-card px-3.5 text-sm font-medium text-primary shadow-xs transition-colors hover:bg-primary-soft disabled:pointer-events-none disabled:opacity-50"
+              >
+                <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
+                Reorder
+              </button>
+            )}
             <button
               type="button"
-              onClick={onReorder}
-              disabled={!canReorder || isReordering}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+              onClick={onAddStage}
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-tertiary"
             >
-              <ArrowUpDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              Reorder
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add stage
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onAddStage}
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add stage
-          </button>
-        </>
+          </>
+        )
       }
     />
   );

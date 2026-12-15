@@ -1,21 +1,26 @@
 import { Request, Response } from "express";
 
-import { loginUser } from "../services/auth.service";
-import { generateToken } from "../utils/jwt";
-import { ApiError } from "../utils/ApiError";
 import { AUTH_COOKIE_NAME, authCookieOptions } from "../constants/auth";
+import { USER_ROLE, type UserRole } from "../models/User";
+import { authenticateGuestUser, loginUser } from "../services/auth.service";
+import { ApiError } from "../utils/ApiError";
+import { generateToken } from "../utils/jwt";
 
 const sanitizeUser = (user: {
   _id: unknown;
   name: string;
   email: string;
   phone?: string;
+  role?: UserRole;
 }) => {
+  const role: UserRole = user.role ?? USER_ROLE.USER;
   return {
     id: user._id,
     name: user.name,
     email: user.email,
     phone: user.phone,
+    role,
+    isGuest: role === USER_ROLE.GUEST,
   };
 };
 
@@ -33,6 +38,22 @@ export const login = async (req: Request, res: Response) => {
     message: "Login successful",
     data: {
       user: sanitizeUser(user),
+    },
+  });
+};
+
+export const guestLogin = async (_req: Request, res: Response) => {
+  const guestUser = await authenticateGuestUser();
+
+  const token = generateToken(guestUser._id.toString());
+
+  res.cookie(AUTH_COOKIE_NAME, token, authCookieOptions);
+
+  return res.status(200).json({
+    success: true,
+    message: "Guest session started",
+    data: {
+      user: sanitizeUser(guestUser),
     },
   });
 };

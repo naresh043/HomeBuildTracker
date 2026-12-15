@@ -12,6 +12,7 @@ import {
 } from "../controllers/stage.controller";
 
 import { authenticate } from "../middleware/auth.middleware";
+import { createGuestDomainGuard } from "../middleware/guest.middleware";
 import { validate } from "../middleware/validate.middleware";
 
 import {
@@ -31,6 +32,7 @@ AUTHENTICATION
 */
 
 router.use(authenticate);
+router.use(createGuestDomainGuard("stages"));
 
 /*
 =====================================================

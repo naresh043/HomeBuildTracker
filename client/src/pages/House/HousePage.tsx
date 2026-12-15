@@ -42,6 +42,7 @@ import {
 } from "@/features/house/house.utils";
 import type { House, HouseStatus } from "@/features/house/house.types";
 import { useStagesQuery } from "@/features/stages/stage.queries";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import { MotionPage } from "@/lib/motion";
 
 const statusOptions = ["NOT_STARTED", "IN_PROGRESS", "COMPLETED"] as const;
@@ -184,6 +185,7 @@ function HouseOverview({
   onStageChange: (stageId: string | null) => void;
   isUpdatingStage: boolean;
 }) {
+  const isGuest = useIsGuest();
   const stagesQuery = useStagesQuery();
   const stages = useMemo(
     () => (stagesQuery.data?.data ?? []).filter((stage) => !stage.isDeleted),
@@ -206,15 +208,17 @@ function HouseOverview({
         icon={Home}
         breadcrumbs={[{ label: "Dashboard", to: "/dashboard" }, { label: "House" }]}
         actions={
-          <button
-            type="button"
-            onClick={onEdit}
-            aria-label="Edit house configuration"
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
-          >
-            <Pencil className="h-4 w-4" aria-hidden="true" />
-            Edit house
-          </button>
+          isGuest ? undefined : (
+            <button
+              type="button"
+              onClick={onEdit}
+              aria-label="Edit house configuration"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-tertiary"
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+              Edit house
+            </button>
+          )
         }
       />
 
@@ -270,9 +274,14 @@ function HouseOverview({
               aria-label="Current construction stage"
               value={currentStageExists ? (house.currentStageId ?? "") : ""}
               disabled={
-                stagesQuery.isLoading || isUpdatingStage || stages.length === 0
+                isGuest ||
+                stagesQuery.isLoading ||
+                isUpdatingStage ||
+                stages.length === 0
               }
-              onChange={(event) => onStageChange(event.target.value || null)}
+              onChange={(event) => {
+                if (!isGuest) onStageChange(event.target.value || null);
+              }}
               className={fieldInputClass}
             >
               <option value="">

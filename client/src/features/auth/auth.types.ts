@@ -1,10 +1,14 @@
 // client/src/features/auth/auth.types.ts
 
+export type UserRole = "USER" | "GUEST";
+
 export interface User {
   id: string;
   name: string;
   email: string;
   phone?: string;
+  role?: UserRole;
+  isGuest?: boolean;
 }
 
 export interface LoginPayload {

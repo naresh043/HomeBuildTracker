@@ -5,6 +5,7 @@ import { getPayments } from "@/api/payments.api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { Material } from "@/features/materials/material.types";
 import {
   formatReceiptCurrency,
@@ -71,6 +72,7 @@ export default function SupplierAgreementDetailsDialog({
   onDelete,
   onRestore,
 }: Props) {
+  const isGuest = useIsGuest();
   const detail = useSupplierAgreementQuery(
     agreement?.id ?? "",
     agreement?.isDeleted ?? false,
@@ -431,37 +433,39 @@ export default function SupplierAgreementDetailsDialog({
                 </>
               )}
 
-              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
-                {item.isDeleted ? (
-                  <Button
-                    type="button"
-                    disabled={isRestoring}
-                    onClick={() => onRestore(item)}
-                  >
-                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                    {isRestoring ? "Restoring…" : "Restore"}
-                  </Button>
-                ) : (
-                  <>
+              {!isGuest && (
+                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+                  {item.isDeleted ? (
                     <Button
                       type="button"
-                      variant="outline"
-                      onClick={() => onEdit(item)}
+                      disabled={isRestoring}
+                      onClick={() => onRestore(item)}
                     >
-                      <Pencil className="h-4 w-4" aria-hidden="true" />
-                      Edit
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                      {isRestoring ? "Restoring…" : "Restore"}
                     </Button>
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      onClick={() => onDelete(item)}
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      Archive
-                    </Button>
-                  </>
-                )}
-              </div>
+                  ) : (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => onEdit(item)}
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                        Edit
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        onClick={() => onDelete(item)}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        Archive
+                      </Button>
+                    </>
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>

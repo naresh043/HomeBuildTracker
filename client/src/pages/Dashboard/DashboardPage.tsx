@@ -132,7 +132,7 @@ function StageRow({ stage }: { stage: DashboardStage }) {
           completed
             ? "border-emerald-200 bg-success-soft text-success"
             : inProgress
-              ? "border-indigo-200 bg-brand-soft text-brand"
+              ? "border-primary/30 bg-brand-soft text-brand"
               : onHold
                 ? "border-amber-200 bg-warning-soft text-warning"
                 : "border-border bg-muted/50 text-muted-foreground",
@@ -363,17 +363,17 @@ export default function DashboardPage() {
       {/* 2. House Overview & Stage Milestones */}
       <MotionSection delay={0.04}>
         <Card className="overflow-hidden">
-          <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-900 p-5 text-white sm:p-6">
+          <div className="bg-gradient-to-r from-[#292626] via-[#6F1029] to-[#7B1530] p-5 text-white sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-indigo-200 uppercase">
-                  <Building2 className="h-4 w-4" aria-hidden="true" />
+                <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-gold-soft uppercase">
+                  <Building2 className="h-4 w-4 text-gold" aria-hidden="true" />
                   Active House Project
                 </div>
                 <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                   {dashboard.house.name}
                 </h2>
-                <p className="mt-1 text-sm text-slate-300">
+                <p className="mt-1 text-sm text-white/80">
                   Started {formatDate(dashboard.house.startDate)}
                 </p>
               </div>
@@ -396,7 +396,7 @@ export default function DashboardPage() {
 
           <CardContent className="space-y-3 pt-5">
             {currentStage && (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-indigo-200/70 bg-brand-soft/60 p-3.5">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/20 bg-brand-soft/65 p-3.5">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-xs">
                     <Hammer className="h-5 w-5" aria-hidden="true" />

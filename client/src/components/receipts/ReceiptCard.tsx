@@ -8,6 +8,7 @@ import {
   Unlink,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { Receipt } from "@/features/receipts/receipt.types";
 import {
   formatReceiptCreatedDate,
@@ -48,6 +49,7 @@ export default function ReceiptCard({
   onDelete,
   onRestore,
 }: Props) {
+  const isGuest = useIsGuest();
   const isDeleted = receipt.isDeleted;
   const isImage = receipt.fileType === "IMAGE";
   const isPdf = receipt.fileType === "PDF";
@@ -131,7 +133,7 @@ export default function ReceiptCard({
             Preview
           </button>
 
-          {!isDeleted ? (
+          {isGuest ? null : !isDeleted ? (
             <div className="flex items-center gap-1">
               {!linkedTransaction ? (
                 <button

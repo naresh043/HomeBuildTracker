@@ -2,6 +2,7 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 
 import {
+  guestLogin,
   login,
   logout,
   me,
@@ -28,6 +29,18 @@ const loginRateLimiter = rateLimit({
   },
 });
 
+const guestRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === "test",
+  message: {
+    success: false,
+    message: "Too many guest session requests. Please try again shortly.",
+  },
+});
+
 /**
  * POST /api/auth/login
  */
@@ -36,6 +49,15 @@ router.post(
   loginRateLimiter,
   validate(loginSchema),
   asyncHandler(login),
+);
+
+/**
+ * POST /api/auth/guest
+ */
+router.post(
+  "/guest",
+  guestRateLimiter,
+  asyncHandler(guestLogin),
 );
 
 /**

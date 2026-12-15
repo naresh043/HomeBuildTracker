@@ -68,7 +68,7 @@ export function DatePicker({
           className={[
             "flex min-h-11 w-full list-none items-center justify-between gap-2 rounded-xl border border-input",
             "bg-background px-3.5 text-sm outline-none transition-colors",
-            "hover:border-slate-400 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/15",
+            "hover:border-primary/50 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/15",
             disabled
               ? "pointer-events-none cursor-not-allowed opacity-60"
               : "cursor-pointer",

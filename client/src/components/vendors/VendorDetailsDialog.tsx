@@ -1,6 +1,7 @@
 import { Mail, MapPin, Pencil, Phone, RotateCcw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { Vendor } from "@/features/vendors/vendor.types";
 import {
   getVendorStatusDescription,
@@ -23,6 +24,8 @@ export default function VendorDetailsDialog({
   onDelete,
   onRestore,
 }: VendorDetailsDialogProps) {
+  const isGuest = useIsGuest();
+
   return (
     <Dialog
       open={Boolean(vendor)}
@@ -41,7 +44,7 @@ export default function VendorDetailsDialog({
             >
               Close
             </button>
-            {vendor.isDeleted ? (
+            {isGuest ? null : vendor.isDeleted ? (
               <button
                 type="button"
                 onClick={() => {

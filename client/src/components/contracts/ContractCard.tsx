@@ -1,6 +1,7 @@
 import { Eye, Loader2, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { Contract, ContractStatus } from "@/features/contracts/contract.types";
 import {
   CONTRACT_RATE_UNIT_LABELS,
@@ -40,6 +41,8 @@ export default function ContractCard({
   onDelete,
   onRestore,
 }: Props) {
+  const isGuest = useIsGuest();
+
   return (
     <article
       className={cn(
@@ -114,7 +117,7 @@ export default function ContractCard({
           Details
         </Button>
 
-        {contract.isDeleted ? (
+        {isGuest ? null : contract.isDeleted ? (
           <Button
             type="button"
             variant="outline"

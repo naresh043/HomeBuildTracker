@@ -3,6 +3,7 @@ import StageActions from "@/components/stages/StageActions";
 import StageCard from "@/components/stages/StageCard";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/states";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { ConstructionStage } from "@/features/stages/stage.types";
 import { MotionCardItem, MotionGrid } from "@/lib/motion";
 
@@ -25,6 +26,8 @@ export default function StageList({
   onDeleteStage,
   onRestoreStage,
 }: StageListProps) {
+  const isGuest = useIsGuest();
+
   if (stages.length === 0) {
     return (
       <EmptyState
@@ -52,17 +55,19 @@ export default function StageList({
       <MotionGrid className="space-y-3">
         {stages.map((stage) => (
           <MotionCardItem key={stage._id} className="relative">
-            <StageCard stage={stage} onClick={onStageClick} />
-            <div className="absolute right-3 top-3">
-              <StageActions
-                stage={stage}
-                isDeleting={deletingStageId === stage._id}
-                isRestoring={restoringStageId === stage._id}
-                onEdit={onEditStage}
-                onDelete={onDeleteStage}
-                onRestore={onRestoreStage}
-              />
-            </div>
+            <StageCard stage={stage} onClick={isGuest ? undefined : onStageClick} />
+            {!isGuest && (
+              <div className="absolute right-3 top-3">
+                <StageActions
+                  stage={stage}
+                  isDeleting={deletingStageId === stage._id}
+                  isRestoring={restoringStageId === stage._id}
+                  onEdit={onEditStage}
+                  onDelete={onDeleteStage}
+                  onRestore={onRestoreStage}
+                />
+              </div>
+            )}
           </MotionCardItem>
         ))}
       </MotionGrid>

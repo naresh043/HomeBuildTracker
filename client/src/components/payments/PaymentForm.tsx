@@ -283,7 +283,7 @@ export default function PaymentForm({
       </div>
 
       {selectedType === "CONTRACT_PAYMENT" && (
-        <section className="space-y-3 rounded-xl border border-indigo-200/70 bg-brand-soft/45 p-4">
+        <section className="space-y-3 rounded-xl border border-primary/25 bg-brand-soft/45 p-4">
           <div>
             <h3 className="text-sm font-semibold text-foreground">Contract reference</h3>
             <p className="mt-0.5 text-xs text-muted-foreground">

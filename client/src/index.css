@@ -1,37 +1,46 @@
 @import "tailwindcss";
 
 /* =========================================================
-   HOMEBUILD TRACKER — SAAS DESIGN SYSTEM
-   Mobile-first, accessible, light theme
+   HOMEBUILD TRACKER — REGAL NUPTIAL MINIMAL DESIGN SYSTEM
+   Deep Burgundy (#6F1029) & Muted Gold (#B9A17D) SaaS Theme
    ========================================================= */
 
 :root {
   /* Core Surfaces & Text */
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f5eeee;
+  --foreground: #292626;
+  --neutral: #292626;
 
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #292626;
+  --surface-secondary: #f8f2f1;
 
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
+  --popover-foreground: #292626;
 
-  /* Brand & Accent */
-  --primary: #0f172a;
-  --primary-foreground: #f8fafc;
+  /* Primary Burgundy, Wine Tertiary & Muted Gold Secondary */
+  --primary: #6f1029;
+  --primary-foreground: #ffffff;
+  --primary-soft: #f5e6ea;
+  --tertiary: #7b1530;
 
-  --brand: #4f46e5;
+  --brand: #6f1029;
   --brand-foreground: #ffffff;
-  --brand-soft: #eef2ff;
+  --brand-soft: #f5e6ea;
 
-  --secondary: #f1f5f9;
-  --secondary-foreground: #1e293b;
+  --gold: #b9a17d;
+  --gold-soft: #f3ebdd;
+  --gold-foreground: #5c492b;
 
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --secondary: #f8f2f1;
+  --secondary-foreground: #292626;
+  --secondary-soft: #f3ebdd;
 
-  --accent: #f1f5f9;
-  --accent-foreground: #1e293b;
+  --muted: #f8f2f1;
+  --muted-foreground: #766b6b;
+
+  --accent: #f5e6ea;
+  --accent-foreground: #6f1029;
 
   /* Semantic Status Colors */
   --success: #059669;
@@ -46,23 +55,23 @@
   --destructive-soft: #fff1f2;
   --destructive-foreground: #ffffff;
 
-  --info: #0284c7;
-  --info-soft: #f0f9ff;
-  --info-foreground: #075985;
+  --info: #2563eb;
+  --info-soft: #eff6ff;
+  --info-foreground: #1e40af;
 
   /* Borders, Inputs & Focus */
-  --border: #e2e8f0;
-  --input: #cbd5e1;
-  --ring: #6366f1;
+  --border: #e9dede;
+  --input: #dccfcf;
+  --ring: #6f1029;
 
   /* Radius & Layout */
   --radius: 0.75rem;
   --mobile-nav-height: 4.25rem;
 
-  /* Shadows */
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
-  --shadow-card-hover: 0 8px 24px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
-  --shadow-dialog: 0 24px 48px -12px rgba(15, 23, 42, 0.18), 0 8px 16px -6px rgba(15, 23, 42, 0.08);
+  /* Warm Charcoal Shadows */
+  --shadow-card: 0 1px 2px rgba(41, 38, 38, 0.05), 0 1px 3px rgba(41, 38, 38, 0.03);
+  --shadow-card-hover: 0 10px 26px -8px rgba(111, 16, 41, 0.12), 0 3px 8px -2px rgba(41, 38, 38, 0.05);
+  --shadow-dialog: 0 24px 48px -12px rgba(41, 38, 38, 0.22), 0 8px 16px -6px rgba(41, 38, 38, 0.08);
 
   /* Typography */
   --font-sans:
@@ -79,22 +88,31 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-neutral: var(--neutral);
 
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-surface-secondary: var(--surface-secondary);
 
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
 
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-tertiary: var(--tertiary);
 
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-soft: var(--brand-soft);
 
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-foreground: var(--gold-foreground);
+
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-soft: var(--secondary-soft);
 
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
@@ -154,8 +172,8 @@ body {
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(ellipse 80% 40% at 50% -10%, rgba(99, 102, 241, 0.06), transparent 60%),
-    radial-gradient(circle at top right, rgba(148, 163, 184, 0.14), transparent 45%),
+    radial-gradient(ellipse 80% 42% at 50% -10%, rgba(111, 16, 41, 0.055), transparent 60%),
+    radial-gradient(circle at top right, rgba(185, 161, 125, 0.14), transparent 46%),
     var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
@@ -258,14 +276,14 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 
 ::selection {
-  background: rgba(79, 70, 229, 0.14);
+  background: rgba(111, 16, 41, 0.14);
   color: var(--foreground);
 }
 
 /* Scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: #dccfcf transparent;
 }
 
 *::-webkit-scrollbar {
@@ -278,12 +296,12 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #dccfcf;
   border-radius: 999px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #b9a17d;
 }
 
 img,
@@ -351,7 +369,7 @@ table {
 .shimmer-skeleton {
   position: relative;
   overflow: hidden;
-  background-color: #e2e8f0;
+  background-color: #e9dede;
 }
 
 .dashboard-skeleton::after,

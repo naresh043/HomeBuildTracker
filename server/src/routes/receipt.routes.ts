@@ -3,6 +3,7 @@
 import { Router } from "express";
 
 import { authenticate } from "../middleware/auth.middleware";
+import { createGuestDomainGuard } from "../middleware/guest.middleware";
 import { uploadReceipt } from "../middleware/upload.middleware";
 import { validate } from "../middleware/validate.middleware";
 
@@ -30,6 +31,7 @@ import {
 const router = Router();
 
 router.use(authenticate);
+router.use(createGuestDomainGuard("receipts"));
 
 /**
  * Upload receipt

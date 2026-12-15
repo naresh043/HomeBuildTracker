@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { Payment } from "@/features/payments/payment.types";
 import {
   formatPaymentAmount,
@@ -64,6 +65,7 @@ export default function PaymentCard({
   onDelete,
   onRestore,
 }: PaymentCardProps) {
+  const isGuest = useIsGuest();
   const verified = payment.verificationStatus === "VERIFIED";
   const isDeleted = payment.isDeleted;
   const hasTransaction =
@@ -139,7 +141,7 @@ export default function PaymentCard({
           Details
         </button>
 
-        {isDeleted ? (
+        {isGuest ? null : isDeleted ? (
           <button
             type="button"
             aria-label={`Restore ${payment.paymentNo}`}

@@ -1,6 +1,7 @@
 import { Loader2, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { Expense } from "@/features/expenses/expense.types";
 import {
   EXPENSE_CATEGORY_LABELS,
@@ -43,6 +44,7 @@ export default function ExpenseDetailsDialog({
   onDelete,
   onRestore,
 }: Props) {
+  const isGuest = useIsGuest();
   const detailQuery = useExpenseQuery(
     expense?.id ?? "",
     Boolean(expense?.isDeleted),
@@ -75,7 +77,7 @@ export default function ExpenseDetailsDialog({
             >
               Close
             </button>
-            {record.isDeleted ? (
+            {isGuest ? null : record.isDeleted ? (
               <button
                 type="button"
                 disabled={isRestoring}

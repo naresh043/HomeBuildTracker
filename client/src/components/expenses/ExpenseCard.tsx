@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { Expense, ExpenseCategory } from "@/features/expenses/expense.types";
 import {
   EXPENSE_CATEGORY_LABELS,
@@ -34,8 +35,8 @@ const CATEGORY_ICON: Record<ExpenseCategory, { icon: LucideIcon; tone: string }>
   TRANSPORT: { icon: Truck, tone: "bg-amber-500/10 text-amber-700" },
   WATER: { icon: Droplets, tone: "bg-sky-500/10 text-sky-600" },
   ELECTRICITY: { icon: Zap, tone: "bg-yellow-500/10 text-yellow-600" },
-  TOOLS: { icon: Wrench, tone: "bg-indigo-500/10 text-indigo-600" },
-  MISC: { icon: MoreHorizontal, tone: "bg-slate-500/10 text-slate-700" },
+  TOOLS: { icon: Wrench, tone: "bg-primary-soft text-primary" },
+  MISC: { icon: MoreHorizontal, tone: "bg-gold-soft text-gold-foreground" },
 };
 
 export default function ExpenseCard({
@@ -47,6 +48,7 @@ export default function ExpenseCard({
   onDelete,
   onRestore,
 }: Props) {
+  const isGuest = useIsGuest();
   const { icon: CategoryIcon, tone } = CATEGORY_ICON[expense.category];
 
   return (
@@ -109,7 +111,7 @@ export default function ExpenseCard({
           Details
         </button>
 
-        {expense.isDeleted ? (
+        {isGuest ? null : expense.isDeleted ? (
           <button
             type="button"
             aria-label="Restore expense"

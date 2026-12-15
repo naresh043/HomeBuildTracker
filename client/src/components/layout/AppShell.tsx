@@ -3,6 +3,7 @@ import {
   Building2,
   ChevronDown,
   ChevronRight,
+  Compass,
   CreditCard,
   FileSignature,
   FileText,
@@ -26,9 +27,10 @@ import Lenis from "lenis";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { logout } from "@/features/auth/authSlice";
-import { selectAuthUser } from "@/features/auth/auth.selectors";
+import { selectAuthUser, selectIsGuest } from "@/features/auth/auth.selectors";
 import { loadUiPreferences, saveUiPreferences } from "@/lib/preferences";
 import { EASE_SAAS } from "@/lib/motion";
+import { queryClient } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
@@ -209,6 +211,10 @@ export default function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const user = useAppSelector(selectAuthUser);
+  const isGuest = useAppSelector(selectIsGuest);
+  const visibleNavGroups = isGuest
+    ? navGroups.filter((group) => group.id !== "Other")
+    : navGroups;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -316,6 +322,7 @@ export default function AppShell() {
     try {
       await dispatch(logout()).unwrap();
     } finally {
+      queryClient.clear();
       navigate("/login", { replace: true });
     }
   };
@@ -348,7 +355,7 @@ export default function AppShell() {
               to="/dashboard"
               className="flex min-w-0 items-center gap-3 rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-900 to-indigo-700 text-white shadow-sm">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#6F1029] to-[#7B1530] text-white shadow-sm">
                 <Home className="h-[18px] w-[18px]" aria-hidden="true" />
               </div>
               {!sidebarCollapsed && (
@@ -394,7 +401,7 @@ export default function AppShell() {
             aria-label="Main navigation"
             className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4"
           >
-            {navGroups.map((group) => (
+            {visibleNavGroups.map((group) => (
               <div key={group.id} className="space-y-1">
                 {!sidebarCollapsed ? (
                   <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
@@ -432,12 +439,19 @@ export default function AppShell() {
 
               {!sidebarCollapsed && (
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-foreground">
-                    {user?.name || "Signed in"}
-                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="truncate text-xs font-semibold text-foreground">
+                      {user?.name || "Signed in"}
+                    </p>
+                    {isGuest && (
+                      <span className="shrink-0 rounded-full border border-gold/45 bg-gold-soft px-1.5 py-0.5 text-[10px] font-semibold text-gold-foreground">
+                        Guest
+                      </span>
+                    )}
+                  </div>
                   {user?.email && (
                     <p className="truncate text-[11px] text-muted-foreground">
-                      {user.email}
+                      {isGuest ? "Read-only demo" : user.email}
                     </p>
                   )}
                 </div>
@@ -462,7 +476,7 @@ export default function AppShell() {
             <div className="flex min-w-0 items-center gap-3">
               {/* Mobile Brand */}
               <Link to="/dashboard" className="flex items-center gap-2.5 lg:hidden">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-900 to-indigo-700 text-white shadow-xs">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#6F1029] to-[#7B1530] text-white shadow-xs">
                   <Home className="h-[18px] w-[18px]" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
@@ -489,7 +503,13 @@ export default function AppShell() {
             </div>
 
             {/* Desktop User Profile Menu */}
-            <div className="hidden items-center gap-2 lg:flex" ref={profileMenuRef}>
+            <div className="hidden items-center gap-2.5 lg:flex" ref={profileMenuRef}>
+              {isGuest && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/45 bg-gold-soft px-3 py-1 text-xs font-semibold text-gold-foreground">
+                  <Compass className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  Guest Mode
+                </span>
+              )}
               <div className="relative">
                 <button
                   type="button"
@@ -535,15 +555,17 @@ export default function AppShell() {
                       </div>
 
                       <div className="pt-1">
-                        <Link
-                          to="/settings"
-                          role="menuitem"
-                          onClick={() => setProfileMenuOpen(false)}
-                          className="flex min-h-9 items-center gap-2.5 rounded-xl px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                        >
-                          <Settings className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                          Settings
-                        </Link>
+                        {!isGuest && (
+                          <Link
+                            to="/settings"
+                            role="menuitem"
+                            onClick={() => setProfileMenuOpen(false)}
+                            className="flex min-h-9 items-center gap-2.5 rounded-xl px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                          >
+                            <Settings className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                            Settings
+                          </Link>
+                        )}
                         <button
                           type="button"
                           role="menuitem"
@@ -551,7 +573,7 @@ export default function AppShell() {
                           className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-3 text-xs font-medium text-destructive transition-colors hover:bg-destructive-soft"
                         >
                           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                          Log out
+                          {isGuest ? "Exit Guest Mode" : "Log out"}
                         </button>
                       </div>
                     </motion.div>
@@ -560,16 +582,24 @@ export default function AppShell() {
               </div>
             </div>
 
-            {/* Mobile Hamburger Button */}
-            <button
-              type="button"
-              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-              aria-expanded={mobileMenuOpen}
-              onClick={() => setMobileMenuOpen((current) => !current)}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background text-foreground shadow-xs transition-colors hover:bg-muted active:scale-95 lg:hidden"
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
+            {/* Mobile Guest Indicator + Hamburger Button */}
+            <div className="flex items-center gap-2 lg:hidden">
+              {isGuest && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-gold/45 bg-gold-soft px-2.5 py-1 text-[11px] font-semibold text-gold-foreground">
+                  <Compass className="h-3 w-3 text-primary" aria-hidden="true" />
+                  Guest
+                </span>
+              )}
+              <button
+                type="button"
+                aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+                aria-expanded={mobileMenuOpen}
+                onClick={() => setMobileMenuOpen((current) => !current)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background text-foreground shadow-xs transition-colors hover:bg-muted active:scale-95"
+              >
+                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+            </div>
           </header>
 
           {/* Mobile Drawer */}
@@ -581,7 +611,7 @@ export default function AppShell() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.18 }}
-                  className="fixed inset-0 top-16 z-30 bg-slate-950/35 backdrop-blur-[1px] lg:hidden"
+                  className="fixed inset-0 top-16 z-30 bg-[#292626]/35 backdrop-blur-[1px] lg:hidden"
                   onClick={() => setMobileMenuOpen(false)}
                 />
                 <motion.div
@@ -595,7 +625,7 @@ export default function AppShell() {
                     aria-label="Mobile menu"
                     className="max-h-[calc(100dvh-4rem-var(--mobile-nav-height))] space-y-4 overflow-y-auto p-4"
                   >
-                    {navGroups.map((group) => (
+                    {visibleNavGroups.map((group) => (
                       <div key={group.id} className="space-y-1">
                         <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                           {group.label}
@@ -652,6 +682,32 @@ export default function AppShell() {
             className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-[calc(var(--mobile-nav-height)+var(--safe-area-bottom)+1.25rem)] lg:pb-6"
           >
             <div>
+              {isGuest && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:px-8"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-gold/45 bg-gold-soft/90 px-4 py-2.5 text-xs text-foreground shadow-xs sm:text-sm">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold text-primary-foreground">
+                        <Compass className="h-3 w-3" aria-hidden="true" />
+                        Guest Mode
+                      </span>
+                      <span className="text-foreground">
+                        You are exploring HomeBuild Tracker in read-only guest mode.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleLogout()}
+                      className="inline-flex min-h-8 shrink-0 items-center rounded-lg border border-primary/35 bg-card px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft"
+                    >
+                      Sign in as owner
+                    </button>
+                  </div>
+                </div>
+              )}
               <Outlet />
             </div>
           </main>
@@ -659,7 +715,7 @@ export default function AppShell() {
           {/* Fixed Mobile Bottom Navigation */}
           <nav
             aria-label="Mobile bottom navigation"
-            className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-2 pb-[var(--safe-area-bottom)] shadow-[0_-6px_24px_rgba(15,23,42,0.06)] backdrop-blur-md lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-2 pb-[var(--safe-area-bottom)] shadow-[0_-6px_24px_rgba(41,38,38,0.08)] backdrop-blur-md lg:hidden"
           >
             <div className="mx-auto flex h-[var(--mobile-nav-height)] max-w-lg items-center justify-around gap-1">
               {primaryMobileNav.map((item) => (
