@@ -1,9 +1,163 @@
-import { Eye, Pencil, RotateCcw, Trash2 } from "lucide-react";
-import type { SupplierAgreement } from "@/features/supplier-agreements/supplier-agreement.types";
-import { formatSupplierAgreementCurrency, formatSupplierAgreementDate, SUPPLIER_AGREEMENT_STATUS_LABELS } from "@/features/supplier-agreements/supplier-agreement.utils";
+import { Eye, Loader2, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useIsGuest } from "@/features/auth/useIsGuest";
+import type {
+  SupplierAgreement,
+  SupplierAgreementStatus,
+} from "@/features/supplier-agreements/supplier-agreement.types";
+import {
+  SUPPLIER_AGREEMENT_STATUS_LABELS,
+  formatSupplierAgreementCurrency,
+  formatSupplierAgreementDate,
+} from "@/features/supplier-agreements/supplier-agreement.utils";
+import { cn } from "@/lib/utils";
 
-interface Props { agreement: SupplierAgreement; vendorName: string; materialNames: string[]; isRestoring?: boolean; onDetails: (agreement: SupplierAgreement) => void; onEdit: (agreement: SupplierAgreement) => void; onDelete: (agreement: SupplierAgreement) => void; onRestore: (agreement: SupplierAgreement) => void }
-export default function SupplierAgreementCard({ agreement, vendorName, materialNames, isRestoring = false, onDetails, onEdit, onDelete, onRestore }: Props) {
-  const materials = materialNames.length ? materialNames.join(", ") : "Materials no longer active";
-  return <article className={`min-w-0 rounded-2xl border p-4 shadow-sm ${agreement.isDeleted ? "border-destructive/30 bg-muted/40" : "border-border bg-card"}`}><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs text-muted-foreground">{formatSupplierAgreementDate(agreement.startDate)}</p><h2 className="mt-1 truncate font-semibold">{vendorName}</h2><p className="mt-1 break-words text-sm text-muted-foreground">{materials}</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${agreement.isDeleted ? "bg-destructive/10 text-destructive" : agreement.status === "ACTIVE" ? "bg-emerald-500/10 text-emerald-700" : "bg-muted text-muted-foreground"}`}>{agreement.isDeleted ? "Deleted" : SUPPLIER_AGREEMENT_STATUS_LABELS[agreement.status]}</span></div><div className="mt-4 border-t pt-3"><p className="text-xs text-muted-foreground">Advance amount</p><p className="mt-1 text-xl font-semibold">{formatSupplierAgreementCurrency(agreement.advanceAmount)}</p>{agreement.notes && <p className="mt-2 line-clamp-2 break-words text-sm text-muted-foreground">{agreement.notes}</p>}</div><div className="mt-3 flex flex-wrap items-center justify-end gap-1 border-t pt-2"><button type="button" onClick={() => onDetails(agreement)} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 text-sm hover:bg-muted"><Eye className="h-4 w-4" />View</button>{agreement.isDeleted ? <button type="button" disabled={isRestoring} onClick={() => onRestore(agreement)} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 text-sm text-primary hover:bg-primary/10 disabled:opacity-50"><RotateCcw className="h-4 w-4" />{isRestoring ? "Restoring…" : "Restore"}</button> : <><button type="button" onClick={() => onEdit(agreement)} aria-label={`Edit supplier agreement for ${vendorName}`} className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-muted"><Pencil className="h-4 w-4" /></button><button type="button" onClick={() => onDelete(agreement)} aria-label={`Delete supplier agreement for ${vendorName}`} className="flex h-10 w-10 items-center justify-center rounded-lg text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></button></>}</div></article>;
+interface Props {
+  agreement: SupplierAgreement;
+  vendorName: string;
+  materialNames: string[];
+  isRestoring?: boolean;
+  onDetails: (agreement: SupplierAgreement) => void;
+  onEdit: (agreement: SupplierAgreement) => void;
+  onDelete: (agreement: SupplierAgreement) => void;
+  onRestore: (agreement: SupplierAgreement) => void;
+}
+
+const STATUS_BADGE_VARIANT: Record<
+  SupplierAgreementStatus,
+  "success" | "info" | "danger"
+> = {
+  ACTIVE: "success",
+  COMPLETED: "info",
+  CANCELLED: "danger",
+};
+
+export default function SupplierAgreementCard({
+  agreement,
+  vendorName,
+  materialNames,
+  isRestoring = false,
+  onDetails,
+  onEdit,
+  onDelete,
+  onRestore,
+}: Props) {
+  const isGuest = useIsGuest();
+
+  return (
+    <article
+      className={cn(
+        "flex h-full min-w-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:shadow-card-hover sm:p-5",
+        agreement.isDeleted && "border-destructive/30 bg-muted/35 opacity-85",
+      )}
+    >
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium text-muted-foreground">
+            Started {formatSupplierAgreementDate(agreement.startDate)}
+          </p>
+          <h2 className="mt-1 truncate text-base font-semibold text-foreground">
+            {vendorName}
+          </h2>
+        </div>
+
+        <Badge
+          variant={
+            agreement.isDeleted
+              ? "danger"
+              : STATUS_BADGE_VARIANT[agreement.status]
+          }
+        >
+          {agreement.isDeleted
+            ? "Archived"
+            : SUPPLIER_AGREEMENT_STATUS_LABELS[agreement.status]}
+        </Badge>
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {materialNames.length > 0 ? (
+          materialNames.slice(0, 4).map((name) => (
+            <Badge key={name} variant="outline">
+              {name}
+            </Badge>
+          ))
+        ) : (
+          <span className="text-xs text-muted-foreground">
+            Materials no longer active
+          </span>
+        )}
+        {materialNames.length > 4 && (
+          <Badge variant="neutral">
+            +{materialNames.length - 4} more
+          </Badge>
+        )}
+      </div>
+
+      <div className="mt-4 flex-1 rounded-xl border border-border/70 bg-muted/35 p-4">
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          Advance commitment
+        </p>
+        <p className="mt-1 text-xl font-bold tracking-tight text-foreground tabular-nums">
+          {formatSupplierAgreementCurrency(agreement.advanceAmount)}
+        </p>
+        {agreement.notes && (
+          <p className="mt-2 line-clamp-2 break-words text-xs text-muted-foreground sm:text-sm">
+            {agreement.notes}
+          </p>
+        )}
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => onDetails(agreement)}
+        >
+          <Eye className="h-4 w-4" aria-hidden="true" />
+          Details
+        </Button>
+
+        {isGuest ? null : agreement.isDeleted ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isRestoring}
+            onClick={() => onRestore(agreement)}
+          >
+            {isRestoring ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            )}
+            {isRestoring ? "Restoring…" : "Restore"}
+          </Button>
+        ) : (
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => onEdit(agreement)}
+              aria-label={`Edit supplier agreement for ${vendorName}`}
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => onDelete(agreement)}
+              aria-label={`Delete supplier agreement for ${vendorName}`}
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+      </div>
+    </article>
+  );
 }

@@ -1,4 +1,5 @@
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { format, parse, isValid } from "date-fns";
 import { DayPicker, type Matcher } from "react-day-picker";
 
@@ -12,6 +13,7 @@ interface DatePickerProps {
   minDate?: Date;
   maxDate?: Date;
   ariaLabelledBy?: string;
+  clearable?: boolean;
 }
 
 export function DatePicker({
@@ -22,56 +24,90 @@ export function DatePicker({
   minDate,
   maxDate,
   ariaLabelledBy,
+  clearable = false,
 }: DatePickerProps) {
+  const detailsRef = useRef<HTMLDetailsElement | null>(null);
   const parsedDate = value ? parse(value, "yyyy-MM-dd", new Date()) : undefined;
-
   const selectedDate =
     parsedDate && isValid(parsedDate) ? parsedDate : undefined;
 
-  /*
-   * Build the disabled matcher safely.
-   *
-   * We only add `before` when minDate exists
-   * and only add `after` when maxDate exists.
-   */
   const disabledDates: Matcher[] = [];
+  if (minDate) disabledDates.push({ before: minDate });
+  if (maxDate) disabledDates.push({ after: maxDate });
 
-  if (minDate) {
-    disabledDates.push({ before: minDate });
-  }
+  useEffect(() => {
+    const handleOutside = (event: MouseEvent) => {
+      if (
+        detailsRef.current?.open &&
+        event.target instanceof Node &&
+        !detailsRef.current.contains(event.target)
+      ) {
+        detailsRef.current.open = false;
+      }
+    };
 
-  if (maxDate) {
-    disabledDates.push({ after: maxDate });
-  }
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && detailsRef.current?.open) {
+        detailsRef.current.open = false;
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
 
   return (
     <div className="relative w-full">
-      <details className="group">
+      <details ref={detailsRef} className="group">
         <summary
           aria-labelledby={ariaLabelledBy}
           className={[
-            "flex h-11 w-full list-none items-center gap-3 rounded-xl border",
-            "bg-background px-3 text-sm outline-none transition-colors",
-            "hover:border-primary/50",
-            "focus-within:border-primary",
-            "focus-within:ring-2 focus-within:ring-primary/10",
+            "flex min-h-11 w-full list-none items-center justify-between gap-2 rounded-xl border border-input",
+            "bg-background px-3.5 text-sm outline-none transition-colors",
+            "hover:border-primary/50 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/15",
             disabled
               ? "pointer-events-none cursor-not-allowed opacity-60"
               : "cursor-pointer",
           ].join(" ")}
         >
-          <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" />
-
-          <span
-            className={
-              selectedDate ? "text-foreground" : "text-muted-foreground"
-            }
-          >
-            {selectedDate ? format(selectedDate, "dd MMM yyyy") : placeholder}
+          <span className="flex min-w-0 items-center gap-2.5">
+            <CalendarDays
+              className="h-4 w-4 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span
+              className={
+                selectedDate
+                  ? "truncate font-medium text-foreground"
+                  : "truncate text-muted-foreground"
+              }
+            >
+              {selectedDate ? format(selectedDate, "dd MMM yyyy") : placeholder}
+            </span>
           </span>
+
+          {clearable && selectedDate && !disabled && (
+            <button
+              type="button"
+              aria-label="Clear selected date"
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                onChange("");
+                if (detailsRef.current) detailsRef.current.open = false;
+              }}
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
         </summary>
 
-        <div className="absolute left-0 top-full z-[100] mt-2 w-fit rounded-2xl border bg-background p-3 shadow-xl">
+        <div className="absolute left-0 top-full z-[120] mt-2 w-fit rounded-2xl border border-border bg-card p-3 shadow-dialog">
           <DayPicker
             mode="single"
             selected={selectedDate}
@@ -80,14 +116,8 @@ export function DatePicker({
                 onChange("");
                 return;
               }
-
               onChange(format(date, "yyyy-MM-dd"));
-
-              const details = document.activeElement?.closest("details");
-
-              if (details instanceof HTMLDetailsElement) {
-                details.open = false;
-              }
+              if (detailsRef.current) detailsRef.current.open = false;
             }}
             disabled={
               disabled

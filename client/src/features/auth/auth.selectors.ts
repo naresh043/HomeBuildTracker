@@ -13,3 +13,6 @@ export const selectAuthInitialized = (state: RootState) =>
 
 export const selectAuthError = (state: RootState) =>
   state.auth.error;
+
+export const selectIsGuest = (state: RootState) =>
+  state.auth.user?.isGuest === true || state.auth.user?.role === "GUEST";

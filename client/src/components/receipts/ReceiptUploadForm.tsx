@@ -1,9 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2, UploadCloud } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
+import { FormField, fieldInputClass } from "@/components/ui/form-controls";
 import { RECEIPT_SOURCE_TYPES } from "@/features/receipts/receipt.types";
-import { RECEIPT_SOURCE_LABELS } from "@/features/receipts/receipt.utils";
+import {
+  formatReceiptSize,
+  RECEIPT_SOURCE_LABELS,
+} from "@/features/receipts/receipt.utils";
 import {
   receiptUploadSchema,
   type ReceiptUploadValues,
@@ -29,34 +34,26 @@ export default function ReceiptUploadForm({
     handleSubmit,
     reset,
     setValue,
+    control,
     formState: { errors },
   } = useForm<ReceiptUploadValues>({
     resolver: zodResolver(receiptUploadSchema),
   });
 
+  const selectedFile = useWatch({ control, name: "file" });
   const sourceTypeField = register("sourceType");
 
   useEffect(() => {
-    if (!open) {
-      return;
-    }
-
+    if (!open) return;
     reset();
-
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
   }, [open, reset]);
 
-  const handleFileChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
+    if (!file) return;
     setValue("file", file, {
       shouldDirty: true,
       shouldTouch: true,
@@ -66,103 +63,86 @@ export default function ReceiptUploadForm({
 
   const handleCancel = () => {
     reset();
-
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
-
     onCancel();
   };
 
   return (
-    <form
-      onSubmit={handleSubmit(onSubmit)}
-      className="space-y-4"
-      noValidate
-    >
-      {/* Receipt File */}
-      <div>
-        <label
-          htmlFor="receipt-file"
-          className="mb-1.5 block text-sm font-medium"
-        >
-          Receipt file
-        </label>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+      <FormField
+        label="Receipt file"
+        htmlFor="receipt-file"
+        required
+        hint="Supported formats: JPG, PNG, WebP, PDF · Maximum 10 MB"
+        error={errors.file?.message}
+      >
+        <div className="rounded-2xl border border-dashed border-input bg-muted/20 p-4 text-center">
+          <UploadCloud className="mx-auto h-7 w-7 text-muted-foreground" aria-hidden="true" />
+          <input
+            id="receipt-file"
+            name="file"
+            type="file"
+            ref={fileInputRef}
+            disabled={isUploading}
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            aria-describedby="receipt-file-help receipt-file-error"
+            aria-invalid={Boolean(errors.file)}
+            onChange={handleFileChange}
+            className="mt-3 block w-full text-sm text-muted-foreground file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-xl file:border file:border-border file:bg-card file:px-3.5 file:text-xs file:font-medium file:text-foreground hover:file:bg-muted"
+          />
+          {selectedFile && (
+            <p className="mt-2 text-xs font-medium text-foreground">
+              Selected: {selectedFile.name} ({formatReceiptSize(selectedFile.size)})
+            </p>
+          )}
+        </div>
+      </FormField>
 
-        <input
-          id="receipt-file"
-          name="file"
-          type="file"
-          ref={fileInputRef}
-          accept="image/jpeg,image/png,image/webp,application/pdf"
-          aria-describedby="receipt-file-help receipt-file-error"
-          aria-invalid={Boolean(errors.file)}
-          onChange={handleFileChange}
-          className="block min-h-11 w-full rounded-xl border bg-background p-2 text-sm file:mr-3 file:min-h-8 file:rounded-lg file:border-0 file:bg-muted file:px-3"
-        />
-
-        <p
-          id="receipt-file-help"
-          className="mt-1 text-xs text-muted-foreground"
-        >
-          Supported formats: JPG, PNG, WebP, PDF · Maximum 10 MB
-        </p>
-
-        {errors.file && (
-          <p
-            id="receipt-file-error"
-            role="alert"
-            className="mt-1 text-sm text-destructive"
-          >
-            {errors.file.message}
-          </p>
-        )}
-      </div>
-
-      {/* Source Type */}
-      <div>
-        <label
-          htmlFor="receipt-source"
-          className="mb-1.5 block text-sm font-medium"
-        >
-          Source type
-        </label>
-
+      <FormField
+        label="Source type"
+        htmlFor="receipt-source"
+        required
+        error={errors.sourceType?.message}
+      >
         <select
           id="receipt-source"
+          disabled={isUploading}
           aria-invalid={Boolean(errors.sourceType)}
           {...sourceTypeField}
           defaultValue=""
-          className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm"
+          className={fieldInputClass}
         >
           <option value="" disabled>
             Select a source
           </option>
-
           {RECEIPT_SOURCE_TYPES.map((sourceType) => (
             <option value={sourceType} key={sourceType}>
               {RECEIPT_SOURCE_LABELS[sourceType]}
             </option>
           ))}
         </select>
+      </FormField>
 
-        {errors.sourceType && (
-          <p
-            role="alert"
-            className="mt-1 text-sm text-destructive"
-          >
-            {errors.sourceType.message}
-          </p>
-        )}
-      </div>
+      {isUploading && (
+        <div className="space-y-1.5 rounded-xl border border-primary/25 bg-brand-soft/60 p-3" role="status">
+          <div className="flex items-center gap-2 text-xs font-medium text-brand">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            Uploading receipt to secure storage…
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-primary/15">
+            <div className="h-full w-2/3 animate-pulse rounded-full bg-brand" />
+          </div>
+        </div>
+      )}
 
-      {/* Actions */}
-      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <button
           type="button"
           disabled={isUploading}
           onClick={handleCancel}
-          className="min-h-11 rounded-xl border px-4 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-55"
         >
           Cancel
         </button>
@@ -170,8 +150,9 @@ export default function ReceiptUploadForm({
         <button
           type="submit"
           disabled={isUploading}
-          className="min-h-11 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary disabled:opacity-55"
         >
+          {isUploading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {isUploading ? "Uploading…" : "Upload receipt"}
         </button>
       </div>

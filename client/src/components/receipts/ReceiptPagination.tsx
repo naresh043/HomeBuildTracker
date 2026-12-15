@@ -1,2 +1,20 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
-export default function ReceiptPagination({ page, pages, onChange }: { page:number; pages:number; onChange:(p:number)=>void }) { if(pages<=1)return null; return <nav aria-label="Receipt pages" className="flex items-center justify-center gap-3"><button type="button" aria-label="Previous page" disabled={page<=1} onClick={()=>onChange(page-1)} className="inline-flex min-h-11 items-center gap-1 rounded-xl border px-3 disabled:opacity-40"><ChevronLeft className="h-4 w-4"/>Previous</button><span aria-live="polite" className="text-sm">Page {page} of {pages}</span><button type="button" aria-label="Next page" disabled={page>=pages} onClick={()=>onChange(page+1)} className="inline-flex min-h-11 items-center gap-1 rounded-xl border px-3 disabled:opacity-40">Next<ChevronRight className="h-4 w-4"/></button></nav>; }
+import { PaginationBar } from "@/components/ui/states";
+
+export default function ReceiptPagination({
+  page,
+  pages,
+  onChange,
+}: {
+  page: number;
+  pages: number;
+  onChange: (page: number) => void;
+}) {
+  return (
+    <PaginationBar
+      page={page}
+      totalPages={pages}
+      onPageChange={onChange}
+      ariaLabel="Receipts pagination"
+    />
+  );
+}

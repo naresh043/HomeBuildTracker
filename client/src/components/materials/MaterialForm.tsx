@@ -1,17 +1,18 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 
+import { FormField, fieldInputClass } from "@/components/ui/form-controls";
 import {
   createMaterialSchema,
   type CreateMaterialFormValues,
 } from "@/features/materials/material.schema";
+import { MATERIAL_UNIT, type Material } from "@/features/materials/material.types";
 import {
-  MATERIAL_UNIT,
-  type Material,
-} from "@/features/materials/material.types";
-import { getMaterialUnitLabel } from "@/features/materials/material.utils";
+  getMaterialCategories,
+  getMaterialUnitLabel,
+} from "@/features/materials/material.utils";
 
 interface MaterialFormProps {
   material?: Material | null;
@@ -29,6 +30,18 @@ export default function MaterialForm({
   onCancel,
 }: MaterialFormProps) {
   const isEditMode = Boolean(material);
+  const availableCategories = useMemo(
+    () => getMaterialCategories(categories),
+    [categories],
+  );
+  const [customCategoryMode, setCustomCategoryMode] = useState(() => {
+    if (!material?.category) return false;
+    return !availableCategories.some(
+      (item) => item.toLowerCase() === material.category.trim().toLowerCase(),
+    );
+  });
+  const materialResetKey = `${material?._id ?? "new"}:${material?.category ?? ""}`;
+  const [prevResetKey, setPrevResetKey] = useState(materialResetKey);
 
   const form = useForm<CreateMaterialFormValues>({
     resolver: zodResolver(createMaterialSchema),
@@ -39,6 +52,16 @@ export default function MaterialForm({
     },
   });
 
+  if (prevResetKey !== materialResetKey) {
+    setPrevResetKey(materialResetKey);
+    const isInList = material?.category
+      ? availableCategories.some(
+          (item) => item.toLowerCase() === material.category.trim().toLowerCase(),
+        )
+      : true;
+    setCustomCategoryMode(!isInList);
+  }
+
   useEffect(() => {
     form.reset({
       name: material?.name ?? "",
@@ -47,24 +70,20 @@ export default function MaterialForm({
     });
   }, [form, material]);
 
-  const handleSubmit = async (values: CreateMaterialFormValues) => {
-    await onSubmit(values);
-  };
+  const currentCategory = useWatch({ control: form.control, name: "category" });
 
   return (
     <form
-      onSubmit={form.handleSubmit(handleSubmit)}
-      className="space-y-5"
+      onSubmit={form.handleSubmit((values) => onSubmit(values))}
+      className="space-y-4"
       noValidate
     >
-      <div>
-        <label
-          htmlFor="material-name"
-          className="mb-2 block text-sm font-medium text-foreground"
-        >
-          Material name
-        </label>
-
+      <FormField
+        label="Material name"
+        htmlFor="material-name"
+        required
+        error={form.formState.errors.name?.message}
+      >
         <input
           id="material-name"
           type="text"
@@ -72,59 +91,71 @@ export default function MaterialForm({
           placeholder="e.g. Cement"
           disabled={isSubmitting}
           {...form.register("name")}
-          className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50"
+          className={fieldInputClass}
         />
+      </FormField>
 
-        {form.formState.errors.name?.message && (
-          <p className="mt-1.5 text-sm text-destructive">
-            {form.formState.errors.name.message}
-          </p>
-        )}
-      </div>
+      <FormField
+        label="Category"
+        htmlFor="material-category"
+        required
+        error={form.formState.errors.category?.message}
+      >
+        <div className="space-y-2">
+          {!customCategoryMode ? (
+            <select
+              id="material-category"
+              disabled={isSubmitting}
+              {...form.register("category")}
+              className={fieldInputClass}
+            >
+              <option value="">Select category</option>
+              {availableCategories.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              id="material-category"
+              type="text"
+              placeholder="Enter custom category"
+              disabled={isSubmitting}
+              {...form.register("category")}
+              className={fieldInputClass}
+            />
+          )}
 
-      <div>
-        <label
-          htmlFor="material-category"
-          className="mb-2 block text-sm font-medium text-foreground"
-        >
-          Category
-        </label>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !customCategoryMode;
+              setCustomCategoryMode(next);
+              if (!next && currentCategory && !availableCategories.includes(currentCategory)) {
+                form.setValue("category", "", { shouldValidate: false });
+              }
+            }}
+            className="text-xs font-medium text-brand hover:underline"
+          >
+            {customCategoryMode
+              ? "Choose from standard categories"
+              : "Or enter a custom category"}
+          </button>
+        </div>
+      </FormField>
 
-        <select
-          id="material-category"
-          disabled={isSubmitting}
-          {...form.register("category")}
-          className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <option value="">Select category</option>
-
-          {categories.map((category) => (
-            <option key={category} value={category}>
-              {category}
-            </option>
-          ))}
-        </select>
-
-        {form.formState.errors.category?.message && (
-          <p className="mt-1.5 text-sm text-destructive">
-            {form.formState.errors.category.message}
-          </p>
-        )}
-      </div>
-
-      <div>
-        <label
-          htmlFor="material-default-unit"
-          className="mb-2 block text-sm font-medium text-foreground"
-        >
-          Default unit
-        </label>
-
+      <FormField
+        label="Default unit"
+        htmlFor="material-default-unit"
+        required
+        error={form.formState.errors.defaultUnit?.message}
+      >
         <select
           id="material-default-unit"
           disabled={isSubmitting}
           {...form.register("defaultUnit")}
-          className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50"
+          className={fieldInputClass}
         >
           {Object.values(MATERIAL_UNIT).map((unit) => (
             <option key={unit} value={unit}>
@@ -132,21 +163,15 @@ export default function MaterialForm({
             </option>
           ))}
         </select>
+      </FormField>
 
-        {form.formState.errors.defaultUnit?.message && (
-          <p className="mt-1.5 text-sm text-destructive">
-            {form.formState.errors.defaultUnit.message}
-          </p>
-        )}
-      </div>
-
-      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         {onCancel && (
           <button
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="min-h-11 rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-55"
           >
             Cancel
           </button>
@@ -155,17 +180,14 @@ export default function MaterialForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary disabled:opacity-55"
         >
-          {isSubmitting && (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          )}
-
+          {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {isSubmitting
-            ? "Saving..."
+            ? "Saving…"
             : isEditMode
-              ? "Update Material"
-              : "Add Material"}
+              ? "Update material"
+              : "Add material"}
         </button>
       </div>
     </form>

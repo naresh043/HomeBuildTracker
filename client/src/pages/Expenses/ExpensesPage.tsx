@@ -1,6 +1,6 @@
 import axios from "axios";
-import { Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import ExpenseDeleteDialog from "@/components/expenses/ExpenseDeleteDialog";
@@ -13,31 +13,27 @@ import ExpenseHeader from "@/components/expenses/ExpenseHeader";
 import ExpenseList from "@/components/expenses/ExpenseList";
 import ExpenseLoadingState from "@/components/expenses/ExpenseLoadingState";
 import ExpensePagination from "@/components/expenses/ExpensePagination";
-
+import { UpdatingBanner } from "@/components/ui/states";
 import {
   useCreateExpenseMutation,
   useDeleteExpenseMutation,
   useRestoreExpenseMutation,
   useUpdateExpenseMutation,
 } from "@/features/expenses/expense.mutations";
-
 import {
   expenseQueryKeys,
   useExpensesQuery,
 } from "@/features/expenses/expense.queries";
-
 import type { ExpenseFormValues } from "@/features/expenses/expense.schema";
-
 import type {
   Expense,
   ExpenseCategory,
   ExpenseMethod,
   ExpenseQueryParams,
 } from "@/features/expenses/expense.types";
-
 import { useStagesQuery } from "@/features/stages/stage.queries";
+import { MotionPage } from "@/lib/motion";
 import { useAppSelector } from "@/store/hooks";
-import { useQueryClient } from "@tanstack/react-query";
 
 const PAGE_SIZE = 10;
 
@@ -71,7 +67,6 @@ const getErrorMessage = (error: unknown, fallback: string): string => {
   if (axios.isAxiosError<{ message?: string }>(error)) {
     return error.response?.data?.message ?? fallback;
   }
-
   return error instanceof Error ? error.message : fallback;
 };
 
@@ -89,60 +84,38 @@ export default function ExpensesPage() {
 
   const stagesQuery = useStagesQuery(true);
 
-  /*
-   * Build API query parameters.
-   *
-   * includeDeleted is sent to the backend only when the
-   * deleted-items mode is enabled.
-   */
   const params: ExpenseQueryParams = {
     page,
     limit: PAGE_SIZE,
-
     q: filters.search.trim() || undefined,
-
     category: filters.category || undefined,
-
     method: filters.method || undefined,
-
     stageId: filters.stageId || undefined,
-
     fromDate: filters.fromDate || undefined,
-
     toDate: filters.toDate || undefined,
-
     minAmount: filters.minAmount === "" ? undefined : Number(filters.minAmount),
-
     maxAmount: filters.maxAmount === "" ? undefined : Number(filters.maxAmount),
-
     hasReceipt:
       filters.hasReceipt === "" ? undefined : filters.hasReceipt === "true",
-
     includeDeleted: filters.includeDeleted ? true : undefined,
   };
 
-  /*
-   * Validate amount range before executing the query.
-   */
   const hasValidAmountRange =
     filters.minAmount === "" ||
     filters.maxAmount === "" ||
     Number(filters.minAmount) <= Number(filters.maxAmount);
 
-  /*
-   * Determine whether the user currently has any active filter.
-   */
   const hasActiveFilters = Boolean(
     filters.search.trim() ||
-    filters.category ||
-    filters.method ||
-    filters.stageId ||
-    filters.fromDate ||
-    filters.toDate ||
-    filters.minAmount ||
-    filters.maxAmount ||
-    filters.hasReceipt ||
-    filters.includeDeleted,
+      filters.category ||
+      filters.method ||
+      filters.stageId ||
+      filters.fromDate ||
+      filters.toDate ||
+      filters.minAmount ||
+      filters.maxAmount ||
+      filters.hasReceipt ||
+      filters.includeDeleted,
   );
 
   const expensesQuery = useExpensesQuery(params, hasValidAmountRange);
@@ -152,39 +125,18 @@ export default function ExpensesPage() {
   const deleteMutation = useDeleteExpenseMutation();
   const restoreMutation = useRestoreExpenseMutation();
 
-  /*
-   * IMPORTANT:
-   *
-   * The backend's includeDeleted option allows deleted records
-   * to be returned.
-   *
-   * We intentionally filter the response on the frontend:
-   *
-   * includeDeleted = false
-   *   -> show ONLY active expenses
-   *
-   * includeDeleted = true
-   *   -> show ONLY deleted expenses
-   *
-   * This matches the Material Receipts behavior.
-   */
   const expenses = useMemo(() => {
     const items = expensesQuery.data?.data.items ?? [];
-
-    if (!filters.includeDeleted) {
-      return items.filter((expense) => !expense.isDeleted);
-    }
-
-    return items.filter((expense) => expense.isDeleted);
+    return filters.includeDeleted
+      ? items.filter((expense) => expense.isDeleted)
+      : items.filter((expense) => !expense.isDeleted);
   }, [expensesQuery.data?.data.items, filters.includeDeleted]);
 
   const pagination = expensesQuery.data?.data.pagination;
-
   const stages = useMemo(
     () => stagesQuery.data?.data ?? [],
     [stagesQuery.data?.data],
   );
-
   const stageNames = useMemo(
     () =>
       new Map(
@@ -198,10 +150,6 @@ export default function ExpensesPage() {
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
-  /*
-   * If the current page becomes invalid after deletion/filtering,
-   * move back to the last valid page.
-   */
   useEffect(() => {
     if (
       !expensesQuery.isSuccess ||
@@ -210,32 +158,17 @@ export default function ExpensesPage() {
     ) {
       return;
     }
-
     const timeout = window.setTimeout(() => {
       setPage(Math.max(1, pagination.totalPages));
     }, 0);
-
     return () => window.clearTimeout(timeout);
   }, [expensesQuery.isSuccess, page, pagination]);
 
-  /*
-   * Change one filter and always return to page 1.
-   */
   const changeFilter = (key: string, value: string | boolean) => {
-    setFilters(
-      (previous) =>
-        ({
-          ...previous,
-          [key]: value,
-        }) as FilterState,
-    );
-
+    setFilters((previous) => ({ ...previous, [key]: value }) as FilterState);
     setPage(1);
   };
 
-  /*
-   * Reset all filters.
-   */
   const clearFilters = () => {
     setFilters(EMPTY_FILTERS);
     setPage(1);
@@ -259,9 +192,6 @@ export default function ExpensesPage() {
     }
   };
 
-  /*
-   * Create / update expense.
-   */
   const handleSubmit = async (values: ExpenseFormValues) => {
     if (!user?.id) {
       toast.error("Your session could not be identified. Sign in again.");
@@ -282,9 +212,7 @@ export default function ExpensesPage() {
             notes: values.notes.trim() || null,
           },
         });
-
         toast.success("Expense updated");
-
         setDetails(response.data);
       } else {
         const response = await createMutation.mutateAsync({
@@ -293,26 +221,13 @@ export default function ExpensesPage() {
           category: values.category,
           paidByUserId: user.id,
           method: values.method,
-
-          ...(values.stageId
-            ? {
-                stageId: values.stageId,
-              }
-            : {}),
-
-          ...(values.notes.trim()
-            ? {
-                notes: values.notes.trim(),
-              }
-            : {}),
+          ...(values.stageId ? { stageId: values.stageId } : {}),
+          ...(values.notes.trim() ? { notes: values.notes.trim() } : {}),
         });
-
         toast.success("Expense added");
-
         setPage(1);
         setDetails(response.data);
       }
-
       setFormOpen(false);
       setEditing(null);
     } catch (error) {
@@ -320,20 +235,23 @@ export default function ExpensesPage() {
     }
   };
 
-  /*
-   * Soft delete.
-   */
-  const handleDelete = async () => {
-    if (!deleting) {
-      return;
+  const handleRestore = async (expense: Expense) => {
+    try {
+      const response = await restoreMutation.mutateAsync(expense.id);
+      toast.success("Expense restored");
+      setDetails(response.data);
+      void queryClient.invalidateQueries({ queryKey: expenseQueryKeys.all });
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Unable to restore expense"));
     }
+  };
 
+  const handleDelete = async () => {
+    if (!deleting) return;
     try {
       const response = await deleteMutation.mutateAsync(deleting.id);
-
       setDeleting(null);
       setDetails(null);
-
       toast("Expense removed from the active list", {
         action: {
           label: "Restore",
@@ -348,42 +266,16 @@ export default function ExpensesPage() {
     }
   };
 
-  /*
-   * Restore deleted expense.
-   */
-  const handleRestore = async (expense: Expense) => {
-    try {
-      const response = await restoreMutation.mutateAsync(expense.id);
-
-      toast.success("Expense restored");
-
-      setDetails(response.data);
-
-      void queryClient.invalidateQueries({
-        queryKey: expenseQueryKeys.all,
-      });
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to restore expense"));
-    }
-  };
-
   const stagesForDetail = details?.stageId
     ? (stageNames.get(details.stageId) ?? "Stage unavailable")
     : "";
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 pb-24 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
-      <div className="space-y-1">
-        <ExpenseHeader
-          count={pagination?.total ?? expenses.length}
-          onAdd={openCreate}
-        />
-
-        <p className="text-sm text-muted-foreground">
-          Keep track of the extra costs that come up throughout your house
-          build.
-        </p>
-      </div>
+    <MotionPage className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 pb-24 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
+      <ExpenseHeader
+        count={pagination?.total ?? expenses.length}
+        onAdd={openCreate}
+      />
 
       <ExpenseFilters
         {...filters}
@@ -395,10 +287,14 @@ export default function ExpensesPage() {
       {!hasValidAmountRange && (
         <p
           role="alert"
-          className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive"
+          className="rounded-xl border border-destructive/30 bg-destructive-soft p-3 text-sm font-medium text-destructive"
         >
           Minimum amount cannot be greater than maximum amount.
         </p>
+      )}
+
+      {expensesQuery.isFetching && !expensesQuery.isLoading && (
+        <UpdatingBanner message="Updating expense results…" />
       )}
 
       {!hasValidAmountRange ? (
@@ -413,9 +309,7 @@ export default function ExpensesPage() {
             expensesQuery.error,
             "Check your connection and try again.",
           )}
-          onRetry={() => {
-            void expensesQuery.refetch();
-          }}
+          onRetry={() => void expensesQuery.refetch()}
         />
       ) : expensesQuery.isLoading ? (
         <ExpenseLoadingState />
@@ -436,26 +330,12 @@ export default function ExpensesPage() {
             onDetails={setDetails}
             onEdit={openEdit}
             onDelete={setDeleting}
-            onRestore={(item) => {
-              void handleRestore(item);
-            }}
+            onRestore={(item) => void handleRestore(item)}
           />
-
           {pagination && (
             <ExpensePagination pagination={pagination} onPageChange={setPage} />
           )}
         </>
-      )}
-
-      {expensesQuery.isFetching && !expensesQuery.isLoading && (
-        <p
-          role="status"
-          aria-live="polite"
-          className="inline-flex items-center gap-2 text-xs text-muted-foreground"
-        >
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Updating expense results…
-        </p>
       )}
 
       <ExpenseFormDialog
@@ -477,13 +357,9 @@ export default function ExpensesPage() {
       <ExpenseDeleteDialog
         expense={deleting}
         isDeleting={deleteMutation.isPending}
-        onConfirm={() => {
-          void handleDelete();
-        }}
+        onConfirm={() => void handleDelete()}
         onClose={() => {
-          if (!deleteMutation.isPending) {
-            setDeleting(null);
-          }
+          if (!deleteMutation.isPending) setDeleting(null);
         }}
       />
 
@@ -494,13 +370,9 @@ export default function ExpensesPage() {
         isRestoring={restoreMutation.isPending}
         onClose={() => setDetails(null)}
         onEdit={openEdit}
-        onDelete={(expense) => {
-          setDeleting(expense);
-        }}
-        onRestore={(expense) => {
-          void handleRestore(expense);
-        }}
+        onDelete={(expense) => setDeleting(expense)}
+        onRestore={(expense) => void handleRestore(expense)}
       />
-    </main>
+    </MotionPage>
   );
 }

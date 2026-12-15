@@ -1,12 +1,19 @@
+import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {}
+type SkeletonProps = HTMLAttributes<HTMLDivElement> & {
+  shimmer?: boolean;
+};
 
-export function Skeleton({ className, ...props }: SkeletonProps) {
+export function Skeleton({ className, shimmer = true, ...props }: SkeletonProps) {
   return (
     <div
       aria-hidden="true"
-      className={cn("animate-pulse rounded-lg bg-muted", className)}
+      className={cn(
+        "rounded-lg bg-muted",
+        shimmer ? "shimmer-skeleton" : "animate-pulse",
+        className,
+      )}
       {...props}
     />
   );

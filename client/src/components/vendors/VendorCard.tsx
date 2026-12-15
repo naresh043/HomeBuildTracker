@@ -1,228 +1,143 @@
-import { Mail, MapPin, Phone, UserRound } from "lucide-react";
-
+import { Eye, Mail, MapPin, Pencil, Phone, RotateCcw, Trash2, UserRound } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { Vendor } from "@/features/vendors/vendor.types";
 import {
   getVendorStatusDescription,
   getVendorTypeLabel,
   isVendorActive,
 } from "@/features/vendors/vendor.utils";
+import { cn } from "@/lib/utils";
 
 interface VendorCardProps {
   vendor: Vendor;
+  onDetails?: (vendor: Vendor) => void;
   onEdit: (vendor: Vendor) => void;
   onDelete: (vendor: Vendor) => void;
   onRestore: (vendor: Vendor) => void;
 }
 
-const VendorCard = ({
+export default function VendorCard({
   vendor,
+  onDetails,
   onEdit,
   onDelete,
   onRestore,
-}: VendorCardProps) => {
+}: VendorCardProps) {
+  const isGuest = useIsGuest();
   const isDeleted = vendor.isDeleted;
   const active = isVendorActive(vendor);
   const statusLabel = getVendorStatusDescription(vendor);
 
   return (
     <article
-      className={[
-        "flex h-full w-full flex-col rounded-2xl border border-border bg-card p-4 shadow-sm",
-        isDeleted ? "opacity-75" : "",
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      className={cn(
+        "flex h-full w-full flex-col rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:shadow-card-hover sm:p-5",
+        isDeleted && "border-destructive/30 bg-muted/35 opacity-80",
+      )}
     >
-      {/* Vendor Header */}
-      <div className="flex items-start gap-3">
-        <div
-          className={[
-            "flex h-11 w-11 shrink-0 items-center justify-center rounded-full",
-            isDeleted
-              ? "bg-muted text-muted-foreground"
-              : "bg-muted text-foreground",
-          ].join(" ")}
-        >
-          <UserRound
-            className="h-5 w-5"
-            aria-hidden="true"
-          />
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+            <UserRound className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="truncate text-base font-semibold text-foreground">
+              {vendor.name}
+            </h3>
+            <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground sm:text-sm">
+              {getVendorTypeLabel(vendor.type)}
+            </p>
+          </div>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <h3
-            className={[
-              "truncate text-base font-semibold",
-              isDeleted
-                ? "text-muted-foreground"
-                : "text-foreground",
-            ].join(" ")}
-          >
-            {vendor.name}
-          </h3>
-
-          <p
-            className={[
-              "mt-0.5 truncate text-sm",
-              isDeleted
-                ? "text-muted-foreground/80"
-                : "text-muted-foreground",
-            ].join(" ")}
-          >
-            {getVendorTypeLabel(vendor.type)}
-          </p>
-        </div>
-      </div>
-
-      {/* Status */}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span
-          className={[
-            "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium",
-            isDeleted
-              ? "bg-destructive/10 text-destructive"
-              : active
-                ? "bg-green-50 text-green-700"
-                : "bg-muted text-muted-foreground",
-          ].join(" ")}
-        >
+        <Badge variant={isDeleted ? "danger" : active ? "success" : "neutral"}>
           {isDeleted ? "Deleted" : statusLabel}
-        </span>
+        </Badge>
       </div>
 
-      {/* Contact Information */}
-      <div
-        className={[
-          "mt-4 space-y-3",
-          isDeleted ? "text-muted-foreground/80" : "",
-        ].join(" ")}
-      >
+      <div className="mt-4 space-y-2 text-sm">
         {vendor.phone && (
           <a
             href={`tel:${vendor.phone}`}
-            className={[
-              "flex min-h-10 min-w-0 items-center gap-3 text-sm",
-              isDeleted
-                ? "text-muted-foreground"
-                : "text-foreground",
-            ].join(" ")}
+            className="flex min-h-8 min-w-0 items-center gap-2.5 text-foreground transition-colors hover:text-brand"
           >
-            <Phone
-              className={[
-                "h-4 w-4 shrink-0",
-                isDeleted
-                  ? "text-muted-foreground/70"
-                  : "text-muted-foreground",
-              ].join(" ")}
-              aria-hidden="true"
-            />
-
-            <span className="truncate">
-              {vendor.phone}
-            </span>
+            <Phone className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="truncate">{vendor.phone}</span>
           </a>
         )}
 
         {vendor.email && (
           <a
             href={`mailto:${vendor.email}`}
-            className={[
-              "flex min-h-10 min-w-0 items-center gap-3 text-sm",
-              isDeleted
-                ? "text-muted-foreground"
-                : "text-foreground",
-            ].join(" ")}
+            className="flex min-h-8 min-w-0 items-center gap-2.5 text-foreground transition-colors hover:text-brand"
           >
-            <Mail
-              className={[
-                "h-4 w-4 shrink-0",
-                isDeleted
-                  ? "text-muted-foreground/70"
-                  : "text-muted-foreground",
-              ].join(" ")}
-              aria-hidden="true"
-            />
-
-            <span className="truncate">
-              {vendor.email}
-            </span>
+            <Mail className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="truncate">{vendor.email}</span>
           </a>
         )}
 
         {vendor.address && (
-          <div
-            className={[
-              "flex min-w-0 items-start gap-3 text-sm",
-              isDeleted
-                ? "text-muted-foreground"
-                : "text-foreground",
-            ].join(" ")}
-          >
-            <MapPin
-              className={[
-                "mt-0.5 h-4 w-4 shrink-0",
-                isDeleted
-                  ? "text-muted-foreground/70"
-                  : "text-muted-foreground",
-              ].join(" ")}
-              aria-hidden="true"
-            />
-
-            <span className="line-clamp-2">
+          <div className="flex min-w-0 items-start gap-2.5 text-muted-foreground">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="line-clamp-2 text-xs leading-5 sm:text-sm">
               {vendor.address}
             </span>
           </div>
         )}
       </div>
 
-      {/* Notes */}
       {vendor.notes && (
-        <div
-          className={[
-            "mt-4 rounded-xl p-3",
-            isDeleted ? "bg-muted/50" : "bg-muted/50",
-          ].join(" ")}
-        >
-          <p
-            className={[
-              "line-clamp-3 text-sm leading-5",
-              isDeleted
-                ? "text-muted-foreground"
-                : "text-muted-foreground",
-            ].join(" ")}
-          >
+        <div className="mt-3 rounded-xl bg-muted/45 px-3 py-2.5">
+          <p className="line-clamp-2 text-xs leading-5 text-muted-foreground">
             {vendor.notes}
           </p>
         </div>
       )}
 
-      {/* Actions */}
       <div className="mt-auto pt-4">
-        <div className="flex gap-2 border-t border-border pt-4">
-          {!isDeleted ? (
-            <>
-              <button
-                type="button"
-                onClick={() => onEdit(vendor)}
-                className="min-h-10 flex-1 rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring active:bg-muted"
-              >
-                Edit
-              </button>
+        <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+          {onDetails ? (
+            <button
+              type="button"
+              onClick={() => onDetails(vendor)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              Details
+            </button>
+          ) : (
+            <span />
+          )}
 
+          {isGuest ? null : !isDeleted ? (
+            <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => onDelete(vendor)}
-                className="min-h-10 flex-1 rounded-xl border border-destructive/20 px-4 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 focus:outline-none focus:ring-2 focus:ring-destructive/30 active:bg-destructive/10"
+                aria-label={`Edit ${vendor.name}`}
+                title="Edit"
+                onClick={() => onEdit(vendor)}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
-                Delete
+                <Pencil className="h-4 w-4" aria-hidden="true" />
               </button>
-            </>
+              <button
+                type="button"
+                aria-label={`Delete ${vendor.name}`}
+                title="Delete"
+                onClick={() => onDelete(vendor)}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-destructive transition-colors hover:bg-destructive-soft"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           ) : (
             <button
               type="button"
               onClick={() => onRestore(vendor)}
-              className="min-h-10 w-full rounded-xl border border-green-200 px-4 py-2 text-sm font-medium text-green-700 transition-colors hover:bg-green-50 focus:outline-none focus:ring-2 focus:ring-green-300 active:bg-green-100"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-success-foreground transition-colors hover:bg-success-soft"
             >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Restore
             </button>
           )}
@@ -230,6 +145,4 @@ const VendorCard = ({
       </div>
     </article>
   );
-};
-
-export default VendorCard;
+}

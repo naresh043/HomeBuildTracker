@@ -11,6 +11,7 @@ import {
 } from "../controllers/vendor.controller";
 
 import { authenticate } from "../middleware/auth.middleware";
+import { createGuestDomainGuard } from "../middleware/guest.middleware";
 import { validate } from "../middleware/validate.middleware";
 
 import {
@@ -24,6 +25,7 @@ import {
 const router = Router();
 
 router.use(authenticate);
+router.use(createGuestDomainGuard("vendors"));
 
 // POST /api/vendors
 router.post("/", validate(createVendorSchema), createVendorController);

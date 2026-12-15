@@ -1,5 +1,6 @@
 import MaterialReceiptCard from "./MaterialReceiptCard";
 import type { MaterialReceipt } from "@/features/material-receipts/material-receipt.types";
+import { MotionCardItem, MotionGrid } from "@/lib/motion";
 
 interface MaterialReceiptListProps {
   receipts: MaterialReceipt[];
@@ -17,5 +18,34 @@ interface MaterialReceiptListProps {
 
 export default function MaterialReceiptList(props: MaterialReceiptListProps) {
   if (!props.receipts.length) return null;
-  return <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">{props.receipts.map(receipt => <MaterialReceiptCard key={receipt.id} receipt={receipt} vendorName={props.vendorNames.get(receipt.vendorId) ?? `Vendor record unavailable (${receipt.vendorId.slice(-6)})`} materialName={props.materialNames.get(receipt.materialId) ?? "Material unavailable"} stageName={props.stageNames.get(receipt.stageId) ?? "Stage unavailable"} isVerifying={props.verifyingId === receipt.id} isRestoring={props.restoringId === receipt.id} onDetails={props.onDetails} onEdit={props.onEdit} onVerify={props.onVerify} onDelete={props.onDelete} onRestore={props.onRestore} />)}</div>;
+
+  return (
+    <MotionGrid className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      {props.receipts.map((receipt) => (
+        <MotionCardItem key={receipt.id}>
+          <MaterialReceiptCard
+            receipt={receipt}
+            vendorName={
+              props.vendorNames.get(receipt.vendorId) ??
+              `Vendor record unavailable (${receipt.vendorId.slice(-6)})`
+            }
+            materialName={
+              props.materialNames.get(receipt.materialId) ??
+              "Material unavailable"
+            }
+            stageName={
+              props.stageNames.get(receipt.stageId) ?? "Stage unavailable"
+            }
+            isVerifying={props.verifyingId === receipt.id}
+            isRestoring={props.restoringId === receipt.id}
+            onDetails={props.onDetails}
+            onEdit={props.onEdit}
+            onVerify={props.onVerify}
+            onDelete={props.onDelete}
+            onRestore={props.onRestore}
+          />
+        </MotionCardItem>
+      ))}
+    </MotionGrid>
+  );
 }

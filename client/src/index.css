@@ -1,90 +1,118 @@
 @import "tailwindcss";
 
 /* =========================================================
-   HOME BUILD TRACKER
-   Global Design System
-   Mobile-first
-========================================================= */
+   HOMEBUILD TRACKER — REGAL NUPTIAL MINIMAL DESIGN SYSTEM
+   Deep Burgundy (#6F1029) & Muted Gold (#B9A17D) SaaS Theme
+   ========================================================= */
 
 :root {
-  /* =======================================================
-     COLORS
-  ======================================================= */
-
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  /* Core Surfaces & Text */
+  --background: #f5eeee;
+  --foreground: #292626;
+  --neutral: #292626;
 
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #292626;
+  --surface-secondary: #f8f2f1;
 
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
+  --popover-foreground: #292626;
 
-  --primary: #18181b;
-  --primary-foreground: #fafafa;
+  /* Primary Burgundy, Wine Tertiary & Muted Gold Secondary */
+  --primary: #6f1029;
+  --primary-foreground: #ffffff;
+  --primary-soft: #f5e6ea;
+  --tertiary: #7b1530;
 
-  --secondary: #f1f5f9;
-  --secondary-foreground: #1e293b;
+  --brand: #6f1029;
+  --brand-foreground: #ffffff;
+  --brand-soft: #f5e6ea;
 
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --gold: #b9a17d;
+  --gold-soft: #f3ebdd;
+  --gold-foreground: #5c492b;
 
-  --accent: #f1f5f9;
-  --accent-foreground: #1e293b;
+  --secondary: #f8f2f1;
+  --secondary-foreground: #292626;
+  --secondary-soft: #f3ebdd;
 
-  --destructive: #dc2626;
+  --muted: #f8f2f1;
+  --muted-foreground: #5f5555;
+
+  --accent: #f5e6ea;
+  --accent-foreground: #6f1029;
+
+  /* Semantic Status Colors */
+  --success: #059669;
+  --success-soft: #ecfdf5;
+  --success-foreground: #065f46;
+
+  --warning: #d97706;
+  --warning-soft: #fffbeb;
+  --warning-foreground: #92400e;
+
+  --destructive: #e11d48;
+  --destructive-soft: #fff1f2;
   --destructive-foreground: #ffffff;
 
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #94a3b8;
+  --info: #2563eb;
+  --info-soft: #eff6ff;
+  --info-foreground: #1e40af;
 
-  /* =======================================================
-     RADIUS
-  ======================================================= */
+  /* Borders, Inputs & Focus */
+  --border: #e9dede;
+  --input: #dccfcf;
+  --ring: #6f1029;
 
+  /* Radius & Layout */
   --radius: 0.75rem;
-  --mobile-nav-height: 4rem;
+  --mobile-nav-height: 4.25rem;
 
-  /* =======================================================
-     TYPOGRAPHY
-  ======================================================= */
+  /* Warm Charcoal Shadows */
+  --shadow-card: 0 1px 2px rgba(41, 38, 38, 0.05), 0 1px 3px rgba(41, 38, 38, 0.03);
+  --shadow-card-hover: 0 10px 26px -8px rgba(111, 16, 41, 0.12), 0 3px 8px -2px rgba(41, 38, 38, 0.05);
+  --shadow-dialog: 0 24px 48px -12px rgba(41, 38, 38, 0.22), 0 8px 16px -6px rgba(41, 38, 38, 0.08);
 
+  /* Typography */
   --font-sans:
-    Aptos, "Segoe UI", ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, sans-serif;
+    "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
 
-  /* =======================================================
-     MOBILE SAFE AREA
-  ======================================================= */
-
+  /* Mobile Safe Areas */
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-right: env(safe-area-inset-right, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-left: env(safe-area-inset-left, 0px);
 }
 
-/* =========================================================
-   TAILWIND THEME TOKENS
-========================================================= */
-
 @theme inline {
-  /* Colors */
-
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-neutral: var(--neutral);
 
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-surface-secondary: var(--surface-secondary);
 
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
 
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-tertiary: var(--tertiary);
+
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-foreground: var(--gold-foreground);
 
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-soft: var(--secondary-soft);
 
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
@@ -92,215 +120,154 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
 
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-foreground: var(--success-foreground);
+
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-foreground: var(--warning-foreground);
+
   --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
   --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-foreground: var(--info-foreground);
 
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* Radius */
-
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
-
-  /* Font */
 
   --font-sans: var(--font-sans);
 }
 
-/* =========================================================
-   GLOBAL RESET
-========================================================= */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-color: var(--border);
+  }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+  html {
+    min-width: 320px;
+    min-height: 100%;
+    background: var(--background);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    background:
+      radial-gradient(ellipse 80% 42% at 50% -10%, rgba(111, 16, 41, 0.055), transparent 60%),
+      radial-gradient(circle at top right, rgba(185, 161, 125, 0.14), transparent 46%),
+      var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.6;
+    letter-spacing: -0.008em;
+    overflow-x: hidden;
+  }
+
+  @media (min-width: 640px) {
+    body {
+      font-size: 16px;
+    }
+  }
+
+  #root {
+    min-width: 320px;
+    min-height: 100vh;
+  }
+
+  /* Typography Hierarchy — layered so utility classes (e.g. text-white) always override */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Form Controls */
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  input,
+  textarea,
+  select {
+    color: var(--foreground);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted-foreground);
+    opacity: 0.82;
+  }
+
+  input[type="search"]::-webkit-search-decoration,
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-results-button,
+  input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+  }
+
+  @media (max-width: 639px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
 }
 
-html {
-  min-width: 320px;
-  min-height: 100%;
-
-  background: var(--background);
-
-  font-family: var(--font-sans);
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  scroll-behavior: smooth;
-}
-
-body {
-  min-width: 320px;
-  min-height: 100vh;
-
-  margin: 0;
-
-  background:
-    radial-gradient(circle at top, rgba(226, 232, 240, 0.45), transparent 38%),
-    var(--background);
-
-  color: var(--foreground);
-
-  font-family: var(--font-sans);
-
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 1.5;
-
-  letter-spacing: -0.005em;
-
-  overflow-x: hidden;
-}
-
-/* =========================================================
-   ROOT
-========================================================= */
-
-#root {
-  min-width: 320px;
-  min-height: 100vh;
-}
-
-/* =========================================================
-   TYPOGRAPHY
-========================================================= */
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  margin: 0;
-
-  color: var(--foreground);
-
-  font-family: var(--font-sans);
-
-  font-weight: 700;
-
-  letter-spacing: -0.025em;
-
-  text-wrap: balance;
-}
-
-h1 {
-  font-size: 1.875rem;
-  line-height: 1.15;
-}
-
-h2 {
-  font-size: 1.5rem;
-  line-height: 1.2;
-}
-
-h3 {
-  font-size: 1.25rem;
-  line-height: 1.25;
-}
-
-h4 {
-  font-size: 1.125rem;
-  line-height: 1.3;
-}
-
-h5 {
-  font-size: 1rem;
-  line-height: 1.4;
-}
-
-h6 {
-  font-size: 0.9375rem;
-  line-height: 1.4;
-}
-
-p {
-  margin: 0;
-}
-
-small {
-  font-size: 0.8125rem;
-  line-height: 1.45;
-}
-
-strong,
-b {
-  font-weight: 650;
-}
-
-label {
-  font-weight: 500;
-}
-
-/* =========================================================
-   LINKS
-========================================================= */
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* =========================================================
-   FORM ELEMENTS
-========================================================= */
-
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
-
-button {
-  -webkit-tap-highlight-color: transparent;
-}
-
-button,
-[role="button"] {
-  cursor: pointer;
-}
-
-button:disabled,
-[aria-disabled="true"] {
-  cursor: not-allowed;
-}
-
-input,
-textarea,
-select {
-  color: var(--foreground);
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: var(--muted-foreground);
-  opacity: 0.75;
-}
-
-/* Remove browser-specific search decorations */
-
-input[type="search"]::-webkit-search-decoration,
-input[type="search"]::-webkit-search-cancel-button,
-input[type="search"]::-webkit-search-results-button,
-input[type="search"]::-webkit-search-results-decoration {
-  -webkit-appearance: none;
-}
-
-/* =========================================================
-   FOCUS
-========================================================= */
-
+/* Focus & Selection */
 :focus {
   outline: none;
 }
@@ -310,27 +277,20 @@ input[type="search"]::-webkit-search-results-decoration {
   outline-offset: 2px;
 }
 
-/* =========================================================
-   SELECTION
-========================================================= */
-
 ::selection {
-  background: rgba(15, 23, 42, 0.12);
+  background: rgba(111, 16, 41, 0.14);
   color: var(--foreground);
 }
 
-/* =========================================================
-   SCROLLBAR
-========================================================= */
-
+/* Scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: #dccfcf transparent;
 }
 
 *::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 *::-webkit-scrollbar-track {
@@ -338,25 +298,13 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #dccfcf;
   border-radius: 999px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #b9a17d;
 }
-
-/* =========================================================
-   BORDERS
-========================================================= */
-
-* {
-  border-color: var(--border);
-}
-
-/* =========================================================
-   IMAGES
-========================================================= */
 
 img,
 svg,
@@ -370,194 +318,64 @@ img {
   height: auto;
 }
 
-/* =========================================================
-   TABLES
-========================================================= */
-
 table {
   width: 100%;
   border-collapse: collapse;
 }
 
-/* =========================================================
-   MOBILE TOUCH EXPERIENCE
-========================================================= */
-
-button,
-a,
-input,
-select,
-textarea {
-  -webkit-tap-highlight-color: transparent;
+/* Utilities */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-/*
- * Prevent mobile browsers from zooming into form controls.
- * 16px is important for iOS Safari.
- */
-
-@media (max-width: 639px) {
-  input,
-  select,
-  textarea {
-    font-size: 16px;
-  }
+.shadow-card {
+  box-shadow: var(--shadow-card);
 }
 
-/* =========================================================
-   MOBILE TYPOGRAPHY
-========================================================= */
-
-@media (max-width: 639px) {
-  body {
-    font-size: 14px;
-    line-height: 1.5;
-  }
-
-  h1 {
-    font-size: 1.75rem;
-    line-height: 1.15;
-  }
-
-  h2 {
-    font-size: 1.375rem;
-    line-height: 1.2;
-  }
-
-  h3 {
-    font-size: 1.125rem;
-  }
+.shadow-card-hover {
+  box-shadow: var(--shadow-card-hover);
 }
 
-/* =========================================================
-   TABLET
-========================================================= */
-
-@media (min-width: 640px) {
-  body {
-    font-size: 15px;
-  }
-
-  h1 {
-    font-size: 2rem;
-  }
-
-  h2 {
-    font-size: 1.5rem;
-  }
+.shadow-dialog {
+  box-shadow: var(--shadow-dialog);
 }
-
-/* =========================================================
-   DESKTOP
-========================================================= */
-
-@media (min-width: 1024px) {
-  body {
-    font-size: 15px;
-  }
-
-  h1 {
-    font-size: 2.25rem;
-  }
-
-  h2 {
-    font-size: 1.625rem;
-  }
-}
-
-/* =========================================================
-   SAFE AREA HELPERS
-========================================================= */
-
-.safe-area-top {
-  padding-top: var(--safe-area-top);
-}
-
-.safe-area-right {
-  padding-right: var(--safe-area-right);
-}
-
-.safe-area-bottom {
-  padding-bottom: var(--safe-area-bottom);
-}
-
-.safe-area-left {
-  padding-left: var(--safe-area-left);
-}
-
-/* =========================================================
-   MOBILE BOTTOM NAVIGATION
-========================================================= */
-
-.mobile-bottom-nav {
-  padding-bottom: var(--safe-area-bottom);
-}
-
-/* =========================================================
-   CARD SURFACE
-========================================================= */
 
 .surface {
   background: var(--card);
   color: var(--card-foreground);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
 }
 
-/* =========================================================
-   TEXT UTILITIES
-========================================================= */
-
-.text-balance {
-  text-wrap: balance;
+/* Safe area helpers */
+.safe-area-top {
+  padding-top: var(--safe-area-top);
 }
 
-.text-pretty {
-  text-wrap: pretty;
+.safe-area-bottom {
+  padding-bottom: var(--safe-area-bottom);
 }
 
-/* =========================================================
-   LOADING / SKELETON
-========================================================= */
-
-/* =========================================================
-   LOADING / SKELETON
-========================================================= */
-
-@keyframes skeleton-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.65;
-  }
-}
-
-.skeleton {
-  animation: skeleton-pulse 1.6s ease-in-out infinite;
-}
-
-/* Dashboard skeleton */
-
-@keyframes dashboard-skeleton-shimmer {
+/* Shimmer / Skeleton */
+@keyframes skeleton-shimmer {
   0% {
     transform: translateX(-100%);
   }
-
   100% {
     transform: translateX(100%);
   }
 }
 
-.dashboard-skeleton {
+.dashboard-skeleton,
+.shimmer-skeleton {
   position: relative;
   overflow: hidden;
-  background-color: #e2e8f0;
+  background-color: #e9dede;
 }
 
-.dashboard-skeleton::after {
+.dashboard-skeleton::after,
+.shimmer-skeleton::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -565,50 +383,17 @@ textarea {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.7) 50%,
+    rgba(255, 255, 255, 0.72) 50%,
     transparent 100%
   );
-  animation: dashboard-skeleton-shimmer 1.6s ease-in-out infinite;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dashboard-skeleton::after {
+  .dashboard-skeleton::after,
+  .shimmer-skeleton::after {
     animation: none;
     transform: none;
-  }
-}
-
-.skeleton {
-  animation: skeleton-pulse 1.6s ease-in-out infinite;
-}
-
-/* =========================================================
-   PAGE TRANSITIONS
-========================================================= */
-
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.page-enter {
-  animation: page-enter 180ms ease-out;
-}
-
-/* =========================================================
-   REDUCED MOTION
-========================================================= */
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
   }
 
   *,
@@ -619,18 +404,4 @@ textarea {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* =========================================================
-   DARK MODE PREPARATION
-   Not enabled yet.
-   Keeping the variables structured makes future dark mode
-   easier without changing component markup.
-========================================================= */
-
-@media (prefers-color-scheme: dark) {
-  /*
-   * Intentionally not enabling dark mode yet.
-   * HomeBuild Tracker currently uses the light theme.
-   */
 }

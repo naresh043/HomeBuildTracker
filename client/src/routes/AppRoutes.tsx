@@ -1,7 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
 
-import { Settings } from "lucide-react";
-
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import AppShell from "@/components/layout/AppShell";
@@ -15,6 +13,8 @@ import PublicRoute from "./PublicRoute";
 // =========================================================
 // LAZY-LOADED APPLICATION PAGES
 // =========================================================
+
+const LandingPage = lazy(() => import("@/pages/LandingPage"));
 
 const DashboardPage = lazy(() => import("@/pages/Dashboard/DashboardPage"));
 
@@ -36,10 +36,7 @@ const PaymentsPage = lazy(() => import("@/pages/Payments/PaymentsPage"));
 const ExpensesPage = lazy(() => import("@/pages/Expenses/ExpensesPage"));
 const ContractsPage = lazy(() => import("@/pages/Contracts/ContractsPage"));
 const SupplierAgreementsPage = lazy(() => import("@/pages/SupplierAgreements/SupplierAgreementsPage"));
-
-const FeaturePlaceholderPage = lazy(
-  () => import("@/pages/common/FeaturePlaceholderPage"),
-);
+const SettingsPage = lazy(() => import("@/pages/Settings/SettingsPage"));
 
 function LazyPage({ children }: { children: ReactNode }) {
   return <Suspense fallback={<PageLoadingSkeleton />}>{children}</Suspense>;
@@ -49,8 +46,17 @@ export default function AppRoutes() {
   return (
     <Routes>
       {/* =====================================================
-          PUBLIC
+          PUBLIC LANDING & AUTH
       ===================================================== */}
+
+      <Route
+        path="/"
+        element={
+          <LazyPage>
+            <LandingPage />
+          </LazyPage>
+        }
+      />
 
       <Route element={<PublicRoute />}>
         <Route path="/login" element={<LoginPage />} />
@@ -197,11 +203,7 @@ export default function AppRoutes() {
             path="/settings"
             element={
               <LazyPage>
-                <FeaturePlaceholderPage
-                  title="Settings"
-                  description="Manage application and house configuration."
-                  icon={Settings}
-                />
+                <SettingsPage />
               </LazyPage>
             }
           />
@@ -212,7 +214,7 @@ export default function AppRoutes() {
           FALLBACK
       ===================================================== */}
 
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

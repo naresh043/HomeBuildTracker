@@ -8,6 +8,7 @@ import {
   updateHouseController,
 } from "../controllers/house.controller";
 import { authenticate } from "../middleware/auth.middleware";
+import { createGuestDomainGuard } from "../middleware/guest.middleware";
 import { validate } from "../middleware/validate.middleware";
 import {
   createHouseSchema,
@@ -15,6 +16,9 @@ import {
 } from "../validators/house.schema";
 
 const router = Router();
+
+router.use(authenticate);
+router.use(createGuestDomainGuard("house"));
 
 /*
 =====================================================
@@ -24,7 +28,6 @@ GET HOUSE
 
 router.get(
   "/",
-  authenticate,
   getHouseController,
 );
 
@@ -36,7 +39,6 @@ CREATE HOUSE
 
 router.post(
   "/",
-  authenticate,
   validate(createHouseSchema),
   createHouseController,
 );
@@ -49,7 +51,6 @@ INITIALIZE DEFAULT HOUSE
 
 router.post(
   "/initialize",
-  authenticate,
   initializeDefaultHouseController,
 );
 
@@ -61,7 +62,6 @@ UPDATE HOUSE
 
 router.patch(
   "/",
-  authenticate,
   validate(updateHouseSchema),
   updateHouseController,
 );
@@ -74,7 +74,6 @@ UPDATE CURRENT CONSTRUCTION STAGE
 
 router.patch(
   "/current-stage",
-  authenticate,
   updateCurrentStageController,
 );
 

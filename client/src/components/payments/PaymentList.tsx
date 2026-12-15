@@ -1,5 +1,6 @@
 import PaymentCard from "./PaymentCard";
 import type { Payment } from "@/features/payments/payment.types";
+import { MotionCardItem, MotionGrid } from "@/lib/motion";
 
 interface PaymentListProps {
   payments: Payment[];
@@ -14,7 +15,46 @@ interface PaymentListProps {
   onRestore: (payment: Payment) => void;
 }
 
-export default function PaymentList(props: PaymentListProps) {
-  if (!props.payments.length) return null;
-  return <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">{props.payments.map((payment) => <PaymentCard key={payment.id} payment={payment} vendorName={payment.paidToVendorId ? props.vendorNames.get(payment.paidToVendorId) ?? "Vendor unavailable" : "No vendor"} stageName={payment.stageId ? props.stageNames.get(payment.stageId) ?? "Stage unavailable" : "No stage"} isVerifying={props.verifyingId === payment.id} isRestoring={props.restoringId === payment.id} onDetails={props.onDetails} onEdit={props.onEdit} onVerify={props.onVerify} onDelete={props.onDelete} onRestore={props.onRestore} />)}</div>;
+export default function PaymentList({
+  payments,
+  vendorNames,
+  stageNames,
+  verifyingId,
+  restoringId,
+  onDetails,
+  onEdit,
+  onVerify,
+  onDelete,
+  onRestore,
+}: PaymentListProps) {
+  if (!payments.length) return null;
+
+  return (
+    <MotionGrid className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      {payments.map((payment) => (
+        <MotionCardItem key={payment.id}>
+          <PaymentCard
+            payment={payment}
+            vendorName={
+              payment.paidToVendorId
+                ? (vendorNames.get(payment.paidToVendorId) ?? "Vendor unavailable")
+                : "No vendor"
+            }
+            stageName={
+              payment.stageId
+                ? (stageNames.get(payment.stageId) ?? "Stage unavailable")
+                : "No stage"
+            }
+            isVerifying={verifyingId === payment.id}
+            isRestoring={restoringId === payment.id}
+            onDetails={onDetails}
+            onEdit={onEdit}
+            onVerify={onVerify}
+            onDelete={onDelete}
+            onRestore={onRestore}
+          />
+        </MotionCardItem>
+      ))}
+    </MotionGrid>
+  );
 }

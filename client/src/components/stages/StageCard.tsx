@@ -1,136 +1,96 @@
-import {
-  CalendarDays,
-  CheckCircle2,
-  Circle,
-  Clock3,
-  Ellipsis,
-  PauseCircle,
-} from "lucide-react";
-
+import { CalendarDays, CheckCircle2, Circle, Clock3, PauseCircle } from "lucide-react";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import type { ConstructionStage } from "@/features/stages/stage.types";
-import {
-  formatConstructionStageDate,
-  formatConstructionStageStatus,
-  getConstructionStageStatusClassName,
-} from "@/features/stages/stage.utils";
+import { formatConstructionStageDate, formatConstructionStageStatus } from "@/features/stages/stage.utils";
+import { cn } from "@/lib/utils";
 
 interface StageCardProps {
   stage: ConstructionStage;
   onClick?: (stage: ConstructionStage) => void;
 }
 
-const getStatusIcon = (status: ConstructionStage["status"]) => {
-  switch (status) {
-    case "IN_PROGRESS":
-      return <Clock3 className="h-3.5 w-3.5" />;
-
-    case "COMPLETED":
-      return <CheckCircle2 className="h-3.5 w-3.5" />;
-
-    case "ON_HOLD":
-      return <PauseCircle className="h-3.5 w-3.5" />;
-
-    case "NOT_STARTED":
-    default:
-      return <Circle className="h-3.5 w-3.5" />;
-  }
+const STATUS_META: Record<
+  ConstructionStage["status"],
+  { variant: BadgeVariant; icon: typeof Circle }
+> = {
+  IN_PROGRESS: { variant: "brand", icon: Clock3 },
+  COMPLETED: { variant: "success", icon: CheckCircle2 },
+  ON_HOLD: { variant: "warning", icon: PauseCircle },
+  NOT_STARTED: { variant: "neutral", icon: Circle },
 };
 
 export default function StageCard({ stage, onClick }: StageCardProps) {
-  const statusIcon = getStatusIcon(stage.status);
-
+  const { variant, icon: StatusIcon } = STATUS_META[stage.status];
   const isClickable = Boolean(onClick);
-
-  const handleClick = () => {
-    onClick?.(stage);
-  };
 
   return (
     <article
-      className={[
-        "w-full rounded-2xl border bg-background p-4 shadow-sm",
-        "transition-shadow duration-150",
-        "sm:p-5",
-        isClickable
-          ? "cursor-pointer active:scale-[0.99] active:shadow-none hover:shadow-md"
-          : "",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      onClick={isClickable ? handleClick : undefined}
+      className={cn(
+        "w-full rounded-2xl border border-border bg-card p-4 pr-14 shadow-card transition-all duration-150 sm:p-5 sm:pr-14",
+        stage.isDeleted && "border-destructive/30 bg-muted/35 opacity-80",
+        isClickable && "cursor-pointer hover:-translate-y-0.5 hover:shadow-card-hover",
+      )}
+      onClick={isClickable ? () => onClick?.(stage) : undefined}
       onKeyDown={(event) => {
-        if (!isClickable) {
-          return;
-        }
-
-        if (event.key === "Enter" || event.key === " ") {
+        if (isClickable && (event.key === "Enter" || event.key === " ")) {
           event.preventDefault();
-          handleClick();
+          onClick?.(stage);
         }
       }}
       role={isClickable ? "button" : undefined}
       tabIndex={isClickable ? 0 : undefined}
     >
-      <div className="flex min-w-0 items-start gap-3">
-        {/* Stage order */}
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-sm font-semibold text-foreground">
+      <div className="flex min-w-0 items-start gap-3.5">
+        <div
+          className={cn(
+            "tabular-nums flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold",
+            stage.status === "COMPLETED"
+              ? "bg-success-soft text-success-foreground"
+              : stage.status === "IN_PROGRESS"
+                ? "bg-brand-soft text-brand"
+                : "bg-muted text-foreground",
+          )}
+        >
           {stage.order}
         </div>
 
-        {/* Stage information */}
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h3 className="truncate text-sm font-semibold text-foreground sm:text-base">
-                {stage.name}
-              </h3>
-
-              {stage.description && (
-                <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground sm:text-sm">
-                  {stage.description}
-                </p>
-              )}
-            </div>
-
-            {onClick && (
-              <button
-                type="button"
-                aria-label={`Open ${stage.name}`}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  handleClick();
-                }}
-              >
-                <Ellipsis className="h-5 w-5" />
-              </button>
-            )}
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="truncate text-sm font-semibold text-foreground sm:text-base">
+              {stage.name}
+            </h3>
+            {stage.isDeleted && <Badge variant="danger">Deleted</Badge>}
           </div>
 
-          {/* Status */}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span
-              className={[
-                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1",
-                "text-xs font-medium",
-                getConstructionStageStatusClassName(stage.status),
-              ].join(" ")}
+          {stage.description && (
+            <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground sm:text-sm">
+              {stage.description}
+            </p>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-center gap-2.5">
+            <Badge
+              variant={variant}
+              icon={<StatusIcon className="h-3.5 w-3.5" aria-hidden="true" />}
             >
-              {statusIcon}
               {formatConstructionStageStatus(stage.status)}
-            </span>
+            </Badge>
 
             {stage.startDate && (
               <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                <CalendarDays className="h-3.5 w-3.5" />
-                {formatConstructionStageDate(stage.startDate)}
+                <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                Started {formatConstructionStageDate(stage.startDate)}
+              </span>
+            )}
+            {stage.completionDate && (
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                · Completed {formatConstructionStageDate(stage.completionDate)}
               </span>
             )}
           </div>
 
-          {/* Notes */}
           {stage.notes && (
-            <div className="mt-3 rounded-xl bg-muted/50 px-3 py-2.5">
+            <div className="mt-3 rounded-xl bg-muted/45 px-3 py-2">
               <p className="line-clamp-2 text-xs leading-5 text-muted-foreground">
                 {stage.notes}
               </p>

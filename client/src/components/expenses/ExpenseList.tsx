@@ -1,7 +1,16 @@
-import ExpenseCard from "@/components/expenses/ExpenseCard";
+import ExpenseCard from "./ExpenseCard";
 import type { Expense } from "@/features/expenses/expense.types";
+import { MotionCardItem, MotionGrid } from "@/lib/motion";
 
-interface Props {
+export default function ExpenseList({
+  expenses,
+  stageNames,
+  restoringId,
+  onDetails,
+  onEdit,
+  onDelete,
+  onRestore,
+}: {
   expenses: Expense[];
   stageNames: Map<string, string>;
   restoringId?: string;
@@ -9,12 +18,28 @@ interface Props {
   onEdit: (expense: Expense) => void;
   onDelete: (expense: Expense) => void;
   onRestore: (expense: Expense) => void;
-}
+}) {
+  if (!expenses.length) return null;
 
-export default function ExpenseList({ expenses, stageNames, restoringId, onDetails, onEdit, onDelete, onRestore }: Props) {
   return (
-    <section aria-label="Expenses" className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2">
-      {expenses.map((expense) => <ExpenseCard key={expense.id} expense={expense} stageName={expense.stageId ? stageNames.get(expense.stageId) ?? "Stage unavailable" : "No stage"} isRestoring={restoringId === expense.id} onDetails={onDetails} onEdit={onEdit} onDelete={onDelete} onRestore={onRestore} />)}
-    </section>
+    <MotionGrid className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      {expenses.map((expense) => (
+        <MotionCardItem key={expense.id}>
+          <ExpenseCard
+            expense={expense}
+            stageName={
+              expense.stageId
+                ? (stageNames.get(expense.stageId) ?? "Stage unavailable")
+                : "No stage"
+            }
+            isRestoring={restoringId === expense.id}
+            onDetails={onDetails}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            onRestore={onRestore}
+          />
+        </MotionCardItem>
+      ))}
+    </MotionGrid>
   );
 }

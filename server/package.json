@@ -4,12 +4,13 @@
   "description": "",
   "main": "dist/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "vitest run",
     "dev": "nodemon --watch src --exec tsx src/server.ts",
-     "build": "tsc",
+    "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "seed:users": "tsx src/scripts/seedUsers.ts"
+    "seed:users": "tsx src/scripts/seedUsers.ts",
+    "seed:guest": "tsx src/scripts/seedGuest.ts"
   },
   "keywords": [],
   "author": "",
