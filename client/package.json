@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "typecheck:watch": "tsc --noEmit --watch"
+    "typecheck:watch": "tsc --noEmit --watch",
+    "test": "node --test tests/*.test.mjs",
+    "validate:pwa": "node scripts/validate-pwa.mjs --require-maskable"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

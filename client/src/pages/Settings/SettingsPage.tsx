@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Activity,
   ArrowRight,
   CheckCircle2,
+  Download,
   Home,
   Layers,
   LogOut,
@@ -14,10 +15,13 @@ import {
   ShieldCheck,
   Sliders,
   Sparkles,
+  Wifi,
+  WifiOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import apiClient from "@/api/client";
 import { API_ENDPOINTS } from "@/api/endpoints";
+import { usePwa } from "@/components/pwa/pwa-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,6 +42,12 @@ import {
   saveUiPreferences,
   type UiPreferences,
 } from "@/lib/preferences";
+import {
+  PWA_MANIFEST_PATH,
+  validateManifestPayload,
+  type ManifestValidationResult,
+} from "@/lib/pwa";
+import { queryClient } from "@/lib/queryClient";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 interface HealthResponse {
@@ -45,8 +55,21 @@ interface HealthResponse {
   message: string;
 }
 
+const SW_STATUS_META = {
+  unsupported: { label: "Unsupported", variant: "neutral" as const },
+  "disabled-in-dev": { label: "Disabled in dev", variant: "neutral" as const },
+  registering: { label: "Registering…", variant: "warning" as const },
+  registered: { label: "Registered (reload needed)", variant: "warning" as const },
+  active: { label: "Active & controlling", variant: "success" as const },
+  installing: { label: "Installing…", variant: "warning" as const },
+  waiting: { label: "Update waiting", variant: "warning" as const },
+  error: { label: "Registration failed", variant: "danger" as const },
+};
+
 export default function SettingsPage() {
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const pwa = usePwa();
   const { user, isLoading: authLoading } = useAppSelector((state) => state.auth);
   const isGuest = useAppSelector(selectIsGuest);
   const [preferences, setPreferences] = useState<UiPreferences>(() =>
@@ -66,13 +89,24 @@ export default function SettingsPage() {
     retry: false,
   });
 
-  const isStandalonePwa =
-    typeof window !== "undefined" &&
-    (window.matchMedia("(display-mode: standalone)").matches ||
-      ("standalone" in window.navigator &&
-        Boolean(
-          (window.navigator as Navigator & { standalone?: boolean }).standalone,
-        )));
+  const manifestQuery = useQuery<ManifestValidationResult>({
+    queryKey: ["system", "pwa-manifest"],
+    queryFn: async () => {
+      const response = await fetch(PWA_MANIFEST_PATH, { cache: "no-store" });
+      if (!response.ok) {
+        return {
+          valid: false,
+          issues: [`HTTP ${response.status}`],
+          iconCount: 0,
+          hasMaskable: false,
+        };
+      }
+      const raw: unknown = await response.json();
+      return validateManifestPayload(raw);
+    },
+    retry: false,
+    staleTime: 60_000,
+  });
 
   const updatePreference = <K extends keyof UiPreferences>(
     key: K,
@@ -96,12 +130,42 @@ export default function SettingsPage() {
   };
 
   const handleLogout = async () => {
-    await dispatch(logout());
-    toast.success("Signed out");
+    try {
+      await dispatch(logout()).unwrap();
+    } finally {
+      queryClient.clear();
+      toast.success("Signed out");
+      navigate("/login", { replace: true });
+    }
+  };
+
+  const handleInstallApp = async () => {
+    const outcome = await pwa.promptInstall();
+    if (outcome === "accepted") {
+      toast.success("HomeBuild Tracker installation started");
+    } else if (outcome === "dismissed") {
+      toast.info("Installation dismissed");
+    } else {
+      toast.info("Install prompt is not currently available in this browser");
+    }
+  };
+
+  const handleCheckUpdates = async () => {
+    const result = await pwa.checkForUpdates();
+    if (result === "update-available") {
+      toast.info("A new app version is ready to install");
+    } else if (result === "up-to-date") {
+      toast.success("You are on the latest cached app version");
+    } else if (result === "unavailable") {
+      toast.info("Service worker updates are only checked in production builds");
+    } else {
+      toast.error("Unable to check for app updates right now");
+    }
   };
 
   const houseConfigured = Boolean(houseQuery.data?.data);
   const stagesCount = stagesQuery.data?.data?.length ?? 0;
+  const swMeta = SW_STATUS_META[pwa.swStatus];
 
   if (isGuest) {
     return (
@@ -390,11 +454,14 @@ export default function SettingsPage() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={healthQuery.isFetching}
-                  onClick={() => void healthQuery.refetch()}
+                  disabled={healthQuery.isFetching || manifestQuery.isFetching}
+                  onClick={() => {
+                    void healthQuery.refetch();
+                    void manifestQuery.refetch();
+                  }}
                 >
                   <RefreshCw
-                    className={`h-3.5 w-3.5 ${healthQuery.isFetching ? "animate-spin" : ""}`}
+                    className={`h-3.5 w-3.5 ${healthQuery.isFetching || manifestQuery.isFetching ? "animate-spin" : ""}`}
                     aria-hidden="true"
                   />
                   Check
@@ -430,6 +497,31 @@ export default function SettingsPage() {
 
                 <div className="rounded-xl border border-border/70 bg-muted/35 p-3.5">
                   <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Network status
+                  </p>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    {pwa.isOnline ? (
+                      <>
+                        <Wifi
+                          className="h-4 w-4 text-success"
+                          aria-hidden="true"
+                        />
+                        <Badge variant="success">Online</Badge>
+                      </>
+                    ) : (
+                      <>
+                        <WifiOff
+                          className="h-4 w-4 text-warning"
+                          aria-hidden="true"
+                        />
+                        <Badge variant="warning">Offline</Badge>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-border/70 bg-muted/35 p-3.5">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     Display mode
                   </p>
                   <div className="mt-1.5 flex items-center gap-2">
@@ -438,19 +530,144 @@ export default function SettingsPage() {
                       aria-hidden="true"
                     />
                     <span className="text-sm font-semibold text-foreground">
-                      {isStandalonePwa ? "Installed PWA (Standalone)" : "Web Browser"}
+                      {pwa.isStandalone
+                        ? "Installed PWA (Standalone)"
+                        : "Web Browser"}
                     </span>
                   </div>
+                </div>
+
+                <div className="rounded-xl border border-border/70 bg-muted/35 p-3.5">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Service worker
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <Badge variant={swMeta.variant}>{swMeta.label}</Badge>
+                    {pwa.swSupported && pwa.swStatus === "active" && (
+                      <span className="text-xs text-muted-foreground">
+                        Scope: {pwa.swScope ?? "/"}
+                      </span>
+                    )}
+                  </div>
+                  {pwa.swError && (
+                    <p className="mt-1.5 text-xs text-destructive">
+                      {pwa.swError}
+                    </p>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-border/70 bg-muted/35 p-3.5">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Web manifest
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    {manifestQuery.isLoading ? (
+                      <span className="text-sm text-muted-foreground">
+                        Checking…
+                      </span>
+                    ) : manifestQuery.data?.valid ? (
+                      <>
+                        <Badge variant="success">Valid JSON</Badge>
+                        <span className="text-xs text-muted-foreground">
+                          {manifestQuery.data.iconCount} icons
+                          {manifestQuery.data.hasMaskable
+                            ? " (maskable)"
+                            : " (no maskable)"}
+                        </span>
+                      </>
+                    ) : (
+                      <Badge variant="danger">
+                        {manifestQuery.data?.issues[0] ?? "Unavailable"}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-border/70 bg-muted/35 p-3.5">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    App updates
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    {pwa.needRefresh ? (
+                      <Badge variant="warning">Update ready</Badge>
+                    ) : pwa.swStatus === "active" ||
+                      pwa.swStatus === "registered" ? (
+                      <Badge variant="neutral">Up to date</Badge>
+                    ) : (
+                      <Badge variant="neutral">Inactive</Badge>
+                    )}
+                    {pwa.needRefresh ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={pwa.isUpdating}
+                        onClick={() => void pwa.applyUpdate()}
+                      >
+                        {pwa.isUpdating ? "Updating…" : "Update now"}
+                      </Button>
+                    ) : (
+                      pwa.swStatus !== "unsupported" &&
+                      pwa.swStatus !== "disabled-in-dev" && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={pwa.isCheckingUpdates}
+                          onClick={() => void handleCheckUpdates()}
+                        >
+                          {pwa.isCheckingUpdates
+                            ? "Checking…"
+                            : "Check updates"}
+                        </Button>
+                      )
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Installation section — only renders prompt button when supported & not installed */}
+              <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground">
+                      Install app
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {pwa.isStandalone
+                        ? "Already running in standalone app mode on this device."
+                        : pwa.installPromptAvailable
+                          ? "Your browser supports installing HomeBuild Tracker directly to your home screen or desktop."
+                          : pwa.isIosSafari
+                            ? "On iPhone or iPad, tap Share in Safari and choose \"Add to Home Screen\"."
+                            : "Install prompt is not currently offered by this browser or session."}
+                    </p>
+                  </div>
+                  {pwa.isStandalone ? (
+                    <Badge variant="success">Installed</Badge>
+                  ) : pwa.installPromptAvailable ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => void handleInstallApp()}
+                    >
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                      Install app
+                    </Button>
+                  ) : (
+                    <Badge variant="neutral">
+                      {pwa.isIosSafari ? "Manual iOS step" : "Unavailable"}
+                    </Badge>
+                  )}
                 </div>
               </div>
 
               <div className="rounded-xl border border-border/70 bg-muted/20 p-3.5 text-xs text-muted-foreground">
                 <div className="flex items-center gap-1.5 font-semibold text-foreground">
                   <Sparkles className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-                  Module availability note
+                  Module &amp; offline note
                 </div>
                 <p className="mt-1 leading-relaxed">
-                  Dedicated Budgets and Reports endpoints are not yet active on the backend server; budget utilization and spending charts remain available on the main Dashboard using verified backend data.
+                  Private API traffic, financial records, and receipt files are never cached persistently for offline use. Dedicated Budgets and Reports endpoints remain unimplemented on the backend server.
                 </p>
               </div>
             </CardContent>

@@ -1,8 +1,9 @@
 # Product Requirements Document (PRD) — HomeBuild Tracker (Sanjeev's HomeTracker)
 
-**Document Version:** 1.1  
-**Last Updated:** 2026-12-15  
+**Document Version:** 1.2  
+**Last Updated:** 2026-12-21  
 **Product Name:** HomeBuild Tracker (Sanjeev's HomeTracker)  
+**Addenda:** [PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md](./PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md) (Production PWA, New App Icon & GitHub CI Specification)  
 
 ---
 
@@ -16,8 +17,8 @@ HomeBuild Tracker (branded in the UI as **Sanjeev's HomeTracker**) is a full-sta
 - **Incomplete Functionality (Verified Backend Gaps):**
   - `Budget` and `Report` modules exist as 0-byte empty placeholder files (`server/src/models/Budget.ts`, `budget.controller.ts`, `budget.routes.ts`, `report.controller.ts`, `report.routes.ts`, `report.service.ts`) and are not mounted in `server/src/app.ts`.
   - `PATCH /api/stages/:stageId/restore` is referenced by `client/src/api/stages.api.ts` (`restoreStage`) and `StageActions`, but no matching restore route or controller exists in `server/src/routes/stage.routes.ts`.
-  - No automated runtime test suite exists yet in `client/package.json` or `server/package.json` (only typechecking, linting, and production builds).
-- **Planned Functionality (Not Yet Implemented):** Dedicated multi-line budget allocation by construction stage, exportable financial/audit reports (PDF/CSV), backend restore endpoint for soft-deleted stages, and automated Vitest/Playwright E2E tests.
+  - Automated backend integration tests (`server/tests/guestAuth.test.ts`, Vitest + Supertest) and client PWA invariant tests (`client/tests/pwa.test.mjs`, Node built-in test runner + `client/scripts/validate-pwa.mjs`) are implemented; Playwright E2E and full domain unit-test suites remain planned.
+- **Planned Functionality (Not Yet Implemented):** Dedicated multi-line budget allocation by construction stage, exportable financial/audit reports (PDF/CSV), backend restore endpoint for soft-deleted stages, full Playwright E2E tests, and offline mutation sync (intentionally deferred).
 
 ---
 
@@ -287,16 +288,18 @@ Each feature module preserves its backend API integration and extends the UI wit
 
 ## 26. PWA Requirements
 
-- Preserved `vite-plugin-pwa` (`generateSW`, `autoUpdate`) configuration in `client/vite.config.ts`.
-- Verified production output generates `client/dist/manifest.webmanifest` and `client/dist/sw.js` with `workbox` runtime caching and `/pwa-192x192.png` / `/pwa-512x512.png`.
-- Mobile safe-area inset CSS support and standalone display-mode detection surfaced in `SettingsPage`.
+- Uses `vite-plugin-pwa` (`v1.3.0`, `generateSW`) with **`registerType: "prompt"`**, `injectRegister: false`, `skipWaiting: false`, `clientsClaim: false`, `cleanupOutdatedCaches: true`, and `devOptions.enabled: false` in `client/vite.config.ts`.
+- Full brand icon suite generated from a fresh original `1024×1024` master (`#74162E`–`#580F22` wine burgundy, cream house silhouette, brushed champagne-gold roof and checkmark): `pwa-192x192.png` (`any`), `pwa-512x512.png` (`any`), dedicated safe-area `pwa-maskable-512x512.png` (`maskable`), `apple-touch-icon.png` (`180×180`), `favicon-16x16.png`, `favicon-32x32.png`, `favicon-48x48.png`, and multi-size `favicon.ico`. Obsolete Vite default `favicon.svg` removed.
+- Strict private-data exclusions: `navigateFallbackDenylist` blocks `/api` and static asset paths, and `runtimeCaching` allows **only** exact-origin public Google Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`). No authenticated `/api/**` traffic, financial data, auth responses, or Cloudinary resources are cached persistently.
+- Accessible offline/reconnection UX (`PwaStatusDock`, `useOnlineStatus`), prompted update banner with single-reload guard (`PwaContext`), `beforeinstallprompt` + standalone + iOS Safari manual guidance, honest live Settings PWA diagnostics, and `queryClient.clear()` on logout across all entry points including `SettingsPage.tsx`.
+- Full specification, safe-area evidence, and CI rules live in [PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md](./PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md).
 
 ---
 
 ## 27. Technology Stack
 
-- **Frontend:** React 19, TypeScript 5.9, Vite 7, Tailwind CSS 4, React Router DOM 7, Redux Toolkit, TanStack React Query 5, Axios, React Hook Form + Zod, Recharts, Lucide React, Sonner, React Day Picker, `motion`, `lenis`, `gsap`, `vite-plugin-pwa`.
-- **Backend:** Node.js, Express 5, TypeScript, MongoDB, Mongoose, Zod, Cookie-based JWT (`jsonwebtoken` + `cookie-parser`), `express-rate-limit`, `helmet`, `cors`, Cloudinary, Multer.
+- **Frontend:** React 19 (`19.3.0`), TypeScript (`6.0.3`), Vite (`8.3.1`), Tailwind CSS 4 (`4.3.3`), React Router DOM 7 (`7.18.4`), Redux Toolkit, TanStack React Query 5 (`5.104.0`), Axios, React Hook Form + Zod, Recharts, Lucide React, Sonner, React Day Picker, `motion` (`15.0.3`), `lenis` (`1.3.30`), `gsap` (`3.15.1`), `vite-plugin-pwa` (`1.3.0`).
+- **Backend:** Node.js (`22.x` verified locally & in CI), Express 5 (`5.2.1`), TypeScript (`7.0.2`), MongoDB, Mongoose (`9.10.3`), Zod (`4.6.5`), Cookie-based JWT (`jsonwebtoken` + `cookie-parser`), `express-rate-limit`, `helmet` (`8.3.0`), `cors` (`2.8.6`), Cloudinary (`2.11.0`), Multer (`2.4.0`), Vitest (`5.0.3`).
 
 ---
 
@@ -329,12 +332,13 @@ Each feature module preserves its backend API integration and extends the UI wit
 
 ## 31. Testing Strategy
 
-- **Verified Automated Static Checks (Current):**
-  - `server`: `npm run typecheck` (`tsc --noEmit`).
-  - `client`: `npm run typecheck` (`tsc --noEmit`), `npm run lint` (`eslint .`), `npm run build` (`tsc -b && vite build`).
+- **Verified Automated Checks (Current):**
+  - `server`: `npm run typecheck` (`tsc --noEmit`), `npm run build` (`tsc`), `npm test` (`vitest run` — `server/tests/guestAuth.test.ts`, 5/5 passing).
+  - `client`: `npm run typecheck` (`tsc --noEmit`), `npm run lint` (`eslint .`), `npm run build` (`tsc -b && vite build`), `npm run validate:pwa` (`node scripts/validate-pwa.mjs --require-maskable`), `npm test` (`node --test tests/*.test.mjs` — `client/tests/pwa.test.mjs`, 13/13 passing).
+  - CI pipeline: `.github/workflows/ci.yml` executes all of the above on `push`/`pull_request` to `main` and `feature/house` using `npm ci` and least-privilege `contents: read` permissions.
 - **Manual / Functional Verification Scope:**
-  - Verify login/logout, protected route redirects, CRUD + soft-delete/restore flows across modules, Receipt upload & PDF preview, responsive desktop/tablet/mobile layouts, standalone PWA installability, and reduced-motion preferences against a running MongoDB + Express instance.
-- **Recommended Future Testing:** Unit tests (Vitest) for currency conversion utilities and Zod schemas; API integration tests (Supertest + MongoMemoryServer); Playwright E2E coverage.
+  - Verify login/logout, protected route redirects, CRUD + soft-delete/restore flows across modules, Receipt upload & PDF preview, responsive desktop/tablet/mobile layouts, standalone PWA installation on real iOS/Android hardware, and reduced-motion preferences against a running MongoDB + Express instance.
+- **Recommended Future Testing:** Unit tests for currency conversion helpers and Zod schemas; MongoMemoryServer API integration tests; Playwright E2E coverage.
 
 ---
 
@@ -343,7 +347,8 @@ Each feature module preserves its backend API integration and extends the UI wit
 1. **Unimplemented Backend Budget & Report Modules:** `Budget.ts`, `budget.controller.ts`, `budget.routes.ts`, `report.controller.ts`, `report.routes.ts`, and `report.service.ts` are 0-byte empty placeholders and unmounted in `server/src/app.ts`.
 2. **Missing Backend Stage Restore Route:** `server/src/routes/stage.routes.ts` does not expose `PATCH /:stageId/restore` despite client API support (`stages.api.ts`).
 3. **Pagination Cap on Reference Lookups:** Dropdown selectors for contracts, supplier agreements, materials, and vendors on secondary forms fetch up to `limit: 100`. Projects exceeding 100 active contracts or agreements would require server-side search endpoints later.
-4. **No Automated Test Runner Yet:** Neither `client` nor `server` `package.json` configures Jest/Vitest yet.
+4. **No Offline Mutation Queue:** Offline support is intentionally read-shell + connectivity notice only; payments, expenses, and receipt uploads require an active network connection.
+5. **Real-Device PWA Install & Full-Stack E2E Pending:** Physical iOS Safari / Android Chrome installation tests and live MongoDB/Cloudinary authenticated browser walkthroughs remain pending.
 
 ---
 
@@ -365,3 +370,18 @@ Each feature module preserves its backend API integration and extends the UI wit
 - [x] `motion`, `lenis`, and `gsap` installed and integrated with `prefers-reduced-motion` support.
 - [x] TypeScript (`tsc --noEmit` & `tsc -b`), ESLint (`eslint .`), and Vite + PWA production build succeed with zero errors.
 - [x] `docs/PRD.md` and `docs/project status.md` accurately distinguish completed, UI-redesigned, incomplete, and planned work.
+
+---
+
+## 35. Milestone v1.2 — Production PWA, New App Icon & GitHub CI (2026-12-21)
+
+Detailed engineering requirements, icon asset inventory, Workbox caching rules, private-data exclusions, offline/update lifecycle specs, CI workflow configuration, deployment boundaries, and branch-protection recommendations are maintained in [PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md](./PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md).
+
+### Summary Acceptance Criteria (v1.2)
+- [x] Original house-with-checkmark icon generated from scratch; `192×192`, `512×512`, dedicated maskable `512×512` (verified inside `80%` safe circle), `180×180` Apple touch icon, `16/32/48` PNG favicons, and multi-size `favicon.ico` integrated; obsolete Vite `favicon.svg` removed.
+- [x] Manifest valid (`errors: []` in Chrome `Page.getAppManifest`, `start_url: "/dashboard"`, `orientation` lock removed, dedicated `maskable` icon separated from `any`).
+- [x] Service worker upgraded to `registerType: "prompt"` with `injectRegister: false`, `/api` + static-file `navigateFallbackDenylist`, and exact-origin Google Fonts runtime caching only (zero `/api`, financial, auth, or Cloudinary caching).
+- [x] Offline reload, reconnect banner, honest Retry connection probe, and `v1 → v2` prompted update (0 auto-reloads, 1 reload on click, 0 reload loops) verified in headless Chrome `159`.
+- [x] `beforeinstallprompt` / `appinstalled` / standalone detection, iOS Safari manual steps, honest live Settings diagnostics, and `queryClient.clear()` on `SettingsPage` logout implemented.
+- [x] Root `.gitignore`, `.github/workflows/ci.yml` (`contents: read`, Node `22`, `npm ci`, server + client checks), `client/scripts/validate-pwa.mjs`, and `client/tests/pwa.test.mjs` added and passing locally.
+- [ ] Physical iOS/Android install testing (`NEEDS VERIFICATION`), remote GitHub Actions run (`PENDING`), and live MongoDB/Cloudinary authenticated browser walkthrough (`BLOCKED` without running backend).
