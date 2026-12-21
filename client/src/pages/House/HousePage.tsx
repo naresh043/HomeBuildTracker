@@ -201,7 +201,7 @@ function HouseOverview({
   const budgetMaxRupees = house.budgetMax / 100;
 
   return (
-    <MotionPage className="mx-auto w-full max-w-5xl space-y-5 p-4 pb-24 sm:space-y-6 sm:p-6 lg:p-8 lg:pb-8">
+    <MotionPage className="mx-auto w-full max-w-5xl space-y-5 p-4 sm:space-y-6 sm:p-6 lg:p-8">
       <PageHeader
         title={house.name}
         description="Single house configuration, planned budget range, and floor layout."
@@ -213,7 +213,7 @@ function HouseOverview({
               type="button"
               onClick={onEdit}
               aria-label="Edit house configuration"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-tertiary"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-tertiary sm:min-h-10"
             >
               <Pencil className="h-4 w-4" aria-hidden="true" />
               Edit house
@@ -529,7 +529,7 @@ function HouseInfoCard({
 function FloorSection({ floor }: { floor: House["floors"][number] }) {
   return (
     <div className="p-4 sm:p-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <h3 className="break-words text-sm font-semibold text-foreground sm:text-base">
           {floor.name}
         </h3>
@@ -554,7 +554,7 @@ function FloorSection({ floor }: { floor: House["floors"][number] }) {
 
 function HouseLoadingState() {
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 p-4 pb-24 sm:p-6 lg:p-8" role="status" aria-label="Loading house configuration">
+    <div className="mx-auto w-full max-w-5xl space-y-5 p-4 sm:p-6 lg:p-8" role="status" aria-label="Loading house configuration">
       <div className="flex items-center justify-between">
         <div className="space-y-2">
           <Skeleton className="h-3 w-28" />
@@ -563,7 +563,7 @@ function HouseLoadingState() {
         <Skeleton className="h-10 w-28 rounded-xl" />
       </div>
       <Skeleton className="h-20 rounded-2xl" />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Skeleton className="h-24 rounded-2xl" />
         <Skeleton className="h-24 rounded-2xl" />
       </div>
@@ -585,7 +585,7 @@ function HouseEmptyState({
   });
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-4 pb-24 sm:p-6 lg:p-8">
+    <div className="mx-auto w-full max-w-5xl p-4 sm:p-6 lg:p-8">
       <form
         onSubmit={form.handleSubmit(onInitialize)}
         className="rounded-3xl border border-dashed border-border bg-card p-8 text-center shadow-card sm:p-10"

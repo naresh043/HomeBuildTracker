@@ -48,16 +48,16 @@ export function DashboardCharts({
   formatCurrency: (amount: number) => string;
 }) {
   return (
-    <section className="grid gap-5 lg:grid-cols-3">
-      <Card className="lg:col-span-2">
-        <CardHeader className="flex flex-row items-start justify-between space-y-0">
-          <div>
+    <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      <Card className="min-w-0 lg:col-span-2">
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+          <div className="min-w-0">
             <CardTitle>Monthly spending</CardTitle>
             <CardDescription>
               Combined payments and other expenses by month.
             </CardDescription>
           </div>
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
             <BarChart3 className="h-4 w-4" aria-hidden="true" />
           </span>
         </CardHeader>
@@ -84,7 +84,7 @@ export function DashboardCharts({
                     axisLine={false}
                     fontSize={12}
                     stroke="#766B6B"
-                    width={62}
+                    width={56}
                     tickFormatter={(value) => formatAxisCurrency(Number(value))}
                   />
                   <Tooltip
@@ -111,14 +111,14 @@ export function DashboardCharts({
       </Card>
 
       <Card>
-        <CardHeader className="flex flex-row items-start justify-between space-y-0">
-          <div>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+          <div className="min-w-0">
             <CardTitle>Spending breakdown</CardTitle>
             <CardDescription>
               Total: <span className="tabular-nums font-semibold text-foreground">{formatCurrency(totalSpending)}</span>
             </CardDescription>
           </div>
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
             <PieChartIcon className="h-4 w-4" aria-hidden="true" />
           </span>
         </CardHeader>

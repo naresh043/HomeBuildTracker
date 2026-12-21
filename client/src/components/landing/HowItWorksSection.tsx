@@ -117,7 +117,7 @@ export default function HowItWorksSection() {
                     </span>
                   </div>
 
-                  <div className="flex-1 rounded-2xl border border-border bg-surface-secondary/75 p-5 lg:mt-2 lg:p-6">
+                  <div className="min-w-0 flex-1 rounded-2xl border border-border bg-surface-secondary/75 p-4 sm:p-5 lg:mt-2 lg:p-6">
                     <h3 className="text-lg font-semibold text-foreground">
                       {item.title}
                     </h3>

@@ -130,7 +130,7 @@ export default function ContractDetailsDialog({
             </div>
           ) : (
             <>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <InfoTile
                   label="Type"
                   value={CONTRACT_TYPE_LABELS[item.contractType]}
@@ -169,7 +169,7 @@ export default function ContractDetailsDialog({
                 />
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <ScopeList title="Included scope" items={item.scopeIncluded} />
                 <ScopeList title="Excluded scope" items={item.scopeExcluded} />
               </div>
@@ -227,7 +227,7 @@ export default function ContractDetailsDialog({
                   ) : (
                     summary.data && (
                       <>
-                        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        <div className="mt-3 grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:grid-cols-4">
                           <InfoTile
                             label="Total paid"
                             value={formatContractCurrency(
@@ -317,7 +317,7 @@ export default function ContractDetailsDialog({
               )}
 
               {!isGuest && (
-                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+                <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
                   {item.isDeleted ? (
                     <Button
                       type="button"

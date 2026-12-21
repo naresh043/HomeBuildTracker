@@ -9,7 +9,7 @@ import { useAppSelector } from "@/store/hooks";
 
 function AuthLoadingScreen() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
+    <div className="flex min-h-app-shell items-center justify-center bg-background safe-area-top safe-area-bottom">
       <div className="flex flex-col items-center gap-3">
         <div
           className="h-8 w-8 animate-spin rounded-full border-2 border-muted-foreground border-t-foreground"

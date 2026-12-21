@@ -157,11 +157,11 @@ export default function DashboardShowcase() {
               </div>
 
               {/* Charts + Progress + Transactions Grid */}
-              <div className="grid gap-5 lg:grid-cols-12">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 {/* Monthly Chart */}
-                <div className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6 lg:col-span-7">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
+                <div className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6 lg:col-span-7">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
                       <h3 className="text-base font-semibold text-foreground sm:text-lg">
                         Monthly Construction Spending
                       </h3>
@@ -247,7 +247,7 @@ export default function DashboardShowcase() {
                       </div>
 
                       <div>
-                        <div className="flex justify-between text-xs sm:text-[13px]">
+                        <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-xs sm:text-[13px]">
                           <span className="text-muted-foreground">Target Budget Used</span>
                           <span className="font-semibold text-foreground tabular-nums">
                             {formatInr(3080000)} / {formatInr(4500000)}

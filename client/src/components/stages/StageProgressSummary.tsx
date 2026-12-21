@@ -27,12 +27,12 @@ export default function StageProgressSummary({ stages }: StageProgressSummaryPro
 
   return (
     <Card aria-labelledby="construction-progress-title">
-      <CardHeader className="flex flex-row items-start justify-between space-y-0">
-        <div className="flex items-center gap-3">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+        <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
             <TrendingUp className="h-5 w-5" aria-hidden="true" />
           </span>
-          <div>
+          <div className="min-w-0">
             <CardTitle id="construction-progress-title">Construction progress</CardTitle>
             <CardDescription>
               {totalStages === 0
@@ -71,7 +71,7 @@ export default function StageProgressSummary({ stages }: StageProgressSummaryPro
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2.5 min-[340px]:grid-cols-2 sm:grid-cols-4">
           {STATUS_SUMMARY.map(({ status, label, icon: Icon, toneClass }) => {
             const count = activeStages.filter((s) => s.status === status).length;
             return (

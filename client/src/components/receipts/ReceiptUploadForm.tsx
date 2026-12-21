@@ -90,10 +90,10 @@ export default function ReceiptUploadForm({
             aria-describedby="receipt-file-help receipt-file-error"
             aria-invalid={Boolean(errors.file)}
             onChange={handleFileChange}
-            className="mt-3 block w-full text-sm text-muted-foreground file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-xl file:border file:border-border file:bg-card file:px-3.5 file:text-xs file:font-medium file:text-foreground hover:file:bg-muted"
+            className="mt-3 block w-full min-w-0 text-sm text-muted-foreground file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-xl file:border file:border-border file:bg-card file:px-3.5 file:text-xs file:font-medium file:text-foreground hover:file:bg-muted sm:file:min-h-9"
           />
           {selectedFile && (
-            <p className="mt-2 text-xs font-medium text-foreground">
+            <p className="mt-2 break-all text-xs font-medium text-foreground">
               Selected: {selectedFile.name} ({formatReceiptSize(selectedFile.size)})
             </p>
           )}

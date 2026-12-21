@@ -135,7 +135,7 @@ export default function StageReorder({
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">{stage.name}</p>
+                <p className="break-words text-sm font-medium text-foreground">{stage.name}</p>
                 <p className="text-xs text-muted-foreground">Position {index + 1}</p>
               </div>
 
@@ -145,7 +145,7 @@ export default function StageReorder({
                   aria-label={`Move ${stage.name} up`}
                   disabled={isSaving || index === 0}
                   onClick={() => handleMoveUp(index)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30 sm:h-9 sm:w-9"
                 >
                   <ArrowUp className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -154,7 +154,7 @@ export default function StageReorder({
                   aria-label={`Move ${stage.name} down`}
                   disabled={isSaving || index === orderedStages.length - 1}
                   onClick={() => handleMoveDown(index)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30 sm:h-9 sm:w-9"
                 >
                   <ArrowDown className="h-4 w-4" aria-hidden="true" />
                 </button>

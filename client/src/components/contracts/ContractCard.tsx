@@ -50,7 +50,7 @@ export default function ContractCard({
         contract.isDeleted && "border-destructive/30 bg-muted/35 opacity-85",
       )}
     >
-      <div className="flex min-w-0 items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2.5 min-[360px]:flex-nowrap min-[360px]:gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-muted-foreground">
             Started {formatContractDate(contract.startDate)}

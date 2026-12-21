@@ -65,7 +65,7 @@ export function StatCard({
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           {title}
         </p>
-        <p className="tabular-nums mt-1.5 truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+        <p className="tabular-nums mt-1.5 break-words text-xl leading-tight font-bold tracking-tight text-foreground sm:text-2xl">
           {value}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>

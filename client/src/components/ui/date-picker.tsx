@@ -107,7 +107,7 @@ export function DatePicker({
           )}
         </summary>
 
-        <div className="absolute left-0 top-full z-[120] mt-2 w-fit rounded-2xl border border-border bg-card p-3 shadow-dialog">
+        <div className="hbt-datepicker mt-2 w-full max-w-full overflow-x-auto rounded-2xl border border-border bg-card p-2 shadow-dialog sm:absolute sm:left-0 sm:top-full sm:z-[120] sm:w-fit sm:max-w-[calc(100vw-2rem)] sm:p-3">
           <DayPicker
             mode="single"
             selected={selectedDate}

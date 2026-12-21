@@ -170,7 +170,7 @@ function TransactionRow({ transaction }: { transaction: RecentTransaction }) {
   const isPayment = transaction.type === "PAYMENT";
 
   return (
-    <div className="flex items-center gap-3.5 py-3.5 first:pt-1 last:pb-1">
+    <div className="flex flex-wrap items-start gap-3 py-3.5 first:pt-1 last:pb-1 sm:flex-nowrap sm:items-center sm:gap-3.5">
       <div
         className={cn(
           "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
@@ -186,7 +186,7 @@ function TransactionRow({ transaction }: { transaction: RecentTransaction }) {
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="truncate text-sm font-semibold text-foreground">
+          <p className="break-words text-sm font-semibold text-foreground">
             {categoryLabels[transaction.category] ?? transaction.category}
           </p>
           {transaction.verificationStatus && (
@@ -200,17 +200,17 @@ function TransactionRow({ transaction }: { transaction: RecentTransaction }) {
           )}
         </div>
 
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+        <p className="mt-0.5 break-words text-xs text-muted-foreground sm:truncate">
           {transaction.vendor?.name ?? transaction.notes ?? "No additional details"}
         </p>
 
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        <p className="mt-0.5 break-words text-xs text-muted-foreground">
           {formatDate(transaction.date)} · {transaction.method}
           {transaction.reference ? ` · ${transaction.reference}` : ""}
         </p>
       </div>
 
-      <p className="tabular-nums shrink-0 text-sm font-bold text-foreground sm:text-base">
+      <p className="tabular-nums ml-13 shrink-0 text-sm font-bold text-foreground sm:ml-0 sm:text-base">
         {formatCurrency(transaction.amount)}
       </p>
     </div>
@@ -301,14 +301,14 @@ export default function DashboardPage() {
           </Link>
           <Link
             to="/expenses"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:min-h-10"
           >
             <ReceiptText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             Expenses
           </Link>
           <Link
             to="/receipts"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:min-h-10"
           >
             Upload receipt
           </Link>
@@ -396,7 +396,7 @@ export default function DashboardPage() {
 
           <CardContent className="space-y-3 pt-5">
             {currentStage && (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/20 bg-brand-soft/65 p-4">
+              <div className="flex flex-col gap-3 rounded-xl border border-primary/20 bg-brand-soft/65 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-xs">
                     <Hammer className="h-5 w-5" aria-hidden="true" />
@@ -405,14 +405,14 @@ export default function DashboardPage() {
                     <p className="text-xs font-semibold tracking-wide text-brand uppercase">
                       Current Construction Stage
                     </p>
-                    <p className="truncate text-sm font-semibold text-foreground sm:text-base">
+                    <p className="break-words text-sm font-semibold text-foreground sm:text-base">
                       Stage {currentStage.order}: {currentStage.name}
                     </p>
                   </div>
                 </div>
                 <Link
                   to="/construction"
-                  className="hidden shrink-0 items-center gap-1 text-xs font-semibold text-brand hover:underline sm:inline-flex"
+                  className="inline-flex min-h-9 w-fit shrink-0 items-center gap-1 text-xs font-semibold text-brand hover:underline"
                 >
                   View stages
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -463,10 +463,10 @@ export default function DashboardPage() {
       </MotionSection>
 
       {/* 4. Financial Health & Payment Verification */}
-      <section className="grid gap-5 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card>
-          <CardHeader className="flex flex-row items-start justify-between space-y-0">
-            <div>
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+            <div className="min-w-0">
               <CardTitle>Financial health</CardTitle>
               <CardDescription>{healthMeta.message}</CardDescription>
             </div>
@@ -497,8 +497,8 @@ export default function DashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-start justify-between space-y-0">
-            <div>
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+            <div className="min-w-0">
               <CardTitle>Payment verification</CardTitle>
               <CardDescription>
                 {dashboard.verification.verified} of {dashboard.verification.totalPayments} payments verified
@@ -507,7 +507,7 @@ export default function DashboardPage() {
             {dashboard.verification.needsVerification > 0 ? (
               <Link
                 to="/payments"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:min-h-9"
               >
                 Review
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -540,11 +540,11 @@ export default function DashboardPage() {
       {/* 5. Pending Actions */}
       <section aria-labelledby="action-required-title">
         <Card className={dashboard.actionRequired.items.length > 0 ? "border-amber-200/90" : undefined}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <div className="flex items-center gap-2.5">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+            <div className="flex min-w-0 items-center gap-2.5">
               <span
                 className={cn(
-                  "flex h-9 w-9 items-center justify-center rounded-xl",
+                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
                   dashboard.actionRequired.items.length > 0
                     ? "bg-warning-soft text-warning"
                     : "bg-success-soft text-success",
@@ -556,7 +556,7 @@ export default function DashboardPage() {
                   <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                 )}
               </span>
-              <div>
+              <div className="min-w-0">
                 <CardTitle id="action-required-title">Pending actions</CardTitle>
                 <CardDescription>
                   Items requiring verification or settlement follow-up.
@@ -571,12 +571,12 @@ export default function DashboardPage() {
 
           <CardContent>
             {dashboard.actionRequired.items.length > 0 ? (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {dashboard.actionRequired.items.map((item) => (
                   <Link
                     key={item.type}
                     to={actionRoutes[item.type]}
-                    className="group flex min-h-16 items-center justify-between gap-3 rounded-xl border border-border bg-background p-3.5 transition-all hover:border-brand/40 hover:bg-muted/30"
+                    className="group flex min-h-16 flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border bg-background p-3.5 transition-all hover:border-brand/40 hover:bg-muted/30"
                   >
                     <div className="min-w-0">
                       <p className="break-words text-sm font-semibold text-foreground">
@@ -608,16 +608,16 @@ export default function DashboardPage() {
       </section>
 
       {/* 6. Budget Utilization & Construction Progress */}
-      <section className="grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-start justify-between space-y-0">
-            <div>
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <Card className="min-w-0 lg:col-span-2">
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+            <div className="min-w-0">
               <CardTitle>Budget utilization</CardTitle>
               <CardDescription>
                 Current spending measured against planned house budget.
               </CardDescription>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <Badge variant={budgetMeta.variant}>{budgetMeta.label}</Badge>
               <TrendingUp className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             </div>
@@ -703,14 +703,14 @@ export default function DashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-start justify-between space-y-0">
-            <div>
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+            <div className="min-w-0">
               <CardTitle>Construction progress</CardTitle>
               <CardDescription>
                 {dashboard.construction.completedStages}/{dashboard.construction.totalStages} stages completed
               </CardDescription>
             </div>
-            <span className="tabular-nums text-xl font-bold text-brand">
+            <span className="tabular-nums shrink-0 text-xl font-bold text-brand">
               {dashboard.construction.progress}%
             </span>
           </CardHeader>
@@ -772,14 +772,14 @@ export default function DashboardPage() {
 
       {/* 9. Recent Transactions */}
       <Card>
-        <CardHeader className="flex flex-row items-start justify-between space-y-0">
-          <div>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+          <div className="min-w-0">
             <CardTitle>Recent transactions</CardTitle>
             <CardDescription>
               Latest payments and other expenses across the project.
             </CardDescription>
           </div>
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
             <CalendarDays className="h-4 w-4" aria-hidden="true" />
           </span>
         </CardHeader>

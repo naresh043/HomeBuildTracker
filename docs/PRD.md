@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD) — HomeBuild Tracker (Sanjeev's HomeTracker)
 
-**Document Version:** 1.2  
+**Document Version:** 1.3  
 **Last Updated:** 2026-12-21  
 **Product Name:** HomeBuild Tracker (Sanjeev's HomeTracker)  
 **Addenda:** [PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md](./PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md) (Production PWA, New App Icon & GitHub CI Specification)  
@@ -105,7 +105,7 @@ Homeowners building residential houses in India commonly coordinate dozens of co
 ## 10. Non-Functional Requirements
 
 - **NFR-01 Data Integrity:** Zod validation on both React Hook Form clients and Express request middleware (`validate.middleware.ts`).
-- **NFR-02 Responsive Fidelity:** Full functional parity across mobile (`360px+`), tablet (`768px+`), and desktop (`1280px+`) viewports, including safe-area inset support in standalone PWA mode.
+- **NFR-02 Responsive Fidelity:** Mobile-first functional parity across small phones (`320px+`), standard phones including Redmi Note 10 Pro (`393×873`), tablets (`600px–1024px`), laptops (`1280px–1440px`), and large desktops (`1600px–2560px`), including `100dvh` dynamic viewport sizing, safe-area insets in standalone PWA mode, and zero unintended page-level or nested horizontal overflow.
 - **NFR-03 Accessibility:** Semantic HTML landmarks, ARIA modal/dialog semantics, Escape-to-close overlays, focus-visible rings, and reduced-motion support (`prefers-reduced-motion` + manual toggle).
 - **NFR-04 Performance:** Route-level `React.lazy` code splitting, TanStack React Query caching/invalidation, single Lenis RAF loop cleanup on unmount.
 
@@ -261,9 +261,13 @@ Each feature module preserves its backend API integration and extends the UI wit
 
 ## 23. Responsive Design Requirements
 
-- **Desktop (`lg+`):** Collapsible navigation sidebar (`256px` expanded / `76px` collapsed icon rail) + sticky contextual page header with breadcrumbs and profile dropdown.
-- **Tablet (`md`):** Adaptive 2-column grids on dashboards, filter bars, and entity cards.
-- **Mobile (`< lg`):** Compact top header with slide-over drawer (`AnimatePresence`) and fixed 5-slot bottom navigation bar respecting `env(safe-area-inset-bottom)` with matching bottom padding on `<main>` so content is never obscured.
+- **Mobile-First Philosophy:** Smartphone usability (`320px+`, prioritized for Redmi Note 10 Pro CSS viewport `393×873`) is the primary baseline experience; tablet (`600px–1023px`), laptop (`1024px–1439px`), and desktop (`1440px–2560px`) enhance layout density progressively without hiding features or distorting financial figures.
+- **Global Foundations (`index.css`):** Dynamic viewport helpers (`.h-app-shell`, `.min-h-app-shell` using `100vh` fallback + `100dvh`), horizontal safe-area helper (`.safe-area-x` alongside `.safe-area-top` / `.safe-area-bottom`), explicit `grid-cols-1` + `min-w-0` on multi-column grids to prevent implicit CSS Grid `auto`-track overflow, and `16px` mobile form inputs (`< 640px`) to prevent iOS focus auto-zoom.
+- **Desktop (`lg+`):** Collapsible navigation sidebar (`256px` expanded / `76px` collapsed icon rail) + sticky contextual page header with breadcrumbs and profile dropdown, preserving efficient multi-column dashboards and full domain layouts.
+- **Tablet (`sm` / `md` / `1024px`):** Adaptive 2-column grids on dashboards, filter bars, landing bento cards (`md:grid-cols-2 lg:grid-cols-6`), and entity cards without cramped card widths.
+- **Mobile (`< lg`):** Compact top header respecting `env(safe-area-inset-top)` and horizontal safe areas, slide-over drawer (`AnimatePresence`, `z-40`, Escape-to-close, auto-close on resize `>= 1024px`, safe-area constrained height), and fixed 5-slot bottom navigation bar respecting `env(safe-area-inset-bottom)` and horizontal insets with matching bottom padding on `<main>`. `Lenis` smooth scrolling is disabled on `(pointer: coarse)` touch devices so native touch inertia stays responsive.
+- **Financial & Document Clarity:** Primary KPI amounts (`StatCard`) wrap cleanly instead of truncating; currency values use `tabular-nums`; domain headers, filters, transaction rows, and summary cards wrap gracefully at `320px+`.
+- **Forms, Overlays & Touch Targets:** `Dialog` locks background body scroll, respects top/bottom safe areas, and uses enlarged mobile close controls (`44×44 px` on mobile). `DatePicker` renders in-flow on `< sm` viewports and applies `.hbt-datepicker .rdp-root` sizing overrides (`32px`/`36px` day cells below `340px`/`400px`) to fit `320px` screens without horizontal scroll. Primary buttons, hamburger toggle, pagination, and key row controls target `>= 40–44 px` on mobile. `PwaStatusDock` layers at `z-[38]` so mobile navigation drawers (`z-40`) and dialogs (`z-50`) render cleanly above PWA notices.
 
 ---
 
@@ -385,3 +389,22 @@ Detailed engineering requirements, icon asset inventory, Workbox caching rules, 
 - [x] `beforeinstallprompt` / `appinstalled` / standalone detection, iOS Safari manual steps, honest live Settings diagnostics, and `queryClient.clear()` on `SettingsPage` logout implemented.
 - [x] Root `.gitignore`, `.github/workflows/ci.yml` (`contents: read`, Node `22`, `npm ci`, server + client checks), `client/scripts/validate-pwa.mjs`, and `client/tests/pwa.test.mjs` added and passing locally.
 - [ ] Physical iOS/Android install testing (`NEEDS VERIFICATION`), remote GitHub Actions run (`PENDING`), and live MongoDB/Cloudinary authenticated browser walkthrough (`BLOCKED` without running backend).
+
+---
+
+## 36. Milestone v1.3 — Phase 2 Mobile-First Responsive Design, Tablet & Desktop Optimization (2026-12-21)
+
+Full viewport verification matrix, root-cause log, and regression results are recorded in [project status.md](./project%20status.md) (§13).
+
+### Scope & Requirements Covered
+- **Shared Shell & Primitives:** Updated `index.css` (`.h-app-shell`, `.min-h-app-shell`, `.safe-area-x`, `.hbt-datepicker .rdp-root` mobile overrides), `AppShell.tsx` (`100dvh`, safe-area header/drawer/bottom nav, `Lenis` coarse-pointer guard, Escape + resize drawer close, `44×44 px` hamburger), `dialog.tsx` (body scroll lock, safe areas, `44×44 px` mobile close), `date-picker.tsx` (in-flow mobile layout + `.hbt-datepicker` specificity wrapper), `button-variants.ts`, `badge.tsx`, `card.tsx` (`min-w-0`), `page-header.tsx`, `form-controls.tsx`, `stat-card.tsx` (non-truncating KPIs), `states.tsx` (`PaginationBar`), and `PwaStatusDock.tsx` (`z-[38]`, suppression of transient notices when offline or update-available).
+- **CSS Grid Hardening:** Added explicit `grid-cols-1` and `min-w-0` across dashboard sections, skeletons, landing showcases/demos, contracts, supplier agreements, house, and settings to eliminate implicit CSS Grid `auto`-track horizontal overflow on mobile.
+- **Domain & Landing Pages:** Added missing `max-w-7xl` and responsive outer page padding to `SettingsPage` (owner and guest views), `ContractsPage`, and `SupplierAgreementsPage`; removed redundant `pb-24` bottom spacing across 8 domain pages; fixed tablet `768px–820px` bento grid squeezing (`FeaturesSection`); tuned landing/dashboard/domain cards, headers, forms, and detail dialogs for `320px–2560px`.
+- **Preservation:** Zero backend (`server/`), API contract, database schema, financial calculation, authentication, guest isolation, or Regal Nuptial Minimal design-token changes; all Phase 1 PWA/icon/CI protections remain intact.
+
+### Summary Acceptance Criteria (v1.3)
+- [x] Zero unintended document-level overflow, zero `<main>` overflow, zero clipped elements, `0` console errors, and `0` exceptions across **18 emulated viewports / 138 route checks** (`320×568` through `2560×1440`, including portrait/landscape Redmi Note 10 Pro CSS viewports `393×873` & `873×393`) in headless Chrome `159` via CDP using isolated `guestDemoService` demo data.
+- [x] Unauthenticated `/login` verified at `320×568` and `393×873`, and unauthenticated `/dashboard` redirect to `/login` verified.
+- [x] Mobile drawer Escape close, drawer-over-PWA-dock layering (`z-40` > `z-38`), `ContractDetailsDialog` at `320×568`, and `DatePicker` inside `HouseEditDialog` at `320×568` (`rdpScroll: 268 === rdpClient: 268`, zero nested overflow) verified.
+- [x] Client regression suite (`typecheck`, `lint`, `build`, `validate:pwa`, `test` 13/13) and server regression suite (`typecheck`, `build`, `test` 5/5) pass.
+- [ ] Physical **Redmi Note 10 Pro**, iOS Safari, and Android Chrome real-device testing (`NEEDS VERIFICATION` — browser emulation is not physical hardware), soft-keyboard viewport resizing checks, and live MongoDB/Cloudinary full-stack E2E (`BLOCKED` without running backend).

@@ -41,8 +41,8 @@ export default function DashboardSkeleton() {
         ))}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-card lg:col-span-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-card lg:col-span-2">
           <Skeleton className="h-5 w-44" />
           <Skeleton className="mt-2 h-3.5 w-64 max-w-full" />
           <div className="mt-6 flex h-60 items-end gap-3">

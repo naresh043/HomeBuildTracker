@@ -97,7 +97,7 @@ export default function HeroSection({
         className="pointer-events-none absolute -bottom-28 left-[-6%] h-[320px] w-[320px] rounded-full bg-[radial-gradient(circle,rgba(185,161,125,0.18)_0%,transparent_70%)] blur-2xl"
       />
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8">
+      <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8">
         {/* Left Copy Column */}
         <motion.div
           variants={heroStaggerContainer}
@@ -106,15 +106,15 @@ export default function HeroSection({
           className="lg:col-span-6"
         >
           <motion.div variants={heroLineVariant}>
-            <span className="inline-flex items-center gap-2 rounded-full border border-gold/55 bg-gold-soft px-4 py-1.5 text-xs font-semibold tracking-wider text-gold-foreground uppercase">
-              <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-gold/55 bg-gold-soft px-3.5 py-1.5 text-left text-xs font-semibold leading-snug tracking-wider text-gold-foreground uppercase sm:px-4">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
               SMART HOME CONSTRUCTION MANAGEMENT
             </span>
           </motion.div>
 
           <motion.h1
             variants={heroLineVariant}
-            className="mt-5 text-[36px] leading-[1.12] font-bold tracking-tight text-foreground sm:text-5xl sm:leading-[1.1] lg:text-[54px] lg:leading-[1.08]"
+            className="mt-5 break-words text-[30px] leading-[1.14] font-bold tracking-tight text-foreground min-[360px]:text-[34px] sm:text-5xl sm:leading-[1.1] lg:text-[54px] lg:leading-[1.08]"
           >
             Your Home Construction Journey.{" "}
             <span className="text-primary">
@@ -176,7 +176,7 @@ export default function HeroSection({
         </motion.div>
 
         {/* Right Interactive Product Preview Column */}
-        <div className="relative lg:col-span-6">
+        <div className="relative min-w-0 lg:col-span-6">
           <div
             ref={previewCardRef}
             className="relative rounded-3xl border border-border bg-card p-5 shadow-dialog sm:p-6"
@@ -227,9 +227,9 @@ export default function HeroSection({
 
             {/* Construction Progress Meter */}
             <div className="mt-4 rounded-2xl border border-border bg-card p-4">
-              <div className="flex items-center justify-between gap-2 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm">
                 <span className="inline-flex items-center gap-2 font-semibold text-foreground">
-                  <Hammer className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <Hammer className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   Overall Construction Progress
                 </span>
                 <span className="font-bold text-primary tabular-nums">57% Completed</span>
@@ -271,7 +271,7 @@ export default function HeroSection({
           </div>
 
           {/* Non-overlapping Supporting Highlight Cards Below Preview */}
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <motion.div
               style={{ y: floatCardY }}
               className="flex items-center gap-3 rounded-2xl border border-gold/50 bg-card px-4 py-3.5 shadow-card"

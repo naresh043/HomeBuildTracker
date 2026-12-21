@@ -241,7 +241,7 @@ export default function ConstructionPage() {
   const hasFilteredStages = filteredStages.length > 0;
 
   return (
-    <MotionPage className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 pb-24 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
+    <MotionPage className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <StageHeader
         totalStages={activeStages.length}
         canReorder={activeStages.length >= 2}

@@ -87,7 +87,7 @@ export default function PaymentDetailsDialog({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted"
+              className="min-h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted sm:min-h-10"
             >
               Close
             </button>
@@ -96,7 +96,7 @@ export default function PaymentDetailsDialog({
                 type="button"
                 disabled={isRestoring}
                 onClick={() => onRestore(payment)}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50 sm:min-h-10"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 {isRestoring ? "Restoring…" : "Restore"}
@@ -106,7 +106,7 @@ export default function PaymentDetailsDialog({
                 <button
                   type="button"
                   onClick={() => onEdit(payment)}
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted sm:min-h-10"
                 >
                   <Pencil className="h-4 w-4" aria-hidden="true" />
                   Edit
@@ -116,7 +116,7 @@ export default function PaymentDetailsDialog({
                     type="button"
                     disabled={isVerifying}
                     onClick={() => onVerify(payment)}
-                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-success-soft px-4 text-sm font-medium text-success-foreground disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-success-soft px-4 text-sm font-medium text-success-foreground disabled:opacity-50 sm:min-h-10"
                   >
                     {isVerifying ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -129,7 +129,7 @@ export default function PaymentDetailsDialog({
                 <button
                   type="button"
                   onClick={() => onDelete(payment)}
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-destructive/25 bg-destructive-soft px-4 text-sm font-medium text-destructive hover:bg-destructive/15"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-destructive/25 bg-destructive-soft px-4 text-sm font-medium text-destructive hover:bg-destructive/15 sm:min-h-10"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                   Delete
@@ -187,7 +187,7 @@ export default function PaymentDetailsDialog({
               <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 Notes
               </h3>
-              <p className="mt-1.5 whitespace-pre-wrap rounded-xl bg-muted/40 p-3 text-sm text-foreground">
+              <p className="mt-1.5 whitespace-pre-wrap break-words rounded-xl bg-muted/40 p-3 text-sm text-foreground">
                 {payment.notes}
               </p>
             </div>

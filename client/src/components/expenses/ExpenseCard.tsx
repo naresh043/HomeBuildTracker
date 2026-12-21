@@ -58,7 +58,7 @@ export default function ExpenseCard({
         expense.isDeleted && "border-destructive/30 bg-muted/35 opacity-80",
       )}
     >
-      <div className="flex min-w-0 items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2.5 min-[360px]:flex-nowrap min-[360px]:gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <div
             className={cn(
@@ -105,7 +105,7 @@ export default function ExpenseCard({
           type="button"
           aria-label="View expense details"
           onClick={() => onDetails(expense)}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-9"
         >
           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
           Details
@@ -117,7 +117,7 @@ export default function ExpenseCard({
             aria-label="Restore expense"
             disabled={isRestoring}
             onClick={() => onRestore(expense)}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-success-foreground transition-colors hover:bg-success-soft disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-success-foreground transition-colors hover:bg-success-soft disabled:opacity-50 sm:min-h-9"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             {isRestoring ? "Restoring…" : "Restore"}
@@ -129,7 +129,7 @@ export default function ExpenseCard({
               aria-label="Edit expense"
               title="Edit"
               onClick={() => onEdit(expense)}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-9 sm:w-9"
             >
               <Pencil className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -138,7 +138,7 @@ export default function ExpenseCard({
               aria-label="Delete expense"
               title="Delete"
               onClick={() => onDelete(expense)}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-destructive transition-colors hover:bg-destructive-soft"
+              className="flex h-10 w-10 items-center justify-center rounded-lg text-destructive transition-colors hover:bg-destructive-soft sm:h-9 sm:w-9"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>

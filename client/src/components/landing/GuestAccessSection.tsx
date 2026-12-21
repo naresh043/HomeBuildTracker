@@ -21,7 +21,7 @@ export default function GuestAccessSection({
           initial="hidden"
           whileInView="visible"
           viewport={LANDING_VIEWPORT}
-          className="relative overflow-hidden rounded-3xl border border-[#7B1530] bg-gradient-to-br from-[#6F1029] via-[#7B1530] to-[#540A1E] p-7 text-white shadow-dialog sm:p-12"
+          className="relative overflow-hidden rounded-3xl border border-[#7B1530] bg-gradient-to-br from-[#6F1029] via-[#7B1530] to-[#540A1E] p-5 text-white shadow-dialog sm:p-10 lg:p-12"
         >
           <div
             aria-hidden="true"

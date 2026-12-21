@@ -13,7 +13,7 @@ export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
   if (!items.length) return null;
 
   return (
-    <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1 text-xs text-muted-foreground">
+    <nav aria-label="Breadcrumb" className="mb-1.5 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
         return (
@@ -71,7 +71,7 @@ export function PageHeader({
           )}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
+              <h1 className="break-words text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
                 {title}
               </h1>
               {countLabel && <Badge variant="neutral">{countLabel}</Badge>}
@@ -84,7 +84,7 @@ export function PageHeader({
       </div>
 
       {actions && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
           {actions}
         </div>
       )}

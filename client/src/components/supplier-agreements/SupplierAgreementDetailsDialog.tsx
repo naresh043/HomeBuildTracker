@@ -169,7 +169,7 @@ export default function SupplierAgreementDetailsDialog({
             </div>
           ) : (
             <>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <InfoTile label="Supplier" value={vendorName} />
                 <InfoTile
                   label="Advance commitment"
@@ -275,7 +275,7 @@ export default function SupplierAgreementDetailsDialog({
                       </div>
                     ) : (
                       summary.data && (
-                        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        <div className="mt-3 grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:grid-cols-3">
                           <InfoTile
                             label="Agreement advance"
                             value={formatSupplierAgreementCurrency(
@@ -317,7 +317,7 @@ export default function SupplierAgreementDetailsDialog({
                     )}
                   </section>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <section className="rounded-2xl border border-border bg-card p-4">
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="text-sm font-semibold text-foreground">
@@ -334,7 +334,7 @@ export default function SupplierAgreementDetailsDialog({
                         {linkedPayments.map((payment) => (
                           <div
                             key={payment.id}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-xs sm:text-sm"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-xs sm:flex-nowrap sm:text-sm"
                           >
                             <div className="min-w-0">
                               <p className="truncate font-medium text-foreground">
@@ -392,7 +392,7 @@ export default function SupplierAgreementDetailsDialog({
                           return (
                             <div
                               key={receipt.id}
-                              className="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-xs sm:text-sm"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-xs sm:flex-nowrap sm:text-sm"
                             >
                               <div className="min-w-0">
                                 <p className="truncate font-medium text-foreground">
@@ -434,7 +434,7 @@ export default function SupplierAgreementDetailsDialog({
               )}
 
               {!isGuest && (
-                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+                <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
                   {item.isDeleted ? (
                     <Button
                       type="button"
