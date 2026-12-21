@@ -169,7 +169,7 @@ export default function LandingNavbar({
                 </button>
               ))}
 
-              <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-border pt-3">
+              <div className="mt-3 grid grid-cols-1 gap-2.5 border-t border-border pt-3 min-[360px]:grid-cols-2">
                 <Link
                   to="/login"
                   onClick={() => setMobileOpen(false)}

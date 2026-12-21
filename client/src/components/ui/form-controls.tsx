@@ -102,7 +102,7 @@ export function SearchInput({
           type="button"
           aria-label="Clear search"
           onClick={() => onChange("")}
-          className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -131,7 +131,7 @@ export function FilterBar({
       aria-label={ariaLabel}
       className="w-full min-w-0 rounded-2xl border border-border bg-card p-4 shadow-card sm:p-5"
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
             <Filter className="h-4 w-4" aria-hidden="true" />
@@ -148,7 +148,7 @@ export function FilterBar({
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-9"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             Clear filters

@@ -169,7 +169,7 @@ export default function SettingsPage() {
 
   if (isGuest) {
     return (
-      <MotionPage className="space-y-6">
+      <MotionPage className="mx-auto w-full max-w-7xl space-y-6 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
         <PageHeader
           title="Settings"
           description="Administrative settings are unavailable in read-only Guest Mode."
@@ -208,34 +208,38 @@ export default function SettingsPage() {
   }
 
   return (
-    <MotionPage className="space-y-6">
+    <MotionPage className="mx-auto w-full max-w-7xl space-y-6 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Settings"
         description="Manage your session, workspace display preferences, and inspect live construction setup and system status."
         icon={Settings}
       />
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <MotionSection>
           <Card>
             <CardHeader>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
+              <div className="flex flex-wrap items-start justify-between gap-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
                     <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <CardTitle>Account & session</CardTitle>
                     <CardDescription>
                       Authenticated via secure HTTP-only JWT cookie.
                     </CardDescription>
                   </div>
                 </div>
-                {user?.phone && <Badge variant="brand">{user.phone}</Badge>}
+                {user?.phone && (
+                  <Badge variant="brand" className="whitespace-nowrap">
+                    {user.phone}
+                  </Badge>
+                )}
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-border/70 bg-muted/35 p-3.5">
                   <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     Signed-in user
@@ -375,9 +379,9 @@ export default function SettingsPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/25 p-3.5">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/25 p-3.5">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <p className="text-sm font-semibold text-foreground">
                       House configuration
                     </p>
@@ -389,25 +393,25 @@ export default function SettingsPage() {
                           : "Setup needed"}
                     </Badge>
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  <p className="mt-0.5 break-words text-xs text-muted-foreground sm:truncate">
                     {houseQuery.data?.data?.name ??
                       "Configure house name, budget range, and current stage."}
                   </p>
                 </div>
                 <Link
                   to="/house"
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-muted sm:min-h-9 sm:px-3"
                 >
                   Open
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
 
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/25 p-3.5">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/25 p-3.5">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Layers
-                      className="h-4 w-4 text-muted-foreground"
+                      className="h-4 w-4 shrink-0 text-muted-foreground"
                       aria-hidden="true"
                     />
                     <p className="text-sm font-semibold text-foreground">
@@ -425,7 +429,7 @@ export default function SettingsPage() {
                 </div>
                 <Link
                   to="/construction"
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-muted sm:min-h-9 sm:px-3"
                 >
                   Open
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -438,7 +442,7 @@ export default function SettingsPage() {
         <MotionSection>
           <Card>
             <CardHeader>
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-info-soft text-info-foreground">
                     <Activity className="h-4 w-4" aria-hidden="true" />
@@ -469,7 +473,7 @@ export default function SettingsPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-border/70 bg-muted/35 p-3.5">
                   <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     Backend API health

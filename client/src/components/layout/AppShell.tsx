@@ -248,7 +248,7 @@ export default function AppShell() {
     return () => window.removeEventListener("hbt-preferences-changed", syncPrefs);
   }, []);
 
-  // Single Lenis smooth-scroll instance scoped to the main scroll container
+  // Single Lenis smooth-scroll instance scoped to the main scroll container (desktop pointer only)
   useEffect(() => {
     const container = mainRef.current;
     if (!container || !smoothScrolling) return;
@@ -256,7 +256,8 @@ export default function AppShell() {
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    if (prefersReducedMotion) return;
+    const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
+    if (prefersReducedMotion || isTouchDevice) return;
 
     const lenis = new Lenis({
       wrapper: container,
@@ -285,6 +286,24 @@ export default function AppShell() {
       mainRef.current.scrollTop = 0;
     }
   }, [location.pathname]);
+
+  // Close mobile drawer on Escape or resize to desktop
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMenuOpen(false);
+    };
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const handleResize = () => {
+      if (mq.matches) setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", handleKey);
+    mq.addEventListener("change", handleResize);
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+      mq.removeEventListener("change", handleResize);
+    };
+  }, [mobileMenuOpen]);
 
   // Close profile menu on outside click / Escape
   useEffect(() => {
@@ -335,13 +354,13 @@ export default function AppShell() {
     .join("");
 
   return (
-    <div className="h-screen overflow-hidden bg-background">
-      <div className="flex h-screen min-h-0">
+    <div className="h-app-shell overflow-hidden bg-background">
+      <div className="flex h-app-shell min-h-0">
         {/* Desktop Collapsible Sidebar */}
         <aside
           aria-label="Sidebar"
           className={cn(
-            "hidden h-screen shrink-0 flex-col border-r border-border bg-card transition-[width] duration-200 ease-out lg:flex",
+            "hidden h-app-shell shrink-0 flex-col border-r border-border bg-card transition-[width] duration-200 ease-out lg:flex",
             sidebarCollapsed ? "w-[76px]" : "w-64",
           )}
         >
@@ -471,8 +490,8 @@ export default function AppShell() {
         </aside>
 
         {/* Right Application Area */}
-        <div className="flex h-screen min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="z-40 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-card/90 px-4 backdrop-blur-md lg:h-[68px] lg:px-6">
+        <div className="flex h-app-shell min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <header className="z-40 flex min-h-[calc(4rem+var(--safe-area-top))] shrink-0 items-center justify-between gap-3 border-b border-border bg-card/90 px-4 pt-[var(--safe-area-top)] backdrop-blur-md safe-area-x lg:min-h-[calc(4.25rem+var(--safe-area-top))] lg:px-6">
             <div className="flex min-w-0 items-center gap-3">
               {/* Mobile Brand */}
               <Link to="/dashboard" className="flex items-center gap-2.5 lg:hidden">
@@ -595,7 +614,7 @@ export default function AppShell() {
                 aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((current) => !current)}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background text-foreground shadow-xs transition-colors hover:bg-muted active:scale-95"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-background text-foreground shadow-xs transition-colors hover:bg-muted active:scale-95"
               >
                 {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
@@ -611,7 +630,7 @@ export default function AppShell() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.18 }}
-                  className="fixed inset-0 top-16 z-30 bg-[#292626]/35 backdrop-blur-[1px] lg:hidden"
+                  className="fixed inset-0 top-[calc(4rem+var(--safe-area-top))] z-30 bg-[#292626]/35 backdrop-blur-[1px] lg:hidden"
                   onClick={() => setMobileMenuOpen(false)}
                 />
                 <motion.div
@@ -619,11 +638,11 @@ export default function AppShell() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.22, ease: EASE_SAAS }}
-                  className="fixed inset-x-0 top-16 z-40 border-b border-border bg-card shadow-dialog lg:hidden"
+                  className="fixed inset-x-0 top-[calc(4rem+var(--safe-area-top))] z-40 border-b border-border bg-card shadow-dialog safe-area-x lg:hidden"
                 >
                   <nav
                     aria-label="Mobile menu"
-                    className="max-h-[calc(100dvh-4rem-var(--mobile-nav-height))] space-y-4 overflow-y-auto p-4"
+                    className="max-h-[calc(100dvh-4rem-var(--safe-area-top)-var(--mobile-nav-height)-var(--safe-area-bottom))] space-y-4 overflow-y-auto p-4"
                   >
                     {visibleNavGroups.map((group) => (
                       <div key={group.id} className="space-y-1">
@@ -679,7 +698,7 @@ export default function AppShell() {
           {/* Main Scroll Container */}
           <main
             ref={mainRef}
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-[calc(var(--mobile-nav-height)+var(--safe-area-bottom)+1.25rem)] lg:pb-6"
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-[calc(var(--mobile-nav-height)+var(--safe-area-bottom)+1.25rem)] safe-area-x lg:pb-6"
           >
             <div>
               {isGuest && (
@@ -689,19 +708,19 @@ export default function AppShell() {
                   className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:px-8"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-gold/55 bg-gold-soft/90 px-4 py-3 text-sm text-foreground shadow-xs">
-                    <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2.5">
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
                         <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                         Guest Mode
                       </span>
-                      <span className="text-foreground">
+                      <span className="min-w-0 text-foreground">
                         You are exploring HomeBuild Tracker in read-only guest mode.
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => void handleLogout()}
-                      className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-primary/45 bg-card px-3.5 text-xs sm:text-sm font-semibold text-primary transition-colors hover:bg-primary-soft"
+                      className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-primary/45 bg-card px-3.5 text-xs sm:min-h-9 sm:text-sm font-semibold text-primary transition-colors hover:bg-primary-soft"
                     >
                       Sign in as owner
                     </button>
@@ -715,9 +734,9 @@ export default function AppShell() {
           {/* Fixed Mobile Bottom Navigation */}
           <nav
             aria-label="Mobile bottom navigation"
-            className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-2 pb-[var(--safe-area-bottom)] shadow-[0_-6px_24px_rgba(41,38,38,0.08)] backdrop-blur-md lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-[max(0.375rem,var(--safe-area-left))] pb-[var(--safe-area-bottom)] shadow-[0_-6px_24px_rgba(41,38,38,0.08)] backdrop-blur-md lg:hidden"
           >
-            <div className="mx-auto flex h-[var(--mobile-nav-height)] max-w-lg items-center justify-around gap-1">
+            <div className="mx-auto flex h-[var(--mobile-nav-height)] max-w-lg items-center justify-around gap-0.5 sm:gap-1">
               {primaryMobileNav.map((item) => (
                 <MobileBottomNavItem key={item.path} item={item} />
               ))}

@@ -32,11 +32,11 @@ export function DashboardSummaries({
 }) {
   return (
     <div className="space-y-5">
-      <section className="grid gap-5 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Suppliers */}
         <Card>
-          <CardHeader className="flex flex-row items-start justify-between space-y-0">
-            <div>
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+            <div className="min-w-0">
               <CardTitle>Supplier summary</CardTitle>
               <CardDescription>
                 {suppliers.totalSuppliers} active{" "}
@@ -45,7 +45,7 @@ export function DashboardSummaries({
             </div>
             <Link
               to="/supplier-agreements"
-              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-9"
             >
               <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
               Agreements
@@ -53,7 +53,7 @@ export function DashboardSummaries({
           </CardHeader>
 
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
               <MiniMetric label="Paid" value={formatCurrency(suppliers.totalPaid)} />
               <MiniMetric label="Material received" value={formatCurrency(suppliers.totalMaterialReceived)} />
               <MiniMetric label="Unused advances" value={formatCurrency(suppliers.totalUnusedAdvance)} />
@@ -68,7 +68,7 @@ export function DashboardSummaries({
                   return (
                     <div
                       key={supplier.vendorId}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-3.5 py-2.5"
+                      className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border bg-background px-3.5 py-2.5 sm:flex-nowrap sm:gap-3"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-foreground">
@@ -105,8 +105,8 @@ export function DashboardSummaries({
 
         {/* Contractors */}
         <Card>
-          <CardHeader className="flex flex-row items-start justify-between space-y-0">
-            <div>
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+            <div className="min-w-0">
               <CardTitle>Contractor summary</CardTitle>
               <CardDescription>
                 {contractors.totalContracts}{" "}
@@ -115,7 +115,7 @@ export function DashboardSummaries({
             </div>
             <Link
               to="/contracts"
-              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-9"
             >
               <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
               Contracts
@@ -123,7 +123,7 @@ export function DashboardSummaries({
           </CardHeader>
 
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
               <MiniMetric label="Contract value" value={formatCurrency(contractors.totalContractValue)} />
               <MiniMetric label="Outstanding" value={formatCurrency(contractors.totalOutstanding)} />
               <MiniMetric label="Total contracts" value={String(contractors.totalContracts)} />
@@ -135,7 +135,7 @@ export function DashboardSummaries({
                 {contractors.balances.map((contract) => (
                   <div
                     key={contract.contractId}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-3.5 py-2.5"
+                    className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border bg-background px-3.5 py-2.5 sm:flex-nowrap sm:gap-3"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-foreground">
@@ -165,14 +165,14 @@ export function DashboardSummaries({
 
       {familyPayments.length > 0 && (
         <Card>
-          <CardHeader className="flex flex-row items-start justify-between space-y-0">
-            <div>
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+            <div className="min-w-0">
               <CardTitle>Family payment contributions</CardTitle>
               <CardDescription>
                 Payments recorded by household members in the selected range.
               </CardDescription>
             </div>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
               <Users className="h-4 w-4" aria-hidden="true" />
             </span>
           </CardHeader>

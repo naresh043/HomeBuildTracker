@@ -109,7 +109,7 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-8 safe-area-top safe-area-bottom">
+    <main className="relative flex min-h-app-shell items-center justify-center overflow-x-clip bg-background px-4 py-8 safe-area-top safe-area-bottom safe-area-x">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-gradient-to-b from-primary-soft/80 via-gold-soft/40 to-transparent"

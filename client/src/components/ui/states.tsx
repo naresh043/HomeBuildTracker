@@ -174,19 +174,19 @@ export function PaginationBar({
   return (
     <nav
       aria-label={ariaLabel}
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-card"
+      className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-border bg-card px-3.5 py-3 shadow-card sm:gap-3 sm:px-4"
     >
       <button
         type="button"
         disabled={!hasPreviousPage}
         onClick={() => onPageChange(Math.max(1, page - 1))}
-        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40 sm:min-h-10"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         <span className="hidden sm:inline">Previous</span>
       </button>
 
-      <span className="text-xs font-medium text-muted-foreground sm:text-sm" aria-live="polite">
+      <span className="text-center text-xs font-medium text-muted-foreground sm:text-sm" aria-live="polite">
         Page <span className="font-semibold text-foreground">{page}</span> of{" "}
         <span className="font-semibold text-foreground">{totalPages}</span>
         {typeof totalItems === "number" ? ` · ${totalItems} ${itemLabel}` : ""}
@@ -196,7 +196,7 @@ export function PaginationBar({
         type="button"
         disabled={!hasNextPage}
         onClick={() => onPageChange(page + 1)}
-        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40 sm:min-h-10"
       >
         <span className="hidden sm:inline">Next</span>
         <ChevronRight className="h-4 w-4" aria-hidden="true" />

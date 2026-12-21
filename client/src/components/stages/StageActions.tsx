@@ -70,7 +70,7 @@ export default function StageActions({
             onClick={() => setOpen(false)}
           />
 
-          <div className="absolute right-0 top-11 z-50 w-48 overflow-hidden rounded-2xl border bg-background p-1.5 shadow-lg">
+          <div className="absolute right-0 top-11 z-50 w-48 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border bg-background p-1.5 shadow-lg">
             {!stage.isDeleted ? (
               <>
                 <button

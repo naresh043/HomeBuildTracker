@@ -145,7 +145,7 @@ export default function VendorsPage() {
     createVendorMutation.isPending || updateVendorMutation.isPending;
 
   return (
-    <MotionPage className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 pb-24 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
+    <MotionPage className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
       <VendorHeader
         vendorCount={vendorsQuery.data?.data.pagination.total ?? vendors.length}
         onAddVendor={openCreateForm}

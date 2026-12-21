@@ -44,6 +44,9 @@ export function Dialog({
   useEffect(() => {
     if (!open) return;
 
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !preventClose) {
         onClose();
@@ -51,7 +54,10 @@ export function Dialog({
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [open, onClose, preventClose]);
 
   return (
@@ -69,7 +75,7 @@ export function Dialog({
             }
           }}
           className={cn(
-            "fixed inset-0 flex items-end justify-center bg-[#292626]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4",
+            "fixed inset-0 flex items-end justify-center bg-[#292626]/45 p-0 pt-[calc(var(--safe-area-top)+0.5rem)] backdrop-blur-[2px] sm:items-center sm:p-4",
             zIndexClass,
           )}
         >
@@ -82,20 +88,20 @@ export function Dialog({
             aria-modal="true"
             aria-labelledby={titleId}
             className={cn(
-              "flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-border bg-card shadow-dialog sm:rounded-2xl",
+              "flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-border bg-card shadow-dialog sm:max-h-[90dvh] sm:rounded-2xl",
               SIZE_CLASSES[size],
             )}
           >
-            <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-5 py-4">
+            <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:gap-4 sm:px-5 sm:py-4">
               <div className="min-w-0">
                 <h2
                   id={titleId}
-                  className="text-base font-semibold tracking-tight text-foreground sm:text-lg"
+                  className="break-words text-base font-semibold tracking-tight text-foreground sm:text-lg"
                 >
                   {title}
                 </h2>
                 {description && (
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">
+                  <p className="mt-1 break-words text-xs leading-5 text-muted-foreground sm:text-sm">
                     {description}
                   </p>
                 )}
@@ -106,18 +112,23 @@ export function Dialog({
                 aria-label={`Close ${title}`}
                 disabled={preventClose}
                 onClick={onClose}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 sm:h-9 sm:w-9"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </header>
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:py-5">
+            <div
+              className={cn(
+                "min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5",
+                !footer && "pb-[calc(1rem+var(--safe-area-bottom))] sm:pb-5",
+              )}
+            >
               {children}
             </div>
 
             {footer && (
-              <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-border bg-muted/20 px-5 py-3.5 sm:flex-row sm:justify-end">
+              <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-border bg-muted/20 px-4 py-3 pb-[calc(0.875rem+var(--safe-area-bottom))] sm:flex-row sm:justify-end sm:px-5 sm:py-3.5 sm:pb-3.5">
                 {footer}
               </footer>
             )}
@@ -171,7 +182,7 @@ export function ConfirmDialog({
             type="button"
             disabled={isConfirming}
             onClick={onClose}
-            className="min-h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+            className="min-h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50 sm:min-h-10"
           >
             {cancelLabel}
           </button>
@@ -180,7 +191,7 @@ export function ConfirmDialog({
             disabled={isConfirming}
             onClick={onConfirm}
             className={cn(
-              "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-opacity disabled:opacity-60",
+              "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-opacity disabled:opacity-60 sm:min-h-10",
               tone === "danger"
                 ? "bg-destructive text-destructive-foreground hover:opacity-90"
                 : "bg-primary text-primary-foreground hover:opacity-90",

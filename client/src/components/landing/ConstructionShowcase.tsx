@@ -14,14 +14,14 @@ import { LANDING_STAGE_TIMELINE } from "./demoData";
 export default function ConstructionShowcase() {
   return (
     <section className="border-y border-border/70 bg-card py-16 sm:py-24">
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
         {/* Left Timeline Showcase */}
         <motion.div
           variants={revealUpVariant}
           initial="hidden"
           whileInView="visible"
           viewport={LANDING_VIEWPORT}
-          className="order-2 rounded-3xl border border-border bg-surface-secondary/75 p-5 shadow-dialog sm:p-7 lg:order-1 lg:col-span-7"
+          className="order-2 min-w-0 rounded-3xl border border-border bg-surface-secondary/75 p-5 shadow-dialog sm:p-7 lg:order-1 lg:col-span-7"
         >
           <div className="rounded-2xl border border-border bg-card p-4 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3">

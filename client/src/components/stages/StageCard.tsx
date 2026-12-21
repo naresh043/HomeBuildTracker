@@ -56,7 +56,7 @@ export default function StageCard({ stage, onClick }: StageCardProps) {
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-sm font-semibold text-foreground sm:text-base">
+            <h3 className="break-words text-sm font-semibold text-foreground sm:text-base">
               {stage.name}
             </h3>
             {stage.isDeleted && <Badge variant="danger">Deleted</Badge>}

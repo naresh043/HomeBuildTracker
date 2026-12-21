@@ -73,7 +73,7 @@ export default function ExpenseDetailsDialog({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted"
+              className="min-h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted sm:min-h-10"
             >
               Close
             </button>
@@ -82,7 +82,7 @@ export default function ExpenseDetailsDialog({
                 type="button"
                 disabled={isRestoring}
                 onClick={() => onRestore(record)}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50 sm:min-h-10"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 {isRestoring ? "Restoring…" : "Restore"}
@@ -92,7 +92,7 @@ export default function ExpenseDetailsDialog({
                 <button
                   type="button"
                   onClick={() => onEdit(record)}
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted sm:min-h-10"
                 >
                   <Pencil className="h-4 w-4" aria-hidden="true" />
                   Edit
@@ -100,7 +100,7 @@ export default function ExpenseDetailsDialog({
                 <button
                   type="button"
                   onClick={() => onDelete(record)}
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-destructive/25 bg-destructive-soft px-4 text-sm font-medium text-destructive hover:bg-destructive/15"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-destructive/25 bg-destructive-soft px-4 text-sm font-medium text-destructive hover:bg-destructive/15 sm:min-h-10"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                   Delete
@@ -156,7 +156,7 @@ export default function ExpenseDetailsDialog({
             </div>
           )}
 
-          <dl className="grid grid-cols-2 gap-3 border-t border-border pt-3">
+          <dl className="grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-2">
             <Detail label="Created" value={new Date(record.createdAt).toLocaleString()} />
             <Detail
               label="Last updated"

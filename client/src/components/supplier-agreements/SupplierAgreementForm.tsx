@@ -104,7 +104,7 @@ export default function SupplierAgreementForm({
 
   return (
     <form className="space-y-5" onSubmit={handleSubmit(onSubmit)} noValidate>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField
           label="Supplier"
           htmlFor="agreement-vendor"
@@ -188,7 +188,7 @@ export default function SupplierAgreementForm({
           {activeMaterials.map((material) => (
             <label
               key={material._id}
-              className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2.5 text-sm transition-colors hover:bg-muted/60"
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 text-sm transition-colors hover:bg-muted/60"
             >
               <input
                 type="checkbox"
@@ -229,7 +229,7 @@ export default function SupplierAgreementForm({
                     type="button"
                     aria-label={`Remove ${material.name}`}
                     onClick={() => removeMaterial(material._id)}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-brand/15"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-brand/15"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>

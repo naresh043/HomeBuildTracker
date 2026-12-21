@@ -228,7 +228,7 @@ export default function ReceiptDetailsDialog({ receipt, onClose }: Props) {
             </div>
             <div className="rounded-xl bg-muted/40 p-3">
               <dt className="text-xs text-muted-foreground">File type</dt>
-              <dd className="mt-1 font-medium">
+              <dd className="mt-1 break-all font-medium">
                 {receipt.fileType} · {receipt.mimeType}
               </dd>
             </div>
@@ -256,10 +256,13 @@ export default function ReceiptDetailsDialog({ receipt, onClose }: Props) {
                 {linkedTransaction ? (
                   <Badge
                     variant="success"
+                    className="max-w-full break-words"
                     icon={<Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                   >
-                    {getLinkedTransactionLabel(linkedTransaction.type)}:{" "}
-                    {linkedTransaction.label}
+                    <span className="min-w-0 break-words">
+                      {getLinkedTransactionLabel(linkedTransaction.type)}:{" "}
+                      {linkedTransaction.label}
+                    </span>
                   </Badge>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">

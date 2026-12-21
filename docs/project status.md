@@ -2,8 +2,8 @@
 
 **Last Updated:** 2026-12-21  
 **Project Name:** HomeBuild Tracker (`Sanjeev's HomeTracker`)  
-**Current Development Status:** `COMPLETED` (Production PWA, New Generated App Icon, GitHub CI Workflow & Static/Headless-Chrome Verification Complete; Real-Device Install, Remote CI Run & Live MongoDB E2E Pending)  
-**Canonical PRD:** [PRD.md](./PRD.md) (v1.2) · **PWA/CI Addendum:** [PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md](./PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md)  
+**Current Development Status:** `COMPLETED` (Phase 1 Production PWA/Icon/CI & Phase 2 Mobile-First Responsive Design Implemented and Verified via Static Checks, Automated Tests & 18-Viewport Headless Chrome CDP Matrix; Physical Redmi Note 10 Pro / Real-Device Testing, Remote CI Run & Live MongoDB E2E Pending)  
+**Canonical PRD:** [PRD.md](./PRD.md) (v1.3) · **PWA/CI Addendum:** [PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md](./PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md)  
 
 ---
 
@@ -67,10 +67,10 @@
   - `motion` (`motion/react` v15.0.3): Reusable variants & wrappers in `client/src/lib/motion.ts` (`MotionPage`, `MotionSection`, `MotionGrid`, `MotionCardItem`), animated `Dialog`/`ConfirmDialog`, mobile drawer transitions, global `<MotionConfig reducedMotion={compactAnimations ? "always" : "user"}>`.
   - `lenis` (`v1.3.30`): Single Lenis instance scoped to `<main>` in `AppShell.tsx` with proper `requestAnimationFrame` cleanup and OS/user reduced-motion guard.
   - `gsap` (`v3.15.1`): Installed in `client/package.json` for timeline choreography when complex sequences are required; declarative transitions consolidated on Motion to avoid duplicate animation systems.
-- **Responsive Design Status:** `COMPLETED`
-  - Desktop collapsible sidebar, tablet multi-column adaptive grids, mobile slide-over drawer + 5-item bottom navigation with safe-area padding (`env(safe-area-inset-bottom)`), and mobile bottom-sheet modal layout.
+- **Responsive Design Status:** `COMPLETED` (Emulated) / `NEEDS VERIFICATION` (Physical Hardware)
+  - Phase 2 mobile-first audit and hardening across 61 client files: `.h-app-shell` / `.min-h-app-shell` (`100dvh`), safe-area insets on header/drawer/bottom nav/dialogs, `Lenis` disabled on `(pointer: coarse)`, Escape & `>= 1024px` resize drawer close, explicit `grid-cols-1` + `min-w-0` grids, missing page padding added to `Settings`/`Contracts`/`SupplierAgreements`, non-truncating `StatCard`, `PwaStatusDock` `z-[38]` layering, and `.hbt-datepicker .rdp-root` `320px` sizing. Verified across **18 viewports / 138 route checks** in headless Chrome `159` CDP (`0` issues); see §13.
 - **PWA Status:** `COMPLETED`
-  - Production build generated `client/dist/manifest.webmanifest` (`0.43 kB`), `client/dist/registerSW.js` (`0.13 kB`), `client/dist/sw.js`, and `client/dist/workbox-9c191d2f.js` precaching **59 entries (`1597.44 KiB`)**.
+  - Production build (`vite-plugin-pwa` `v1.3.0`, `generateSW`, `registerType: "prompt"`, `injectRegister: false`) generates `client/dist/manifest.webmanifest` (`0.57 kB`), `client/dist/sw.js` (`5472 B`), and Workbox precaching **73 unique entries (`1821.67 KiB`)** after Phase 2 edits. See §12 for full Phase 1 audit.
 
 ---
 
@@ -199,3 +199,62 @@ Full specification: [PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md](./PRD-PWA-GITHUB-EN
 - Built-in `webview_browser` tool reported no active webview browser window connected; switched to headless `Chrome/159.0.8154.108` via CDP for real browser/SW/offline/update testing.
 - On `375px` mobile viewports, when `Back online` and `Update available` display concurrently right after reconnection, the stacked cards temporarily sit over `Continue as Guest` until `Back online` auto-dismisses after `6s` (or is closed manually).
 - Remote GitHub Actions run (`PENDING`) and GitHub branch protection configuration were not executed because no commit/push or GitHub API admin action was requested.
+
+---
+
+## 13. Phase 2 — Mobile-First Responsive Design, Tablet & Desktop Optimization (2026-12-21)
+
+Updated PRD: [PRD.md](./PRD.md) (v1.3, §23 & §36). **Verification mode note:** Browser checks used **headless Google Chrome `159.0.8154.108` via CDP** against production `client/dist/` and an ephemeral loopback server backed by `server/src/demo/guestDemoService.ts` (*Lotus Courtyard Residence* demo data). This is **emulation**, not physical Redmi Note 10 Pro, Android Chrome, or iOS Safari hardware testing.
+
+### Root Causes Found & Fixed (61 Frontend Files Modified, `server/` Untouched)
+1. **Mobile `/dashboard` horizontal overflow (`433px` on `320–430px` viewports):** Implicit CSS Grid `auto` track sizing on `grid gap-5 lg:grid-cols-3` / `lg:grid-cols-2` without `grid-cols-1` caused wide card children to expand beyond viewport width. Fixed by adding `min-w-0` on `Card` and explicit `grid-cols-1` across every bare responsive `grid` (`DashboardPage`, `DashboardCharts`, `DashboardSummaries`, `DashboardSkeleton`, `PageLoadingSkeleton`, `HeroSection`, `DashboardShowcase`, `FinancialShowcase`, `ConstructionShowcase`, `InteractiveDemo`, `ContractForm`, `ContractDetailsDialog`, `SupplierAgreementForm`, `SupplierAgreementDetailsDialog`, `HousePage`, `SettingsPage`).
+2. **Missing page container padding on 3 domain pages:** `SettingsPage` (both owner and guest views), `ContractsPage`, and `SupplierAgreementsPage` lacked outer `mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8`. Added consistently; removed redundant `pb-24` from 8 other domain pages already padded by `AppShell`.
+3. **`DatePicker` clipping & `320px` nested overflow:** Popover was positioned absolutely inside modal dialogs and `react-day-picker`'s lazy-loaded stylesheet (`date-picker-*.css`) loaded after `index.css`, overriding `.rdp-root` sizing. Fixed by rendering in-flow on `< sm` viewports and scoping responsive cell overrides (`36px` at `<= 400px`, `32px` at `<= 340px`) under `.hbt-datepicker .rdp-root`. Final `320×568` check: `rdpScroll: 268 === rdpClient: 268`, `wrapScroll: 284 === wrapClient: 284` (`horizontalOverflow: false`).
+4. **Overlay stacking & banner suppression:** Lowered `PwaStatusDock` from `z-[45]` to `z-[38]` so the mobile drawer (`z-40`) and dialogs (`z-50`) render cleanly above PWA notices; suppressed transient `reconnected` / `offlineReady` / `justInstalled` cards whenever offline or `Update available` is active.
+5. **Dynamic viewport, safe areas & touch ergonomics:** Added `.h-app-shell` / `.min-h-app-shell` (`100vh` fallback + `100dvh`) and `.safe-area-x`; applied safe-area offsets to `AppShell` header, mobile drawer, bottom nav, and `Dialog`; disabled `Lenis` on `(pointer: coarse)`; added Escape and `>= 1024px` resize close listeners on mobile drawer; enlarged touch targets on hamburger (`44×44`), dialog close (`44×44` mobile), `Button`, `PaginationBar`, `StageReorder`, and card actions; switched `StatCard` KPI values from `truncate` to `break-words leading-tight`; kept `Settings` phone badge single-line (`whitespace-nowrap`).
+6. **Tablet bento squeeze:** Switched `FeaturesSection` grid from 3 columns at `md:` to `md:grid-cols-2 lg:grid-cols-6` so `768px–820px` tablets receive balanced 2-column cards.
+
+### 18-Viewport Headless Chrome CDP Verification Matrix (138 Route Checks)
+
+| Category | Viewport (CSS px) | DPR | Routes Checked | Doc Overflow | `<main>` Overflow | Clipped Elements | Result |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Small mobile | `320×568` | `2` | All 13 routes + unauth `/login` + `HouseEditDialog` DatePicker + `ContractDetailsDialog` | `false` (`320`) | `false` | `0` | `COMPLETED` (Emulated) |
+| Mobile | `360×800` | `2` | `/`, `/dashboard`, `/payments`, `/contracts`, `/settings` | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| Mobile | `375×812` | `2` | `/`, `/dashboard`, `/payments`, `/contracts`, `/settings` | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| **Redmi Note 10 Pro (emulated)** | `393×873` | `2.75` | All 13 routes + mobile drawer (`Escape` close, `z-40 > z-38`) + unauth `/login` | `false` (`393`) | `false` | `0` | `COMPLETED` (Emulated) |
+| Mobile | `412×915` | `2` | `/`, `/dashboard`, `/payments`, `/contracts`, `/settings` | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| Mobile | `430×932` | `2` | `/`, `/dashboard`, `/payments`, `/contracts`, `/settings` | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| Mobile landscape | `800×360` | `2` | `/`, `/dashboard`, `/payments`, `/contracts`, `/settings` | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| **Redmi landscape (emulated)** | `873×393` | `2.75` | All 13 routes | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| Small tablet | `600×960` | `1.5` | `/`, `/dashboard`, `/payments`, `/contracts`, `/settings` | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| Tablet | `768×1024` | `1.5` | All 13 routes | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| Tablet | `820×1180` | `1.5` | `/`, `/dashboard`, `/payments`, `/contracts`, `/settings` | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| Tablet landscape | `1024×768` | `1` | `/`, `/dashboard`, `/payments`, `/contracts`, `/settings` | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| Laptop | `1280×720` | `1` | `/`, `/dashboard`, `/payments`, `/contracts`, `/settings` | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| Laptop | `1366×768` | `1` | `/`, `/dashboard`, `/payments`, `/contracts`, `/settings` | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| Laptop | `1440×900` | `1` | All 13 routes | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| Desktop | `1600×900` | `1` | `/`, `/dashboard`, `/payments`, `/contracts`, `/settings` | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| Desktop | `1920×1080` | `1` | All 13 routes | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+| Large desktop | `2560×1440` | `1` | `/`, `/dashboard`, `/payments`, `/contracts`, `/settings` | `false` | `false` | `0` | `COMPLETED` (Emulated) |
+
+- **Additional checks:** `consoleErrorCount: 0`, `exceptionCount: 0`, `unauthDashboardRedirect: "/login"`, `drawerClosedAfterEsc: true`, `drawerLayerCheck: { drawerParentZ: "40", dockZ: "38" }`, `rdpOverflowCheck: { rdpScroll: 268, rdpClient: 268, wrapScroll: 284, wrapClient: 284, horizontalOverflow: false }`.
+- **Screenshots visually inspected:** `resp-redmi-dashboard.png`, `resp-redmi-settings.png`, `resp-redmi-drawer.png`, `resp-redmi-landing.png`, `resp-redmi-payments.png`, `resp-redmi-contracts.png`, `resp-redmi-login.png`, `resp-320-dashboard.png`, `resp-320-settings.png`, `resp-320-payments.png`, `resp-320-login.png`, `resp-320-datepicker-dialog.png`, `resp-tablet-768-dashboard.png`, `resp-tablet-768-landing.png`, `resp-desktop-1440-dashboard.png`, `resp-desktop-1920-dashboard.png`.
+
+### Phase 2 Regression Results
+
+| Check | Command | Result |
+| :--- | :--- | :--- |
+| **Client TypeScript** | `npm run typecheck` (`client/`) | `COMPLETED` — Exited `0` |
+| **Client ESLint** | `npm run lint` (`client/`) | `COMPLETED` — Exited `0` (`0` errors, `0` warnings) |
+| **Client Build + PWA** | `npm run build` (`client/`) | `COMPLETED` — Exited `0` (`3721` modules, `3.70s`, `73` precache entries, `1821.67 KiB`) |
+| **Client PWA Validation** | `npm run validate:pwa` (`client/`) | `COMPLETED` — Exited `0` (`--require-maskable`) |
+| **Client Tests** | `npm test` (`client/`) | `COMPLETED` — `13/13` passed (`0` failed) |
+| **Server TypeScript** | `npm run typecheck` (`server/`) | `COMPLETED` — Exited `0` |
+| **Server Build** | `npm run build` (`server/`) | `COMPLETED` — Exited `0` |
+| **Server Tests** | `npm test` (`server/`) | `COMPLETED` — `5/5` passed (`5.90s` solo run; initial concurrent run hit `10000ms` `beforeAll` hook timeout under parallel client build CPU load) |
+
+### Remaining Phase 2 Verification Items & Limitations
+- Physical **Redmi Note 10 Pro** hardware testing (MIUI Chrome/installed PWA standalone mode, gesture nav bar, punch-hole cutout, on-screen soft keyboard resizing) — `NEEDS VERIFICATION`.
+- Real iOS Safari & Android Chrome standalone PWA install and viewport-height behavior — `NEEDS VERIFICATION`.
+- Live Express + MongoDB + Cloudinary CRUD, receipt upload, PDF preview, and browser zoom checks — `BLOCKED` (no live DB/Cloudinary server attached).
+- Baseline backend gaps unchanged: 0-byte Budget/Report placeholders, missing `PATCH /api/stages/:stageId/restore`, `limit: 100` lookup cap.

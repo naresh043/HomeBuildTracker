@@ -20,7 +20,7 @@ export default function FinancialShowcase() {
 
   return (
     <section className="py-16 sm:py-24">
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
         {/* Left Explanatory Copy */}
         <motion.div
           variants={revealUpVariant}
@@ -86,7 +86,7 @@ export default function FinancialShowcase() {
           initial="hidden"
           whileInView="visible"
           viewport={LANDING_VIEWPORT}
-          className="rounded-3xl border border-border bg-card p-5 shadow-dialog sm:p-7 lg:col-span-7"
+          className="min-w-0 rounded-3xl border border-border bg-card p-5 shadow-dialog sm:p-7 lg:col-span-7"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
             <div className="flex items-center gap-2.5">
@@ -105,7 +105,7 @@ export default function FinancialShowcase() {
             <Badge variant="gold">Demo Values</Badge>
           </div>
 
-          <div className="mt-5 grid items-center gap-6 sm:grid-cols-2">
+          <div className="mt-5 grid grid-cols-1 items-center gap-6 sm:grid-cols-2">
             {/* Donut Chart */}
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">

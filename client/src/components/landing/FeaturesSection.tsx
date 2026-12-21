@@ -51,12 +51,12 @@ export default function FeaturesSection() {
           initial="hidden"
           whileInView="visible"
           viewport={LANDING_VIEWPORT}
-          className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-6 sm:mt-12"
+          className="mt-10 grid grid-cols-1 gap-5 sm:mt-12 md:grid-cols-2 lg:grid-cols-6"
         >
-          {/* 1. Smart Dashboard — Wide Span 3 */}
+          {/* 1. Smart Dashboard — Wide Span 3 on lg */}
           <motion.article
             variants={staggerItemVariant}
-            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-6 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover md:col-span-3"
+            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-5 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover sm:p-6 md:col-span-1 lg:col-span-3"
           >
             <div>
               <div className="flex items-center justify-between gap-3">
@@ -74,7 +74,7 @@ export default function FeaturesSection() {
               </p>
             </div>
 
-            <div className="mt-5 grid grid-cols-3 gap-2.5 rounded-2xl border border-border/80 bg-surface-secondary p-4">
+            <div className="mt-5 grid grid-cols-1 gap-2.5 rounded-2xl border border-border/80 bg-surface-secondary p-4 min-[390px]:grid-cols-3">
               <div>
                 <p className="text-xs font-medium text-muted-foreground uppercase">
                   Spending
@@ -102,10 +102,10 @@ export default function FeaturesSection() {
             </div>
           </motion.article>
 
-          {/* 2. Construction Tracking — Wide Span 3 */}
+          {/* 2. Construction Tracking — Wide Span 3 on lg */}
           <motion.article
             variants={staggerItemVariant}
-            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-6 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover md:col-span-3"
+            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-5 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover sm:p-6 md:col-span-1 lg:col-span-3"
           >
             <div>
               <div className="flex items-center justify-between gap-3">
@@ -144,7 +144,7 @@ export default function FeaturesSection() {
           {/* 3. Expense Management — Span 2 */}
           <motion.article
             variants={staggerItemVariant}
-            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-6 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover md:col-span-2"
+            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-5 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover sm:p-6 md:col-span-1 lg:col-span-2"
           >
             <div>
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary transition-transform duration-200 group-hover:scale-105">
@@ -172,7 +172,7 @@ export default function FeaturesSection() {
           {/* 4. Payment Tracking — Span 2 */}
           <motion.article
             variants={staggerItemVariant}
-            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-6 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover md:col-span-2"
+            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-5 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover sm:p-6 md:col-span-1 lg:col-span-2"
           >
             <div>
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-soft text-gold-foreground transition-transform duration-200 group-hover:scale-105">
@@ -187,7 +187,7 @@ export default function FeaturesSection() {
               </p>
             </div>
 
-            <div className="mt-5 flex items-center justify-between gap-2 rounded-2xl border border-border/80 bg-surface-secondary px-3.5 py-3 text-sm">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-surface-secondary px-3.5 py-3 text-sm">
               <div>
                 <p className="font-semibold text-foreground">PAY-204 · Bank</p>
                 <p className="text-xs text-muted-foreground">Verified by Owner</p>
@@ -199,7 +199,7 @@ export default function FeaturesSection() {
           {/* 5. Vendor Management — Span 2 */}
           <motion.article
             variants={staggerItemVariant}
-            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-6 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover md:col-span-2"
+            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-5 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover sm:p-6 md:col-span-1 lg:col-span-2"
           >
             <div>
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary transition-transform duration-200 group-hover:scale-105">
@@ -224,7 +224,7 @@ export default function FeaturesSection() {
           {/* 6. Material Management — Span 2 */}
           <motion.article
             variants={staggerItemVariant}
-            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-6 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover md:col-span-2"
+            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-5 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover sm:p-6 md:col-span-1 lg:col-span-2"
           >
             <div>
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-soft text-gold-foreground transition-transform duration-200 group-hover:scale-105">
@@ -239,7 +239,7 @@ export default function FeaturesSection() {
               </p>
             </div>
 
-            <div className="mt-5 flex items-center justify-between gap-2 rounded-2xl border border-border/80 bg-surface-secondary px-3.5 py-3 text-sm">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-surface-secondary px-3.5 py-3 text-sm">
               <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                 <Truck className="h-4 w-4 text-primary" aria-hidden="true" />
                 OPC 53 Cement
@@ -253,7 +253,7 @@ export default function FeaturesSection() {
           {/* 7. Receipts & Documents — Span 2 */}
           <motion.article
             variants={staggerItemVariant}
-            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-6 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover md:col-span-2"
+            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-5 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover sm:p-6 md:col-span-1 lg:col-span-2"
           >
             <div>
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary transition-transform duration-200 group-hover:scale-105">
@@ -268,7 +268,7 @@ export default function FeaturesSection() {
               </p>
             </div>
 
-            <div className="mt-5 flex items-center justify-between gap-2 rounded-2xl border border-border/80 bg-surface-secondary px-3.5 py-3 text-sm">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-surface-secondary px-3.5 py-3 text-sm">
               <span className="truncate font-medium text-foreground">
                 steel-invoice-mar.pdf
               </span>
@@ -279,7 +279,7 @@ export default function FeaturesSection() {
           {/* 8. Contracts & Supplier Agreements — Span 2 */}
           <motion.article
             variants={staggerItemVariant}
-            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-6 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover md:col-span-2"
+            className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-5 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-card-hover sm:p-6 md:col-span-1 lg:col-span-2"
           >
             <div>
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-soft text-gold-foreground transition-transform duration-200 group-hover:scale-105">
@@ -294,7 +294,7 @@ export default function FeaturesSection() {
               </p>
             </div>
 
-            <div className="mt-5 flex items-center justify-between gap-2 rounded-2xl border border-border/80 bg-surface-secondary px-3.5 py-3 text-sm">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/80 bg-surface-secondary px-3.5 py-3 text-sm">
               <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                 <Handshake className="h-4 w-4 text-primary" aria-hidden="true" />
                 Advance Reconciliation

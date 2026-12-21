@@ -192,7 +192,7 @@ export default function ReceiptsPage() {
   };
 
   return (
-    <MotionPage className="mx-auto flex max-w-7xl min-w-0 flex-col gap-5 px-4 py-5 pb-24 sm:px-6 sm:py-6 lg:px-8 lg:pb-8">
+    <MotionPage className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
       <ReceiptHeader
         count={list.data?.data.pagination.total ?? visibleItems.length}
         onUpload={() => {

@@ -36,7 +36,7 @@ export default function VendorCard({
         isDeleted && "border-destructive/30 bg-muted/35 opacity-80",
       )}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-2.5 min-[360px]:flex-nowrap min-[360px]:gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
             <UserRound className="h-5 w-5" aria-hidden="true" />
@@ -101,7 +101,7 @@ export default function VendorCard({
             <button
               type="button"
               onClick={() => onDetails(vendor)}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-9"
             >
               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
               Details
@@ -117,7 +117,7 @@ export default function VendorCard({
                 aria-label={`Edit ${vendor.name}`}
                 title="Edit"
                 onClick={() => onEdit(vendor)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-9 sm:w-9"
               >
                 <Pencil className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -126,7 +126,7 @@ export default function VendorCard({
                 aria-label={`Delete ${vendor.name}`}
                 title="Delete"
                 onClick={() => onDelete(vendor)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-destructive transition-colors hover:bg-destructive-soft"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-destructive transition-colors hover:bg-destructive-soft sm:h-9 sm:w-9"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -135,7 +135,7 @@ export default function VendorCard({
             <button
               type="button"
               onClick={() => onRestore(vendor)}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-success-foreground transition-colors hover:bg-success-soft"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-success-foreground transition-colors hover:bg-success-soft sm:min-h-9"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Restore

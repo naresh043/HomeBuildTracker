@@ -164,7 +164,7 @@ export default function InteractiveDemo() {
                     <Badge variant="brand">4 of 7 Active/Completed</Badge>
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {[
                       {
                         order: 2,
@@ -231,7 +231,7 @@ export default function InteractiveDemo() {
                     <Badge variant="success">Verification Ready</Badge>
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {[
                       {
                         no: "PAY-DEMO-001",
@@ -294,7 +294,7 @@ export default function InteractiveDemo() {
                     <Badge variant="gold">5 Structured Categories</Badge>
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {[
                       { cat: "Transport", note: "Debris haulage & crane hire", amt: 18500 },
                       { cat: "Water", note: "Roof slab curing tankers", amt: 14200 },
@@ -330,7 +330,7 @@ export default function InteractiveDemo() {
                     <Badge variant="brand">Unit &amp; Agreement Linked</Badge>
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {[
                       {
                         name: "Fe-550D TMT Rebar 12mm",

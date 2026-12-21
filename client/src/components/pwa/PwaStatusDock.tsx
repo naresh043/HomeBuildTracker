@@ -20,8 +20,17 @@ export function PwaStatusDock({ hasBottomNav }: { hasBottomNav: boolean }) {
     dismissJustInstalled,
   } = usePwa();
 
+  // Avoid stacking transient notices on top of higher-priority offline/update banners on compact mobile screens
+  const showReconnected = isOnline && reconnected && !needRefresh;
+  const showOfflineReady = offlineReady && !needRefresh && isOnline;
+  const showJustInstalled = justInstalled && !needRefresh && isOnline;
+
   const hasVisibleBanner =
-    !isOnline || reconnected || needRefresh || offlineReady || justInstalled;
+    !isOnline ||
+    showReconnected ||
+    needRefresh ||
+    showOfflineReady ||
+    showJustInstalled;
 
   if (!hasVisibleBanner) return null;
 
@@ -31,7 +40,7 @@ export function PwaStatusDock({ hasBottomNav }: { hasBottomNav: boolean }) {
 
   return (
     <div
-      className={`pointer-events-none fixed inset-x-3 z-[45] flex flex-col gap-2.5 sm:left-auto sm:right-5 sm:w-full sm:max-w-md ${positionClass}`}
+      className={`pointer-events-none fixed inset-x-3 z-[38] flex flex-col gap-2.5 sm:left-auto sm:right-5 sm:w-full sm:max-w-md ${positionClass}`}
     >
       {/* Offline banner */}
       {!isOnline && (
@@ -79,7 +88,7 @@ export function PwaStatusDock({ hasBottomNav }: { hasBottomNav: boolean }) {
       )}
 
       {/* Reconnected notice */}
-      {isOnline && reconnected && (
+      {showReconnected && (
         <div
           role="status"
           aria-live="polite"
@@ -156,7 +165,7 @@ export function PwaStatusDock({ hasBottomNav }: { hasBottomNav: boolean }) {
       )}
 
       {/* First-install offline shell ready notice */}
-      {offlineReady && !needRefresh && (
+      {showOfflineReady && (
         <div
           role="status"
           aria-live="polite"
@@ -188,7 +197,7 @@ export function PwaStatusDock({ hasBottomNav }: { hasBottomNav: boolean }) {
       )}
 
       {/* App installed confirmation */}
-      {justInstalled && !needRefresh && (
+      {showJustInstalled && (
         <div
           role="status"
           aria-live="polite"
