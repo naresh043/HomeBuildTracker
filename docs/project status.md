@@ -1,16 +1,17 @@
 # HomeBuild Tracker — Project Status
 
-**Last Updated:** 2026-12-15  
+**Last Updated:** 2026-12-21  
 **Project Name:** HomeBuild Tracker (`Sanjeev's HomeTracker`)  
-**Current Development Status:** `COMPLETED` (UI/UX Redesign, Design System, Animations, Bug Fixes, Static Verification & Production PWA Build Complete; Live E2E Runtime Testing Pending Local Environment Execution)  
+**Current Development Status:** `COMPLETED` (Production PWA, New Generated App Icon, GitHub CI Workflow & Static/Headless-Chrome Verification Complete; Real-Device Install, Remote CI Run & Live MongoDB E2E Pending)  
+**Canonical PRD:** [PRD.md](./PRD.md) (v1.2) · **PWA/CI Addendum:** [PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md](./PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md)  
 
 ---
 
 ## 1. Current Technology Stack
 
-- **Frontend:** React 19, TypeScript 5.9, Vite 7 (`vite` v8.3.1), Tailwind CSS 4, React Router DOM 7, Redux Toolkit, TanStack React Query 5, Axios, React Hook Form, Zod, Recharts, Lucide React, Sonner, React Day Picker, Vite PWA (`vite-plugin-pwa` v1.3.0), `@base-ui/react`.
-- **Animation & Smooth Scroll Libraries:** `motion` (`motion/react` v15.0.3), `lenis` (`v1.3.30`), `gsap` (`v3.15.1`).
-- **Backend:** Node.js, Express 5, TypeScript, MongoDB + Mongoose, Zod, HTTP-only JWT cookie authentication, `express-rate-limit`, Helmet, CORS, Cookie Parser, Multer + Cloudinary.
+- **Frontend:** React `19.3.0`, TypeScript `6.0.3`, Vite `8.3.1`, Tailwind CSS `4.3.3`, React Router DOM `7.18.4`, Redux Toolkit, TanStack React Query `5.104.0`, Axios, React Hook Form, Zod, Recharts, Lucide React, Sonner, React Day Picker, Vite PWA (`vite-plugin-pwa` `1.3.0`), `@base-ui/react`.
+- **Animation & Smooth Scroll Libraries:** `motion` (`motion/react` `15.0.3`), `lenis` (`1.3.30`), `gsap` (`3.15.1`).
+- **Backend:** Node.js (`22.21.0` local / `22` CI), Express `5.2.1`, TypeScript `7.0.2`, MongoDB + Mongoose `9.10.3`, Zod `4.6.5`, HTTP-only JWT cookie authentication, `express-rate-limit`, Helmet `8.3.0`, CORS `2.8.6`, Cookie Parser, Multer `2.4.0` + Cloudinary `2.11.0`, Vitest `5.0.3`.
 
 ---
 
@@ -90,7 +91,7 @@
 
 - **Unimplemented Backend Budget & Reports Modules:** Server files under `models/Budget.ts`, `controllers/{budget,report}.controller.ts`, `routes/{budget,report}.routes.ts`, and `services/report.service.ts` remain 0-byte empty placeholders.
 - **Stage Restore Endpoint Missing on Server:** `client/src/api/stages.api.ts` calls `PATCH /stages/:stageId/restore`, which is not yet registered in `server/src/routes/stage.routes.ts`.
-- **Automated Test Runner Not Configured:** Neither `client` nor `server` has Vitest/Jest/Playwright scripts in `package.json`; runtime interactive CRUD & MongoDB verification must be executed manually against a local server instance.
+- **Automated Test Runner (Reconciled 2026-12-21):** Baseline note above was outdated; `server` includes Vitest + Supertest (`server/tests/guestAuth.test.ts`, 5/5 passing), and `client` now includes `node --test tests/*.test.mjs` (`client/tests/pwa.test.mjs`, 13/13 passing) plus `client/scripts/validate-pwa.mjs`. Playwright E2E and full domain unit tests remain planned.
 
 ---
 
@@ -155,7 +156,46 @@
 
 ## 11. Outstanding Tasks & Next Priorities
 
-1. **Runtime Smoke Verification:** Start `server` (`npm run dev`) and `client` (`npm run dev` or `npm run preview`) with `.env` configured to verify end-to-end CRUD, Cloudinary uploads, PDF previews, and PWA standalone installation in Chrome/mobile.
-2. **Stage Restore Backend Route:** Implement `PATCH /api/stages/:stageId/restore` on the backend to match `restoreStage` on the frontend.
-3. **Budget & Reports Feature Buildout:** Design and implement backend schemas/services for Budgets and Reports before building their corresponding frontend routes.
-4. **Automated Test Suite:** Add Vitest unit tests (money helpers, schemas) and Playwright E2E coverage.
+1. **Remote CI Verification:** Push changes (when ready) to run `.github/workflows/ci.yml` on GitHub Actions and enable recommended branch protection rules on `main` / `feature/house`.
+2. **Real-Device PWA Install Testing:** Verify Android Chrome adaptive maskable icon rendering & install prompt, plus iOS Safari `Add to Home Screen`, on physical devices.
+3. **Runtime Smoke Verification:** Start `server` (`npm run dev`) and `client` (`npm run dev` or `npm run preview`) with `.env` configured to verify end-to-end CRUD, Cloudinary uploads, PDF previews, and live `/api/health` + Settings diagnostics against MongoDB.
+4. **Stage Restore Backend Route:** Implement `PATCH /api/stages/:stageId/restore` on the backend to match `restoreStage` on the frontend.
+5. **Budget & Reports Feature Buildout:** Design and implement backend schemas/services for Budgets and Reports before building their corresponding frontend routes.
+6. **Expanded Test Coverage & Banner Polish:** Add unit tests (money helpers, schemas), Playwright E2E coverage, and consider auto-hiding the transient `Back online` notice when `Update available` is active on narrow mobile viewports.
+
+---
+
+## 12. Production PWA, New App Icon & GitHub CI Milestone (2026-12-21)
+
+Full specification: [PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md](./PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md) · Updated PRD: [PRD.md](./PRD.md) (v1.2).
+
+| Area | Status | Evidence |
+| :--- | :--- | :--- |
+| **New icon generation** | `COMPLETED` | Fresh original `1024×1024` master (`icon_master_v3_1797862739923.jpg`) generated from scratch (deep wine burgundy `#74162E`–`#580F22`, cream geometric house, brushed champagne-gold pitched roof & checkmark). Initial attempt hit transient HTTP 503 capacity error; single retry succeeded. Previous supplied icon was not reused; obsolete Vite `client/public/favicon.svg` removed. |
+| **Icon assets** | `COMPLETED` | Exported & validated in `client/public/`: `pwa-192x192.png` (`36,261 B`, opaque RGB), `pwa-512x512.png` (`244,485 B`, opaque RGB), `pwa-maskable-512x512.png` (`137,487 B`, opaque RGB), `apple-touch-icon.png` (`180×180`, `31,952 B`, opaque RGB), `favicon-48x48.png` (`3,801 B`), `favicon-32x32.png` (`2,150 B`), `favicon-16x16.png` (`872 B`), `favicon.ico` (`16/32/48` PNG-in-ICO, `6,877 B`). All served `200 OK` with matching MIME types (`image/png`, `image/x-icon`). |
+| **Maskable icon** | `COMPLETED` | Dedicated `pwa-maskable-512x512.png` (separate from `any` icons). Emblem bbox `(126,134)–(388,378)`; max corner distance `179.7 px` vs `204.8 px` (`80%` safe circle radius). Visually inspected against 80% safe circle, circle crop, rounded-square crop, teardrop mask, and dark UI strip. |
+| **Manifest** | `COMPLETED` | `dist/manifest.webmanifest` (`576 B`, `application/manifest+json`): `id: "/dashboard"`, `start_url: "/dashboard"`, `scope: "/"`, `display: "standalone"`, `lang: "en"`, `categories: ["finance","productivity"]`, `theme_color: "#6f1029"`, `background_color: "#f5eeee"`, strict `orientation` lock removed, 3 icons (`2 any`, `1 maskable`). Chrome `Page.getAppManifest` reported `errors: []`. |
+| **Service worker** | `COMPLETED` | `vite-plugin-pwa` `v1.3.0` (`generateSW`) upgraded from `autoUpdate` to `registerType: "prompt"` with `injectRegister: false`, `skipWaiting: false`, `clientsClaim: false`, `devOptions.enabled: false`, `cleanupOutdatedCaches: true`. Chrome `159` confirmed `1` registration (`scope: /`), `controller: false` before reload, `controller: true` after reload, `registerSW.js` `404`. |
+| **Caching** | `COMPLETED` | Precaches **73 unique entries (`1813.86 KiB`)** with zero duplicates. `navigateFallbackDenylist` blocks `/^\/api(?:\/|$)/` and `/^\/[^/?]+\.[^/]+$/`. `runtimeCaching` strictly matches exact origins `https://fonts.googleapis.com` (`StaleWhileRevalidate`) and `https://fonts.gstatic.com` (`CacheFirst`). Chrome Cache Storage audit: `0` `/api` entries, `0` Cloudinary entries; `localStorage`/`sessionStorage`/`indexedDB` empty. |
+| **Offline UX** | `COMPLETED` | Added `useOnlineStatus` + accessible `PwaStatusDock` (`role="status"`, `aria-live="polite"`). Tested via headless Chrome CDP `Network.emulateNetworkConditions({ offline: true })`: offline reload of `/login` served app shell from precache, rendered `"You're offline"` banner + `"Retry connection"` button; clicking retry honestly reported still offline; restoring online showed `"Back online"`. |
+| **Update lifecycle** | `COMPLETED` | Tested real `v1 → v2` SW update via headless Chrome CDP: `v2` entered `waiting` (`installed`) with **`0` auto-reloads** and displayed `"Update available"` (`Update now` / `Later`). Clicking `"Update now"` triggered **`1` reload**, cleared `waiting: null`, switched controller, and triggered **`0` extra reloads** over 2 s. |
+| **Installation** | `NEEDS VERIFICATION` | Implemented `beforeinstallprompt`, `appinstalled`, reactive `matchMedia` standalone detection, and iOS Safari manual steps in `PwaContext.tsx` & `SettingsPage.tsx`. Chromium prompt wiring built & linted, but real Android Chrome install prompt / launcher icon check and physical iOS Safari `Add to Home Screen` remain untested. |
+| **GitHub CI** | `PENDING` | Created `.github/workflows/ci.yml` (`push`/`pull_request` on `main` & `feature/house`, `workflow_dispatch`, `permissions: contents: read`, Node `22`, `npm ci`, `timeout-minutes: 10`, concurrency cancel-in-progress). Equivalent commands all passed locally; remote GitHub run awaits push (not pushed in this task). |
+| **Server checks** | `COMPLETED` | In `server/`: `npm run typecheck` (`0`), `npm run build` (`0`), `npm test` (`vitest run`: `1` file, `5/5` passed, `0` failures). |
+| **Client checks** | `COMPLETED` | In `client/`: `npm run typecheck` (`0`), `npm run lint` (`0` errors / `0` warnings), `npm run build` (`0`, `3721` modules, `5.55s`), `npm run validate:pwa` (`0`, `--require-maskable`), `npm test` (`node --test tests/*.test.mjs`: `13/13` passed). |
+| **Security** | `COMPLETED` | Preserved HTTP-only cookie auth, guest `403` RBAC, receipt `Cache-Control: private, no-store`, and Helmet/CORS. Fixed missing `queryClient.clear()` in `SettingsPage.handleLogout()`. Added root `.gitignore`. Secret-pattern grep across tracked files found no committed credentials. CI uses least-privilege `contents: read` with zero production secrets. No unapproved deployment workflow created. |
+| **Responsive checks** | `COMPLETED` (Emulated) / `NEEDS VERIFICATION` (Hardware) | Headless Chrome `159` verified zero horizontal overflow (`scrollWidth <= innerWidth`) and screenshots at Desktop `1440×900` (`/`), Tablet `768×1024` (`/login`), and Mobile `375×812` (`/login`) with `0` console errors and `0` page exceptions. Authenticated `/dashboard` + physical mobile devices not tested here. |
+| **Live authenticated E2E** | `BLOCKED` | Standalone static preview has no running Express + MongoDB + Cloudinary backend; unauthenticated `/dashboard` safely redirected to `/login`. |
+| **Documentation** | `COMPLETED` | Updated `docs/PRD.md` (v1.2), added `docs/PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md` (v1.0), and updated `docs/project status.md` (2026-12-21) with bidirectional links and reconciled discrepancies. |
+
+### What Changed in This Milestone
+- **New/Modified PWA & App Files:** `client/vite.config.ts`, `client/index.html`, `client/src/vite-env.d.ts`, `client/src/App.tsx`, `client/src/lib/pwa.ts`, `client/src/hooks/useOnlineStatus.ts`, `client/src/components/pwa/pwa-context.ts`, `client/src/components/pwa/PwaContext.tsx`, `client/src/components/pwa/PwaStatusDock.tsx`, `client/src/pages/Settings/SettingsPage.tsx`.
+- **Icon Assets:** Replaced `client/public/pwa-192x192.png` and `client/public/pwa-512x512.png`; added `client/public/pwa-maskable-512x512.png`, `client/public/apple-touch-icon.png`, `client/public/favicon-48x48.png`, `client/public/favicon-32x32.png`, `client/public/favicon-16x16.png`, `client/public/favicon.ico`; removed `client/public/favicon.svg`.
+- **CI, Validation & Tests:** `.github/workflows/ci.yml`, `.gitignore`, `client/package.json`, `client/scripts/validate-pwa.mjs`, `client/tests/pwa.test.mjs`.
+- **Documentation:** `docs/PRD.md` (v1.2), `docs/PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md` (v1.0), `docs/project status.md`.
+
+### Known Failures, Blockers & Notes
+- Initial `image-generator` call returned transient HTTP `503` capacity error (`gemini-nano-banana-3`); a single retry succeeded and generated `icon_master_v3`.
+- Built-in `webview_browser` tool reported no active webview browser window connected; switched to headless `Chrome/159.0.8154.108` via CDP for real browser/SW/offline/update testing.
+- On `375px` mobile viewports, when `Back online` and `Update available` display concurrently right after reconnection, the stacked cards temporarily sit over `Continue as Guest` until `Back online` auto-dismisses after `6s` (or is closed manually).
+- Remote GitHub Actions run (`PENDING`) and GitHub branch protection configuration were not executed because no commit/push or GitHub API admin action was requested.

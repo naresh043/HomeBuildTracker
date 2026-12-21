@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - feature/house
+  pull_request:
+    branches:
+      - main
+      - feature/house
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server Typecheck, Build & Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install server dependencies (locked)
+        run: npm ci
+
+      - name: Typecheck server
+        run: npm run typecheck
+
+      - name: Build server
+        run: npm run build
+
+      - name: Run server tests
+        env:
+          NODE_ENV: test
+        run: npm test
+
+  client:
+    name: Client Typecheck, Lint, Build & PWA Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install client dependencies (locked)
+        run: npm ci
+
+      - name: Typecheck client
+        run: npm run typecheck
+
+      - name: Lint client
+        run: npm run lint
+
+      - name: Build client (including PWA bundle)
+        run: npm run build
+
+      - name: Validate PWA manifest, icons, and service worker
+        run: npm run validate:pwa
+
+      - name: Run client PWA invariant tests
+        run: npm test
