@@ -67,6 +67,7 @@ export interface MaterialListParams {
   q?: string;
   category?: string;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
 }
 
 export interface DeleteMaterialResponse {

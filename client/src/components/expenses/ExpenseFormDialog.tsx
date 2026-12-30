@@ -15,6 +15,7 @@ import {
   EXPENSE_CATEGORY_LABELS,
   EXPENSE_METHOD_LABELS,
 } from "@/features/expenses/expense.utils";
+import { getLocalDateIso } from "@/lib/date";
 import type { ConstructionStage } from "@/features/stages/stage.types";
 
 interface Props {
@@ -52,7 +53,7 @@ export default function ExpenseFormDialog({
           notes: expense.notes ?? "",
         }
       : {
-          date: new Date().toISOString().slice(0, 10),
+          date: getLocalDateIso(),
           amount: 0,
           category: "MISC",
           method: "CASH",

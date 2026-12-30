@@ -1,5 +1,6 @@
 import axios from "axios";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import ReceiptDeleteDialog from "@/components/receipts/ReceiptDeleteDialog";
@@ -15,6 +16,7 @@ import ReceiptPagination from "@/components/receipts/ReceiptPagination";
 import ReceiptUnlinkDialog from "@/components/receipts/ReceiptUnlinkDialog";
 import ReceiptUploadDialog from "@/components/receipts/ReceiptUploadDialog";
 import { UpdatingBanner } from "@/components/ui/states";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import {
   useDeleteReceiptMutation,
   useLinkReceiptMutation,
@@ -22,13 +24,17 @@ import {
   useUnlinkReceiptMutation,
   useUploadReceiptMutation,
 } from "@/features/receipts/receipt.mutations";
-import { useReceiptsQuery } from "@/features/receipts/receipt.queries";
-import type {
-  Receipt,
-  ReceiptFileType,
-  ReceiptLinkPayload,
-  ReceiptSourceType,
-  ReceiptUnlinkPayload,
+import {
+  useReceiptQuery,
+  useReceiptsQuery,
+} from "@/features/receipts/receipt.queries";
+import {
+  RECEIPT_SOURCE_TYPES,
+  type Receipt,
+  type ReceiptFileType,
+  type ReceiptLinkPayload,
+  type ReceiptSourceType,
+  type ReceiptUnlinkPayload,
 } from "@/features/receipts/receipt.types";
 import type { ReceiptUploadValues } from "@/features/receipts/receipt.schema";
 import { MotionPage } from "@/lib/motion";
@@ -42,6 +48,9 @@ const getErrorMessage = (error: unknown, fallback: string) =>
 
 type LinkKind = "payment" | "materialReceipt" | "expense";
 
+const VALID_SOURCE_TYPES = new Set<ReceiptSourceType>(RECEIPT_SOURCE_TYPES);
+const VALID_FILE_TYPES = new Set<ReceiptFileType>(["IMAGE", "PDF"]);
+
 const linkPayload = (kind: LinkKind, id: string): ReceiptLinkPayload =>
   kind === "payment"
     ? { paymentId: id }
@@ -53,20 +62,57 @@ const unlinkPayload = (kind: LinkKind, id: string): ReceiptUnlinkPayload =>
   linkPayload(kind, id);
 
 export default function ReceiptsPage() {
-  const [search, setSearch] = useState("");
-  const [sourceType, setSourceType] = useState<ReceiptSourceType | "">("");
-  const [fileType, setFileType] = useState<ReceiptFileType | "">("");
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
-  const [deletedOnly, setDeletedOnly] = useState(false);
+  const isGuest = useIsGuest();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [page, setPage] = useState(1);
 
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [details, setDetails] = useState<Receipt | null>(null);
   const [linking, setLinking] = useState<Receipt | null>(null);
   const [unlinking, setUnlinking] = useState<Receipt | null>(null);
   const [deleting, setDeleting] = useState<Receipt | null>(null);
   const [uploadError, setUploadError] = useState("");
+
+  const search = searchParams.get("q") ?? "";
+  const rawSourceType = searchParams.get("sourceType") ?? "";
+  const sourceType: ReceiptSourceType | "" = VALID_SOURCE_TYPES.has(
+    rawSourceType as ReceiptSourceType,
+  )
+    ? (rawSourceType as ReceiptSourceType)
+    : "";
+  const rawFileType = searchParams.get("fileType") ?? "";
+  const fileType: ReceiptFileType | "" = VALID_FILE_TYPES.has(
+    rawFileType as ReceiptFileType,
+  )
+    ? (rawFileType as ReceiptFileType)
+    : "";
+  const fromDate = searchParams.get("fromDate") ?? "";
+  const toDate = searchParams.get("toDate") ?? "";
+  const deletedOnly = searchParams.get("deletedOnly") === "true";
+  const openId = searchParams.get("open") ?? "";
+  const uploadOpen =
+    !isGuest &&
+    (searchParams.get("action") === "new" ||
+      searchParams.get("upload") === "true");
+
+  const updateParams = (
+    updates: Record<string, string | null | undefined>,
+    resetPageFlag = true,
+  ) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(updates)) {
+          if (value === undefined || value === null || value === "") {
+            next.delete(key);
+          } else {
+            next.set(key, value);
+          }
+        }
+        return next;
+      },
+      { replace: true },
+    );
+    if (resetPageFlag) setPage(1);
+  };
 
   const params = {
     ...(search.trim() ? { q: search.trim() } : {}),
@@ -74,16 +120,32 @@ export default function ReceiptsPage() {
     ...(fileType ? { fileType } : {}),
     ...(fromDate ? { fromDate } : {}),
     ...(toDate ? { toDate } : {}),
-    ...(deletedOnly ? { includeDeleted: true } : {}),
+    ...(deletedOnly ? { includeDeleted: true, deletedOnly: true } : {}),
     page,
     limit: 20,
   };
 
   const list = useReceiptsQuery(params);
-  const items = list.data?.data.items ?? [];
-  const visibleItems = deletedOnly
-    ? items.filter((item) => item.isDeleted)
-    : items.filter((item) => !item.isDeleted);
+  const visibleItems = useMemo(
+    () => list.data?.data.items ?? [],
+    [list.data?.data.items],
+  );
+
+  const matchedDetails = useMemo(
+    () => (openId ? visibleItems.find((item) => item._id === openId) : undefined),
+    [openId, visibleItems],
+  );
+  const singleReceiptQuery = useReceiptQuery(
+    openId,
+    Boolean(openId && !matchedDetails),
+  );
+  const details = openId
+    ? (matchedDetails ?? singleReceiptQuery.data?.data ?? null)
+    : null;
+
+  const hasFilters = Boolean(
+    search.trim() || sourceType || fileType || fromDate || toDate || deletedOnly,
+  );
 
   const upload = useUploadReceiptMutation();
   const remove = useDeleteReceiptMutation();
@@ -95,37 +157,40 @@ export default function ReceiptsPage() {
     key: "search" | "sourceType" | "fileType" | "fromDate" | "toDate" | "deletedOnly",
     value: string | boolean,
   ) => {
-    setPage(1);
-    switch (key) {
-      case "search":
-        setSearch(value as string);
-        break;
-      case "sourceType":
-        setSourceType(value as ReceiptSourceType | "");
-        break;
-      case "fileType":
-        setFileType(value as ReceiptFileType | "");
-        break;
-      case "fromDate":
-        setFromDate(value as string);
-        break;
-      case "toDate":
-        setToDate(value as string);
-        break;
-      case "deletedOnly":
-        setDeletedOnly(value as boolean);
-        break;
+    if (key === "search") updateParams({ q: String(value) });
+    else if (key === "deletedOnly") {
+      updateParams({ deletedOnly: value ? "true" : null });
+    } else {
+      updateParams({ [key]: String(value) });
     }
   };
 
   const clearFilters = () => {
-    setSearch("");
-    setSourceType("");
-    setFileType("");
-    setFromDate("");
-    setToDate("");
-    setDeletedOnly(false);
-    setPage(1);
+    updateParams({
+      q: null,
+      sourceType: null,
+      fileType: null,
+      fromDate: null,
+      toDate: null,
+      deletedOnly: null,
+    });
+  };
+
+  const openUpload = () => {
+    setUploadError("");
+    updateParams({ action: "new" }, false);
+  };
+
+  const closeUpload = () => {
+    updateParams({ action: null, upload: null }, false);
+  };
+
+  const openDetails = (receipt: Receipt) => {
+    updateParams({ open: receipt._id }, false);
+  };
+
+  const closeDetails = () => {
+    updateParams({ open: null }, false);
   };
 
   const submitUpload = async (values: ReceiptUploadValues) => {
@@ -134,7 +199,7 @@ export default function ReceiptsPage() {
       await upload.mutateAsync(values);
       setPage(1);
       toast.success("Receipt uploaded successfully");
-      setUploadOpen(false);
+      closeUpload();
     } catch (error) {
       setUploadError(getErrorMessage(error, "Unable to upload receipt"));
     }
@@ -144,9 +209,8 @@ export default function ReceiptsPage() {
     if (!deleting) return;
     try {
       await remove.mutateAsync(deleting._id);
-      setPage(1);
+      if (openId === deleting._id) closeDetails();
       setDeleting(null);
-      setDetails(null);
       toast.success("Receipt deleted successfully");
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to delete receipt"));
@@ -156,7 +220,7 @@ export default function ReceiptsPage() {
   const restoreReceipt = async (receipt: Receipt) => {
     try {
       await restore.mutateAsync(receipt._id);
-      setPage(1);
+      if (openId === receipt._id) closeDetails();
       toast.success("Receipt restored successfully");
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to restore receipt"));
@@ -192,13 +256,10 @@ export default function ReceiptsPage() {
   };
 
   return (
-    <MotionPage className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+    <MotionPage className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-4 px-3 py-4 sm:gap-5 sm:px-6 sm:py-6 lg:px-8">
       <ReceiptHeader
         count={list.data?.data.pagination.total ?? visibleItems.length}
-        onUpload={() => {
-          setUploadError("");
-          setUploadOpen(true);
-        }}
+        onUpload={openUpload}
       />
 
       <ReceiptFilters
@@ -227,12 +288,17 @@ export default function ReceiptsPage() {
           onRetry={() => void list.refetch()}
         />
       ) : visibleItems.length === 0 ? (
-        <ReceiptEmptyState deletedOnly={deletedOnly} />
+        <ReceiptEmptyState
+          deletedOnly={deletedOnly}
+          hasFilters={hasFilters}
+          onUpload={openUpload}
+          onClear={clearFilters}
+        />
       ) : (
         <ReceiptList
           receipts={visibleItems}
-          isRestoring={restore.isPending}
-          onDetails={setDetails}
+          restoringId={restore.isPending ? restore.variables : undefined}
+          onDetails={openDetails}
           onLink={setLinking}
           onUnlink={setUnlinking}
           onDelete={setDeleting}
@@ -243,6 +309,7 @@ export default function ReceiptsPage() {
       <ReceiptPagination
         page={page}
         pages={list.data?.data.pagination.pages ?? 0}
+        totalItems={list.data?.data.pagination.total}
         onChange={setPage}
       />
 
@@ -250,13 +317,18 @@ export default function ReceiptsPage() {
         open={uploadOpen}
         isUploading={upload.isPending}
         onUpload={submitUpload}
-        onClose={() => setUploadOpen(false)}
+        onClose={closeUpload}
         error={uploadError}
       />
 
       <ReceiptDetailsDialog
         receipt={details}
-        onClose={() => setDetails(null)}
+        isRestoring={restore.isPending && restore.variables === details?._id}
+        onClose={closeDetails}
+        onLink={setLinking}
+        onUnlink={setUnlinking}
+        onDelete={setDeleting}
+        onRestore={restoreReceipt}
       />
 
       <ReceiptLinkDialog

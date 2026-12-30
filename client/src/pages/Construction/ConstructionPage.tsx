@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import axios from "axios";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import StageDeleteDialog from "@/components/stages/StageDeleteDialog";
+import StageDetailsDialog from "@/components/stages/StageDetailsDialog";
 import StageEmptyState from "@/components/stages/StageEmptyState";
 import StageErrorState from "@/components/stages/StageErrorState";
 import StageFilters from "@/components/stages/StageFilters";
@@ -12,6 +14,9 @@ import StageList from "@/components/stages/StageList";
 import StageLoadingState from "@/components/stages/StageLoadingState";
 import StageProgressSummary from "@/components/stages/StageProgressSummary";
 import StageReorder from "@/components/stages/StageReorder";
+import { useHouseQuery } from "@/features/house/house.queries";
+import { useIsGuest } from "@/features/auth/useIsGuest";
+import { useUpdateCurrentConstructionStageMutation } from "@/features/house/house.mutations";
 import {
   useCreateStageMutation,
   useDeleteStageMutation,
@@ -21,7 +26,7 @@ import {
   useUpdateStageMutation,
 } from "@/features/stages/stage.mutations";
 import { useStagesQuery } from "@/features/stages/stage.queries";
-import type { ConstructionStageStatus } from "@/features/stages/stage.types";
+import type { ConstructionStage, ConstructionStageStatus } from "@/features/stages/stage.types";
 import type {
   CreateStageFormValues,
   UpdateStageFormValues,
@@ -30,20 +35,59 @@ import {
   getActiveConstructionStages,
   sortConstructionStages,
 } from "@/features/stages/stage.utils";
+import { getLocalDateIso } from "@/lib/date";
 import { MotionPage } from "@/lib/motion";
 
+const VALID_STAGE_STATUSES = new Set<string>([
+  "NOT_STARTED",
+  "IN_PROGRESS",
+  "COMPLETED",
+  "ON_HOLD",
+]);
+
 export default function ConstructionPage() {
-  const [isFormOpen, setIsFormOpen] = useState(false);
+  const isGuest = useIsGuest();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [isReorderOpen, setIsReorderOpen] = useState(false);
   const [editingStageId, setEditingStageId] = useState<string | null>(null);
   const [deleteStageId, setDeleteStageId] = useState<string | null>(null);
 
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<ConstructionStageStatus | "ALL">("ALL");
-  const [showDeleted, setShowDeleted] = useState(false);
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
+  const [showDeleted, setShowDeleted] = useState(
+    () => searchParams.get("showDeleted") === "true",
+  );
+
+  const rawStatus = searchParams.get("status") ?? "";
+  const status: ConstructionStageStatus | "ALL" = VALID_STAGE_STATUSES.has(
+    rawStatus,
+  )
+    ? (rawStatus as ConstructionStageStatus)
+    : "ALL";
+  const detailStageId = searchParams.get("open");
+  const actionNew = !isGuest && searchParams.get("action") === "new";
+  const isFormOpen = Boolean(editingStageId) || actionNew;
+
+  const updateParams = (updates: Record<string, string | null | undefined>) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(updates)) {
+          if (value === undefined || value === null || value === "") {
+            next.delete(key);
+          } else {
+            next.set(key, value);
+          }
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const { data, isLoading, isError, error, isFetching, refetch } =
     useStagesQuery(showDeleted);
+  const houseQuery = useHouseQuery();
+  const setCurrentStageMutation = useUpdateCurrentConstructionStageMutation();
 
   const createStageMutation = useCreateStageMutation();
   const initializeMutation = useInitializeStagesMutation();
@@ -87,6 +131,14 @@ export default function ConstructionPage() {
     [allStages, editingStageId],
   );
 
+  const detailStage = useMemo(
+    () =>
+      detailStageId
+        ? (allStages.find((stage) => stage._id === detailStageId) ?? null)
+        : null,
+    [allStages, detailStageId],
+  );
+
   const deleteStage = useMemo(
     () =>
       deleteStageId
@@ -108,6 +160,14 @@ export default function ConstructionPage() {
         ? err.message
         : fallback;
 
+  const closeDetailDialog = () => {
+    updateParams({ open: null });
+  };
+
+  const handleStatusChange = (nextStatus: ConstructionStageStatus | "ALL") => {
+    updateParams({ status: nextStatus === "ALL" ? null : nextStatus });
+  };
+
   const handleInitialize = async () => {
     try {
       const response = await initializeMutation.mutateAsync();
@@ -126,18 +186,17 @@ export default function ConstructionPage() {
 
   const handleOpenCreate = () => {
     setEditingStageId(null);
-    setIsFormOpen(true);
+    updateParams({ action: "new" });
   };
 
-  const handleOpenEdit = (stage: (typeof allStages)[number]) => {
+  const handleOpenEdit = (stage: ConstructionStage) => {
     setEditingStageId(stage._id);
-    setIsFormOpen(true);
   };
 
   const handleCloseForm = () => {
     if (isFormSubmitting) return;
-    setIsFormOpen(false);
     setEditingStageId(null);
+    if (actionNew) updateParams({ action: null });
   };
 
   const handleSaveReorder = async (stageIds: string[]) => {
@@ -157,6 +216,35 @@ export default function ConstructionPage() {
     }
   };
 
+  const handleQuickStatus = async (
+    stage: ConstructionStage,
+    nextStatus: ConstructionStageStatus,
+  ) => {
+    try {
+      await updateStageMutation.mutateAsync({
+        stageId: stage._id,
+        payload: {
+          status: nextStatus,
+          ...(nextStatus === "COMPLETED" && !stage.completionDate
+            ? { completionDate: getLocalDateIso() }
+            : {}),
+        },
+      });
+      toast.success(`Stage marked as ${nextStatus.replaceAll("_", " ").toLowerCase()}.`);
+    } catch (mutationError) {
+      toast.error(getErrorMessage(mutationError, "Failed to update stage status."));
+    }
+  };
+
+  const handleSetCurrentStage = async (stage: ConstructionStage) => {
+    try {
+      await setCurrentStageMutation.mutateAsync({ stageId: stage._id });
+      toast.success(`"${stage.name}" set as current construction stage.`);
+    } catch (mutationError) {
+      toast.error(getErrorMessage(mutationError, "Failed to set current stage."));
+    }
+  };
+
   const handleSubmitStage = async (
     values: CreateStageFormValues | UpdateStageFormValues,
   ) => {
@@ -167,15 +255,16 @@ export default function ConstructionPage() {
           stageId: editingStage._id,
           payload: {
             name: updateValues.name?.trim() || undefined,
+            description: updateValues.description?.trim() ? updateValues.description.trim() : null,
             status: updateValues.status,
-            startDate: updateValues.startDate?.trim() || undefined,
-            completionDate: updateValues.completionDate?.trim() || undefined,
-            notes: updateValues.notes?.trim() || undefined,
+            startDate: updateValues.startDate?.trim() || null,
+            completionDate: updateValues.completionDate?.trim() || null,
+            notes: updateValues.notes?.trim() ? updateValues.notes.trim() : null,
           },
         });
         toast.success("Construction stage updated successfully.");
-        setIsFormOpen(false);
         setEditingStageId(null);
+        if (actionNew) updateParams({ action: null });
       } catch (mutationError) {
         toast.error(
           getErrorMessage(mutationError, "Failed to update construction stage."),
@@ -196,8 +285,8 @@ export default function ConstructionPage() {
         notes: createValues.notes?.trim() || undefined,
       });
       toast.success("Construction stage created successfully.");
-      setIsFormOpen(false);
       setEditingStageId(null);
+      if (actionNew) updateParams({ action: null });
     } catch (mutationError) {
       toast.error(
         getErrorMessage(mutationError, "Failed to create construction stage."),
@@ -211,6 +300,7 @@ export default function ConstructionPage() {
       await deleteStageMutation.mutateAsync(deleteStage._id);
       toast.success("Construction stage deleted successfully.");
       setDeleteStageId(null);
+      if (detailStageId === deleteStage._id) closeDetailDialog();
     } catch (mutationError) {
       toast.error(
         getErrorMessage(mutationError, "Failed to delete construction stage."),
@@ -218,7 +308,7 @@ export default function ConstructionPage() {
     }
   };
 
-  const handleRestoreStage = async (stage: (typeof allStages)[number]) => {
+  const handleRestoreStage = async (stage: ConstructionStage) => {
     try {
       await restoreStageMutation.mutateAsync(stage._id);
       toast.success("Construction stage restored successfully.");
@@ -231,8 +321,8 @@ export default function ConstructionPage() {
 
   const handleClearFilters = () => {
     setSearch("");
-    setStatus("ALL");
     setShowDeleted(false);
+    setSearchParams({}, { replace: true });
   };
 
   const hasFilters =
@@ -241,7 +331,7 @@ export default function ConstructionPage() {
   const hasFilteredStages = filteredStages.length > 0;
 
   return (
-    <MotionPage className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
+    <MotionPage className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <StageHeader
         totalStages={activeStages.length}
         canReorder={activeStages.length >= 2}
@@ -267,14 +357,18 @@ export default function ConstructionPage() {
         />
       ) : (
         <>
-          <StageProgressSummary stages={allStages} />
+          <StageProgressSummary
+            stages={allStages}
+            activeStatus={status}
+            onStatusSelect={handleStatusChange}
+          />
 
           <StageFilters
             search={search}
             status={status}
             showDeleted={showDeleted}
             onSearchChange={setSearch}
-            onStatusChange={setStatus}
+            onStatusChange={handleStatusChange}
             onShowDeletedChange={setShowDeleted}
             onClear={handleClearFilters}
           />
@@ -319,6 +413,7 @@ export default function ConstructionPage() {
                   ? restoreStageMutation.variables
                   : null
               }
+              onStageClick={(stage) => updateParams({ open: stage._id })}
               onEditStage={handleOpenEdit}
               onDeleteStage={(stage) => setDeleteStageId(stage._id)}
               onRestoreStage={handleRestoreStage}
@@ -326,6 +421,23 @@ export default function ConstructionPage() {
           )}
         </>
       )}
+
+      <StageDetailsDialog
+        stage={detailStage}
+        isCurrentStage={Boolean(
+          detailStage && houseQuery.data?.data?.currentStageId === detailStage._id,
+        )}
+        isUpdating={updateStageMutation.isPending}
+        isSettingCurrent={setCurrentStageMutation.isPending}
+        isDeleting={isDeleting}
+        isRestoring={restoreStageMutation.isPending}
+        onClose={closeDetailDialog}
+        onQuickStatus={(stage, nextStatus) => void handleQuickStatus(stage, nextStatus)}
+        onSetCurrent={(stage) => void handleSetCurrentStage(stage)}
+        onEdit={handleOpenEdit}
+        onDelete={(stage) => setDeleteStageId(stage._id)}
+        onRestore={(stage) => void handleRestoreStage(stage)}
+      />
 
       <StageFormDialog
         isOpen={isFormOpen}

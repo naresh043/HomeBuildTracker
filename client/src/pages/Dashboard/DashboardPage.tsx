@@ -13,23 +13,27 @@ import {
   ReceiptText,
   ShieldAlert,
   TrendingUp,
+  Truck,
+  Upload,
   Wallet,
 } from "lucide-react";
 import axios from "axios";
 import { format } from "date-fns";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import DashboardSkeleton from "@/components/dashboard/DashboardSkeleton";
 import { DashboardCharts } from "@/components/dashboard/DashboardCharts";
 import { DashboardSummaries } from "@/components/dashboard/DashboardSummaries";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CopyButton } from "@/components/ui/copy-button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { StatCard } from "@/components/ui/stat-card";
 import { ErrorState } from "@/components/ui/states";
 import { selectAuthUser } from "@/features/auth/auth.selectors";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import { useDashboardQuery } from "@/features/dashboard/dashboard.queries";
+import { getLocalDateIso, getMonthRangeIso } from "@/lib/date";
 import type {
   ActionRequiredItem,
   BudgetHealth,
@@ -71,10 +75,10 @@ const actionLabels: Record<ActionRequiredItem["type"], string> = {
 };
 
 const actionRoutes: Record<ActionRequiredItem["type"], string> = {
-  PAYMENT_VERIFICATION: "/payments",
-  CONTRACTOR_OUTSTANDING: "/contracts",
-  SUPPLIER_AMOUNT_OWED: "/supplier-agreements",
-  UNUSED_SUPPLIER_ADVANCE: "/supplier-agreements",
+  PAYMENT_VERIFICATION: "/payments?verificationStatus=NEEDS_VERIFICATION",
+  CONTRACTOR_OUTSTANDING: "/contracts?status=ACTIVE",
+  SUPPLIER_AMOUNT_OWED: "/supplier-agreements?status=ACTIVE",
+  UNUSED_SUPPLIER_ADVANCE: "/supplier-agreements?status=ACTIVE",
 };
 
 const HEALTH_BADGE: Record<FinancialHealthStatus, { label: string; variant: BadgeVariant; message: string }> = {
@@ -104,18 +108,38 @@ const BUDGET_BADGE: Record<BudgetHealth, { label: string; variant: BadgeVariant 
 };
 
 function StageMilestone({ label, stage }: { label: string; stage: DashboardStage | null }) {
+  if (!stage) {
+    return (
+      <Link
+        to="/construction"
+        className="group min-w-0 rounded-xl border border-border bg-muted/30 p-3.5 transition-colors hover:border-brand/40 hover:bg-muted/50"
+      >
+        <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          {label}
+        </p>
+        <p className="mt-1 break-words text-sm font-semibold text-foreground group-hover:text-brand">
+          Not available
+        </p>
+      </Link>
+    );
+  }
+
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-muted/30 p-3.5">
-      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {label}
+    <Link
+      to={`/construction?open=${encodeURIComponent(stage.id)}`}
+      className="group min-w-0 rounded-xl border border-border bg-muted/30 p-3.5 transition-colors hover:border-brand/40 hover:bg-muted/55"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          {label}
+        </p>
+        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-brand" aria-hidden="true" />
+      </div>
+      <p className="mt-1 break-words text-sm font-semibold text-foreground group-hover:text-brand">
+        {stage.name}
       </p>
-      <p className="mt-1 break-words text-sm font-semibold text-foreground">
-        {stage?.name ?? "Not available"}
-      </p>
-      {stage && (
-        <p className="mt-0.5 text-xs text-muted-foreground">Stage {stage.order}</p>
-      )}
-    </div>
+      <p className="mt-0.5 text-xs text-muted-foreground">Stage {stage.order}</p>
+    </Link>
   );
 }
 
@@ -125,7 +149,10 @@ function StageRow({ stage }: { stage: DashboardStage }) {
   const onHold = stage.status === "ON_HOLD";
 
   return (
-    <div className="flex items-center gap-3 rounded-xl px-1.5 py-1 transition-colors hover:bg-muted/40">
+    <Link
+      to={`/construction?open=${encodeURIComponent(stage.id)}`}
+      className="group flex items-center gap-3 rounded-xl px-1.5 py-1.5 transition-colors hover:bg-muted/60"
+    >
       <div
         className={cn(
           "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border",
@@ -150,7 +177,7 @@ function StageRow({ stage }: { stage: DashboardStage }) {
       <div className="min-w-0 flex-1">
         <p
           className={cn(
-            "truncate text-sm font-medium",
+            "truncate text-sm font-medium group-hover:text-brand",
             completed || inProgress ? "text-foreground" : "text-muted-foreground",
           )}
         >
@@ -162,65 +189,138 @@ function StageRow({ stage }: { stage: DashboardStage }) {
           {stage.completionDate ? ` · Completed ${formatDate(stage.completionDate)}` : ""}
         </p>
       </div>
-    </div>
+      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-all group-hover:translate-x-0.5 group-hover:text-brand group-hover:opacity-100" aria-hidden="true" />
+    </Link>
   );
 }
 
 function TransactionRow({ transaction }: { transaction: RecentTransaction }) {
   const isPayment = transaction.type === "PAYMENT";
+  const detailHref = isPayment
+    ? `/payments?open=${encodeURIComponent(transaction.id)}`
+    : `/expenses?open=${encodeURIComponent(transaction.id)}`;
 
   return (
-    <div className="flex flex-wrap items-start gap-3 py-3.5 first:pt-1 last:pb-1 sm:flex-nowrap sm:items-center sm:gap-3.5">
-      <div
-        className={cn(
-          "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
-          isPayment ? "bg-brand-soft text-brand" : "bg-warning-soft text-warning",
-        )}
-      >
-        {isPayment ? (
-          <CreditCard className="h-5 w-5" aria-hidden="true" />
-        ) : (
-          <ReceiptText className="h-5 w-5" aria-hidden="true" />
-        )}
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="break-words text-sm font-semibold text-foreground">
-            {categoryLabels[transaction.category] ?? transaction.category}
-          </p>
-          {transaction.verificationStatus && (
-            <Badge
-              variant={
-                transaction.verificationStatus === "VERIFIED" ? "success" : "warning"
-              }
-            >
-              {transaction.verificationStatus.replaceAll("_", " ")}
-            </Badge>
+    <div className="group flex flex-col gap-2 rounded-xl px-1.5 py-3 transition-colors first:pt-2 last:pb-2 hover:bg-muted/35 sm:flex-row sm:items-center sm:gap-3.5 sm:px-2 sm:py-3.5">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <Link
+          to={detailHref}
+          aria-label={`Open ${isPayment ? "payment" : "expense"} details`}
+          className={cn(
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105 sm:h-10 sm:w-10",
+            isPayment ? "bg-brand-soft text-brand" : "bg-warning-soft text-warning",
           )}
+        >
+          {isPayment ? (
+            <CreditCard className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
+          ) : (
+            <ReceiptText className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
+          )}
+        </Link>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-start">
+            <Link
+              to={detailHref}
+              className="min-w-0 break-words text-sm font-semibold text-foreground hover:text-brand hover:underline"
+            >
+              {categoryLabels[transaction.category] ?? transaction.category}
+            </Link>
+            <Link
+              to={detailHref}
+              className="tabular-nums shrink-0 text-sm font-bold text-foreground hover:text-brand sm:hidden"
+            >
+              {formatCurrency(transaction.amount)}
+            </Link>
+            {transaction.verificationStatus && (
+              <Link
+                to={`/payments?verificationStatus=${encodeURIComponent(transaction.verificationStatus)}`}
+              >
+                <Badge
+                  variant={
+                    transaction.verificationStatus === "VERIFIED" ? "success" : "warning"
+                  }
+                >
+                  {transaction.verificationStatus.replaceAll("_", " ")}
+                </Badge>
+              </Link>
+            )}
+          </div>
+
+          <p className="mt-0.5 break-words text-xs text-muted-foreground sm:truncate">
+            {transaction.vendor ? (
+              <Link
+                to={`/vendors?open=${encodeURIComponent(transaction.vendor.id)}`}
+                className="font-medium text-foreground/80 hover:text-brand hover:underline"
+              >
+                {transaction.vendor.name}
+              </Link>
+            ) : (
+              transaction.notes ?? "No additional details"
+            )}
+          </p>
+
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <span>
+              {formatDate(transaction.date)} · {transaction.method}
+            </span>
+            {transaction.reference && (
+              <span className="inline-flex min-w-0 items-center gap-1">
+                <span>·</span>
+                <span className="break-all font-medium text-foreground/80">{transaction.reference}</span>
+                <CopyButton value={transaction.reference} label="Reference copied" className="h-6 w-6" />
+              </span>
+            )}
+          </div>
         </div>
-
-        <p className="mt-0.5 break-words text-xs text-muted-foreground sm:truncate">
-          {transaction.vendor?.name ?? transaction.notes ?? "No additional details"}
-        </p>
-
-        <p className="mt-0.5 break-words text-xs text-muted-foreground">
-          {formatDate(transaction.date)} · {transaction.method}
-          {transaction.reference ? ` · ${transaction.reference}` : ""}
-        </p>
       </div>
 
-      <p className="tabular-nums ml-13 shrink-0 text-sm font-bold text-foreground sm:ml-0 sm:text-base">
+      <Link
+        to={detailHref}
+        className="tabular-nums hidden shrink-0 text-base font-bold text-foreground hover:text-brand sm:block"
+      >
         {formatCurrency(transaction.amount)}
-      </p>
+      </Link>
     </div>
   );
 }
 
 export default function DashboardPage() {
   const user = useAppSelector(selectAuthUser);
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  const isGuest = useIsGuest();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const fromDate = searchParams.get("fromDate") ?? "";
+  const toDate = searchParams.get("toDate") ?? "";
+
+  const updateDateRange = (nextFrom: string, nextTo: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextFrom) next.set("fromDate", nextFrom);
+    else next.delete("fromDate");
+    if (nextTo) next.set("toDate", nextTo);
+    else next.delete("toDate");
+    setSearchParams(next, { replace: true });
+  };
+
+  const applyPreset = (preset: "all" | "thisMonth" | "last30" | "thisYear") => {
+    const now = new Date();
+    if (preset === "all") {
+      updateDateRange("", "");
+      return;
+    }
+    if (preset === "thisMonth") {
+      const range = getMonthRangeIso(now.getFullYear(), now.getMonth());
+      updateDateRange(range.fromDate, range.toDate);
+      return;
+    }
+    if (preset === "last30") {
+      const past = new Date(now);
+      past.setDate(now.getDate() - 29);
+      updateDateRange(getLocalDateIso(past), getLocalDateIso(now));
+      return;
+    }
+    updateDateRange(`${now.getFullYear()}-01-01`, getLocalDateIso(now));
+  };
+
   const dashboardQuery = useDashboardQuery({
     fromDate: fromDate || undefined,
     toDate: toDate || undefined,
@@ -273,91 +373,156 @@ export default function DashboardPage() {
   const categoryChartData = dashboard.categories.breakdown.map((item) => ({
     name: categoryLabels[item.category] ?? item.category,
     value: item.amount,
+    category: item.category,
+    source: item.source,
   }));
 
+  const rangeSuffix = fromDate || toDate
+    ? `?${new URLSearchParams({
+        ...(fromDate ? { fromDate } : {}),
+        ...(toDate ? { toDate } : {}),
+      }).toString()}`
+    : "";
+
   return (
-    <MotionPage className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:space-y-6 sm:p-6 lg:p-8">
+    <MotionPage className="mx-auto w-full max-w-7xl space-y-4 px-3 py-4 sm:space-y-6 sm:p-6 lg:p-8">
       {/* 1. Welcome & Quick Actions */}
-      <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-card lg:flex-row lg:items-center lg:justify-between">
+      <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-card sm:p-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
-          <p className="text-xs font-semibold tracking-wider text-brand uppercase">
+          <p className="text-[11px] font-semibold tracking-wider text-brand uppercase sm:text-xs">
             Construction &amp; Finance Overview
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="mt-1 break-words text-xl font-bold tracking-tight text-foreground min-[360px]:text-2xl sm:text-3xl">
             {user?.name ? `Welcome back, ${user.name}` : dashboard.house.name}
           </h1>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground min-[360px]:text-sm sm:text-[15px]">
             Monitor house build progress, cash outflow, contractor balances, and receipts.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            to="/payments"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Payments
-          </Link>
-          <Link
-            to="/expenses"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:min-h-10"
-          >
-            <ReceiptText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            Expenses
-          </Link>
-          <Link
-            to="/receipts"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:min-h-10"
-          >
-            Upload receipt
-          </Link>
+        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
+          {isGuest ? (
+            <>
+              <Link
+                to="/payments"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary min-[360px]:col-span-2 sm:min-h-11 sm:px-4 sm:text-sm"
+              >
+                <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Explore payments
+              </Link>
+              <Link
+                to="/expenses"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted sm:px-3.5 sm:text-sm"
+              >
+                <ReceiptText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                Expenses
+              </Link>
+              <Link
+                to="/receipts"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted sm:px-3.5 sm:text-sm"
+              >
+                Receipts
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/payments?action=new"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary sm:min-h-11 sm:px-4 sm:text-sm"
+              >
+                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Record payment
+              </Link>
+              <Link
+                to="/expenses?action=new"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted sm:px-3.5 sm:text-sm"
+              >
+                <ReceiptText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                Add expense
+              </Link>
+              <Link
+                to="/material-receipts?action=new"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted sm:px-3.5 sm:text-sm"
+              >
+                <Truck className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                Log delivery
+              </Link>
+              <Link
+                to="/receipts?action=new"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted sm:px-3.5 sm:text-sm"
+              >
+                <Upload className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                Upload receipt
+              </Link>
+            </>
+          )}
         </div>
       </section>
 
       {/* Date Range Filter */}
       <section
         aria-label="Dashboard date range"
-        className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4 shadow-card sm:grid-cols-2 sm:items-end"
+        className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-card"
       >
-        <div>
-          <span id="dashboard-from-date" className="mb-1.5 block text-xs font-medium text-foreground">
-            From date
-          </span>
-          <DatePicker
-            value={fromDate}
-            onChange={setFromDate}
-            ariaLabelledBy="dashboard-from-date"
-            placeholder="All dates"
-            clearable
-            maxDate={toDate ? new Date(`${toDate}T00:00:00`) : undefined}
-          />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Date range
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                ["all", "All time"],
+                ["thisMonth", "This month"],
+                ["last30", "Last 30 days"],
+                ["thisYear", "This year"],
+              ] as const
+            ).map(([preset, label]) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => applyPreset(preset)}
+                className={cn(
+                  "min-h-8 rounded-lg border px-2.5 text-xs font-medium transition-colors",
+                  preset === "all" && !fromDate && !toDate
+                    ? "border-brand bg-brand-soft text-brand"
+                    : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div>
-          <span id="dashboard-to-date" className="mb-1.5 block text-xs font-medium text-foreground">
-            To date
-          </span>
-          <DatePicker
-            value={toDate}
-            onChange={setToDate}
-            ariaLabelledBy="dashboard-to-date"
-            placeholder="All dates"
-            clearable
-            minDate={fromDate ? new Date(`${fromDate}T00:00:00`) : undefined}
-          />
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
+          <div>
+            <span id="dashboard-from-date" className="mb-1.5 block text-xs font-medium text-foreground">
+              From date
+            </span>
+            <DatePicker
+              value={fromDate}
+              onChange={(val) => updateDateRange(val, toDate)}
+              ariaLabelledBy="dashboard-from-date"
+              placeholder="All dates"
+              clearable
+              maxDate={toDate ? new Date(`${toDate}T00:00:00`) : undefined}
+            />
+          </div>
+          <div>
+            <span id="dashboard-to-date" className="mb-1.5 block text-xs font-medium text-foreground">
+              To date
+            </span>
+            <DatePicker
+              value={toDate}
+              onChange={(val) => updateDateRange(fromDate, val)}
+              ariaLabelledBy="dashboard-to-date"
+              placeholder="All dates"
+              clearable
+              align="right"
+              minDate={fromDate ? new Date(`${fromDate}T00:00:00`) : undefined}
+            />
+          </div>
         </div>
-        {(fromDate || toDate) && (
-          <button
-            type="button"
-            onClick={() => {
-              setFromDate("");
-              setToDate("");
-            }}
-            className="min-h-9 justify-self-start rounded-xl border border-border bg-background px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:col-span-2"
-          >
-            Clear date range
-          </button>
-        )}
       </section>
 
       {/* 2. House Overview & Stage Milestones */}
@@ -396,9 +561,12 @@ export default function DashboardPage() {
 
           <CardContent className="space-y-3 pt-5">
             {currentStage && (
-              <div className="flex flex-col gap-3 rounded-xl border border-primary/20 bg-brand-soft/65 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <Link
+                to={`/construction?open=${encodeURIComponent(currentStage.id)}`}
+                className="group flex flex-col gap-3 rounded-xl border border-primary/20 bg-brand-soft/65 p-4 transition-colors hover:border-brand/45 hover:bg-brand-soft sm:flex-row sm:items-center sm:justify-between"
+              >
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-xs">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-xs transition-transform group-hover:scale-105">
                     <Hammer className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
@@ -410,14 +578,11 @@ export default function DashboardPage() {
                     </p>
                   </div>
                 </div>
-                <Link
-                  to="/construction"
-                  className="inline-flex min-h-9 w-fit shrink-0 items-center gap-1 text-xs font-semibold text-brand hover:underline"
-                >
-                  View stages
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
+                <span className="inline-flex min-h-9 w-fit shrink-0 items-center gap-1 text-xs font-semibold text-brand group-hover:underline">
+                  View stage
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </span>
+              </Link>
             )}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -437,6 +602,7 @@ export default function DashboardPage() {
             subtitle="Payments + other expenses"
             icon={Wallet}
             tone="brand"
+            to={`/payments${rangeSuffix}`}
           />
           <StatCard
             title="Total Paid"
@@ -444,6 +610,7 @@ export default function DashboardPage() {
             subtitle={`${dashboard.activity.paymentCount} ${dashboard.activity.paymentCount === 1 ? "payment" : "payments"} recorded`}
             icon={Banknote}
             tone="success"
+            to={`/payments${rangeSuffix}`}
           />
           <StatCard
             title="Other Expenses"
@@ -451,6 +618,7 @@ export default function DashboardPage() {
             subtitle={`${dashboard.activity.expenseCount} ${dashboard.activity.expenseCount === 1 ? "expense" : "expenses"} recorded`}
             icon={ReceiptText}
             tone="default"
+            to={`/expenses${rangeSuffix}`}
           />
           <StatCard
             title="Outstanding Amount"
@@ -458,6 +626,7 @@ export default function DashboardPage() {
             subtitle="Contractors + suppliers"
             icon={CircleDollarSign}
             tone={dashboard.financial.outstanding.total > 0 ? "warning" : "success"}
+            to="/contracts?status=ACTIVE"
           />
         </div>
       </MotionSection>
@@ -473,25 +642,34 @@ export default function DashboardPage() {
             <Badge variant={healthMeta.variant}>{healthMeta.label}</Badge>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-border/70 bg-muted/35 p-3">
+            <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 xl:grid-cols-3">
+              <Link
+                to={`/payments${rangeSuffix}`}
+                className="min-w-0 rounded-xl border border-border/70 bg-muted/35 p-3 transition-colors hover:border-brand/40 hover:bg-muted/60"
+              >
                 <p className="text-xs text-muted-foreground">Spent</p>
-                <p className="tabular-nums mt-1 text-base font-bold text-foreground">
+                <p className="tabular-nums mt-1 break-words text-sm font-bold text-foreground sm:text-base">
                   {formatCurrency(dashboard.financialHealth.totalSpent)}
                 </p>
-              </div>
-              <div className="rounded-xl border border-border/70 bg-muted/35 p-3">
+              </Link>
+              <Link
+                to={`/payments${rangeSuffix}`}
+                className="min-w-0 rounded-xl border border-border/70 bg-muted/35 p-3 transition-colors hover:border-brand/40 hover:bg-muted/60"
+              >
                 <p className="text-xs text-muted-foreground">Paid</p>
-                <p className="tabular-nums mt-1 text-base font-bold text-foreground">
+                <p className="tabular-nums mt-1 break-words text-sm font-bold text-foreground sm:text-base">
                   {formatCurrency(dashboard.financialHealth.totalPaid)}
                 </p>
-              </div>
-              <div className="rounded-xl border border-border/70 bg-muted/35 p-3">
+              </Link>
+              <Link
+                to="/contracts?status=ACTIVE"
+                className="min-w-0 rounded-xl border border-border/70 bg-muted/35 p-3 transition-colors hover:border-brand/40 hover:bg-muted/60 min-[420px]:col-span-2 xl:col-span-1"
+              >
                 <p className="text-xs text-muted-foreground">Outstanding</p>
-                <p className="tabular-nums mt-1 text-base font-bold text-foreground">
+                <p className="tabular-nums mt-1 break-words text-sm font-bold text-foreground sm:text-base">
                   {formatCurrency(dashboard.financialHealth.totalOutstanding)}
                 </p>
-              </div>
+              </Link>
             </div>
           </CardContent>
         </Card>
@@ -506,7 +684,7 @@ export default function DashboardPage() {
             </div>
             {dashboard.verification.needsVerification > 0 ? (
               <Link
-                to="/payments"
+                to="/payments?verificationStatus=NEEDS_VERIFICATION"
                 className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted sm:min-h-9"
               >
                 Review
@@ -518,20 +696,26 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-emerald-200/70 bg-success-soft/60 p-3">
+              <Link
+                to="/payments?verificationStatus=VERIFIED"
+                className="rounded-xl border border-emerald-200/70 bg-success-soft/60 p-3 transition-colors hover:border-emerald-400"
+              >
                 <p className="text-xs font-medium text-success-foreground">Verified amount</p>
                 <p className="tabular-nums mt-1 text-base font-bold text-foreground">
                   {formatCurrency(dashboard.verification.verifiedAmount)}
                 </p>
-              </div>
-              <div className="rounded-xl border border-amber-200/70 bg-warning-soft/60 p-3">
+              </Link>
+              <Link
+                to="/payments?verificationStatus=NEEDS_VERIFICATION"
+                className="rounded-xl border border-amber-200/70 bg-warning-soft/60 p-3 transition-colors hover:border-amber-400"
+              >
                 <p className="text-xs font-medium text-warning-foreground">
                   Needs verification ({dashboard.verification.needsVerification})
                 </p>
                 <p className="tabular-nums mt-1 text-base font-bold text-foreground">
                   {formatCurrency(dashboard.verification.needsVerificationAmount)}
                 </p>
-              </div>
+              </Link>
             </div>
           </CardContent>
         </Card>
@@ -624,23 +808,30 @@ export default function DashboardPage() {
           </CardHeader>
 
           <CardContent className="space-y-5">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="tabular-nums text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <div className="flex flex-wrap items-end justify-between gap-2.5 sm:gap-3">
+              <div className="min-w-0">
+                <p className="tabular-nums break-words text-xl font-bold tracking-tight text-foreground min-[360px]:text-2xl sm:text-3xl">
                   {formatCurrency(dashboard.budget.spent)}
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">Total spent so far</p>
               </div>
 
-              <div className="text-right">
-                <p className="tabular-nums text-lg font-bold text-foreground">
+              <div className="text-left sm:text-right">
+                <p className="tabular-nums text-base font-bold text-foreground sm:text-lg">
                   {dashboard.budget.utilization.againstMaximum.toFixed(1)}%
                 </p>
                 <p className="text-xs text-muted-foreground">of maximum budget</p>
               </div>
             </div>
 
-            <div className="h-3 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-3 overflow-hidden rounded-full bg-muted"
+              role="progressbar"
+              aria-label="Maximum budget utilization"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(Math.min(Math.max(dashboard.budget.utilization.againstMaximum, 0), 100))}
+            >
               <div
                 className={cn(
                   "h-full rounded-full transition-all duration-500",
@@ -679,25 +870,34 @@ export default function DashboardPage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-border/70 bg-muted/35 p-3">
+            <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 xl:grid-cols-3">
+              <Link
+                to="/house"
+                className="min-w-0 rounded-xl border border-border/70 bg-muted/35 p-3 transition-colors hover:border-brand/40 hover:bg-muted/60"
+              >
                 <p className="text-xs text-muted-foreground">Minimum budget</p>
-                <p className="tabular-nums mt-1 text-sm font-semibold text-foreground">
+                <p className="tabular-nums mt-1 break-words text-sm font-semibold text-foreground">
                   {formatCurrency(dashboard.budget.minimum)}
                 </p>
-              </div>
-              <div className="rounded-xl border border-border/70 bg-muted/35 p-3">
+              </Link>
+              <Link
+                to="/house"
+                className="min-w-0 rounded-xl border border-border/70 bg-muted/35 p-3 transition-colors hover:border-brand/40 hover:bg-muted/60"
+              >
                 <p className="text-xs text-muted-foreground">Maximum budget</p>
-                <p className="tabular-nums mt-1 text-sm font-semibold text-foreground">
+                <p className="tabular-nums mt-1 break-words text-sm font-semibold text-foreground">
                   {formatCurrency(dashboard.budget.maximum)}
                 </p>
-              </div>
-              <div className="rounded-xl border border-border/70 bg-muted/35 p-3">
+              </Link>
+              <Link
+                to={`/material-receipts${rangeSuffix}`}
+                className="min-w-0 rounded-xl border border-border/70 bg-muted/35 p-3 transition-colors hover:border-brand/40 hover:bg-muted/60 min-[420px]:col-span-2 xl:col-span-1"
+              >
                 <p className="text-xs text-muted-foreground">Material value received</p>
-                <p className="tabular-nums mt-1 text-sm font-semibold text-foreground">
+                <p className="tabular-nums mt-1 break-words text-sm font-semibold text-foreground">
                   {formatCurrency(dashboard.financial.totalMaterialReceived)}
                 </p>
-              </div>
+              </Link>
             </div>
           </CardContent>
         </Card>
@@ -707,7 +907,7 @@ export default function DashboardPage() {
             <div className="min-w-0">
               <CardTitle>Construction progress</CardTitle>
               <CardDescription>
-                {dashboard.construction.completedStages}/{dashboard.construction.totalStages} stages completed
+                {dashboard.construction.completedStages}/{dashboard.stages.total} stages completed
               </CardDescription>
             </div>
             <span className="tabular-nums shrink-0 text-xl font-bold text-brand">
@@ -730,19 +930,31 @@ export default function DashboardPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-lg bg-success-soft/70 px-2.5 py-1.5 text-success-foreground">
+            <div className="grid grid-cols-1 gap-2 text-xs min-[340px]:grid-cols-2">
+              <Link
+                to="/construction?status=COMPLETED"
+                className="rounded-lg bg-success-soft/70 px-2.5 py-1.5 text-success-foreground transition-opacity hover:opacity-85"
+              >
                 Completed: <strong className="tabular-nums">{dashboard.construction.completedStages}</strong>
-              </div>
-              <div className="rounded-lg bg-brand-soft/80 px-2.5 py-1.5 text-brand">
+              </Link>
+              <Link
+                to="/construction?status=IN_PROGRESS"
+                className="rounded-lg bg-brand-soft/80 px-2.5 py-1.5 text-brand transition-opacity hover:opacity-85"
+              >
                 In progress: <strong className="tabular-nums">{dashboard.construction.inProgressStages}</strong>
-              </div>
-              <div className="rounded-lg bg-muted px-2.5 py-1.5 text-muted-foreground">
+              </Link>
+              <Link
+                to="/construction?status=NOT_STARTED"
+                className="rounded-lg bg-muted px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+              >
                 Not started: <strong className="tabular-nums">{dashboard.construction.notStartedStages}</strong>
-              </div>
-              <div className="rounded-lg bg-warning-soft/70 px-2.5 py-1.5 text-warning-foreground">
+              </Link>
+              <Link
+                to="/construction?status=ON_HOLD"
+                className="rounded-lg bg-warning-soft/70 px-2.5 py-1.5 text-warning-foreground transition-opacity hover:opacity-85"
+              >
                 On hold: <strong className="tabular-nums">{dashboard.construction.onHoldStages}</strong>
-              </div>
+              </Link>
             </div>
 
             <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
@@ -776,12 +988,28 @@ export default function DashboardPage() {
           <div className="min-w-0">
             <CardTitle>Recent transactions</CardTitle>
             <CardDescription>
-              Latest payments and other expenses across the project.
+              Latest payments and other expenses across the project. Click any item to open details.
             </CardDescription>
           </div>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-            <CalendarDays className="h-4 w-4" aria-hidden="true" />
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={`/payments${rangeSuffix}`}
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              All payments
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+            <Link
+              to={`/expenses${rangeSuffix}`}
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              All expenses
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+            <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground sm:flex">
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
         </CardHeader>
 
         <CardContent>

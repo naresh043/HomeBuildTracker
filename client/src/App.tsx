@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { MotionConfig } from "motion/react";
 import { useLocation } from "react-router-dom";
+import { toast } from "sonner";
 
 import AppRoutes from "@/routes/AppRoutes";
 import { PwaProvider } from "@/components/pwa/PwaContext";
 import { PwaStatusDock } from "@/components/pwa/PwaStatusDock";
-import { initializeAuth } from "@/features/auth/authSlice";
+import { initializeAuth, resetAuthState } from "@/features/auth/authSlice";
 import { loadUiPreferences } from "@/lib/preferences";
+import { queryClient } from "@/lib/queryClient";
 import { useAppDispatch } from "@/store/hooks";
 
 const APP_SHELL_PREFIXES = [
@@ -37,6 +39,18 @@ function App() {
 
   useEffect(() => {
     void dispatch(initializeAuth());
+  }, [dispatch]);
+
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      dispatch(resetAuthState());
+      queryClient.clear();
+      toast.info("Your session has expired. Please sign in again.");
+    };
+    window.addEventListener("hbt-auth-expired", handleAuthExpired);
+    return () => {
+      window.removeEventListener("hbt-auth-expired", handleAuthExpired);
+    };
   }, [dispatch]);
 
   useEffect(() => {

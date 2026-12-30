@@ -43,10 +43,10 @@ export interface UpdateVendorRequest {
   name?: string;
   type?: VendorType;
   status?: VendorStatus;
-  phone?: string;
-  email?: string;
-  address?: string;
-  notes?: string;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  notes?: string | null;
 }
 
 export interface VendorResponse {
@@ -89,6 +89,7 @@ export interface VendorListParams {
   page?: number;
   limit?: number;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
   q?: string;
   type?: VendorType;
   status?: VendorStatus;

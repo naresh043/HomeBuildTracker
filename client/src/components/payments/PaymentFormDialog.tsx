@@ -21,6 +21,7 @@ interface PaymentFormDialogProps {
   supplierAgreements?: SupplierAgreement[];
   vendorNames?: Map<string, string>;
   currentUserId: string;
+  prefill?: Partial<PaymentFormValues>;
   optionsLoading: boolean;
   optionsError?: string;
   isSubmitting: boolean;
@@ -37,6 +38,7 @@ export default function PaymentFormDialog({
   supplierAgreements,
   vendorNames,
   currentUserId,
+  prefill,
   optionsLoading,
   optionsError,
   isSubmitting,
@@ -61,6 +63,7 @@ export default function PaymentFormDialog({
         supplierAgreements={supplierAgreements}
         vendorNames={vendorNames}
         currentUserId={currentUserId}
+        prefill={prefill}
         isSubmitting={isSubmitting}
         optionsLoading={optionsLoading}
         optionsError={optionsError}

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Link2, Loader2 } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
-import { fieldInputClass } from "@/components/ui/form-controls";
+import { SearchInput, fieldInputClass } from "@/components/ui/form-controls";
 import { getPayments } from "@/api/payments.api";
 import { getMaterialReceipts } from "@/api/material-receipts.api";
 import { getExpenses } from "@/api/expenses.api";
@@ -29,14 +29,16 @@ export default function ReceiptLinkDialog({
 }: Props) {
   const [kind, setKind] = useState<Kind>("payment");
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
 
   const results = useQuery({
-    queryKey: ["receipts", "link-options", kind, page],
+    queryKey: ["receipts", "link-options", kind, page, search.trim()],
     enabled: Boolean(receipt),
     queryFn: async () => {
+      const q = search.trim() || undefined;
       if (kind === "payment") {
-        const r = await getPayments({ page, limit: pageLimit, hasReceipt: false });
+        const r = await getPayments({ page, limit: pageLimit, hasReceipt: false, q });
         return {
           options: r.data.items.map((x: Payment) => ({
             id: x.id,
@@ -46,7 +48,7 @@ export default function ReceiptLinkDialog({
         };
       }
       if (kind === "expense") {
-        const r = await getExpenses({ page, limit: pageLimit, hasReceipt: false });
+        const r = await getExpenses({ page, limit: pageLimit, hasReceipt: false, q });
         return {
           options: r.data.items.map((x: Expense) => ({
             id: x.id,
@@ -55,14 +57,12 @@ export default function ReceiptLinkDialog({
           pages: r.data.pagination.totalPages,
         };
       }
-      const r = await getMaterialReceipts({ page, limit: pageLimit });
+      const r = await getMaterialReceipts({ page, limit: pageLimit, hasReceipt: false, q });
       return {
-        options: r.data.items
-          .filter((x: MaterialReceipt) => !x.receiptId)
-          .map((x: MaterialReceipt) => ({
-            id: x.id,
-            label: `${x.receiptNo} · ₹${x.totalAmount.toLocaleString("en-IN")} · ${new Date(x.date).toLocaleDateString("en-IN")}`,
-          })),
+        options: r.data.items.map((x: MaterialReceipt) => ({
+          id: x.id,
+          label: `${x.receiptNo} · ₹${x.totalAmount.toLocaleString("en-IN")} · ${new Date(x.date).toLocaleDateString("en-IN")}`,
+        })),
         pages: r.data.pagination.totalPages,
       };
     },
@@ -110,24 +110,41 @@ export default function ReceiptLinkDialog({
       }
     >
       <div className="space-y-3">
-        <div>
-          <label className="mb-1.5 block text-sm font-medium" htmlFor="receipt-link-kind">
-            Transaction type
-          </label>
-          <select
-            id="receipt-link-kind"
-            value={kind}
-            onChange={(e) => {
-              setKind(e.target.value as Kind);
-              setPage(1);
-              setSelected("");
-            }}
-            className={fieldInputClass}
-          >
-            <option value="payment">Payment</option>
-            <option value="materialReceipt">Material Receipt</option>
-            <option value="expense">Expense</option>
-          </select>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium" htmlFor="receipt-link-kind">
+              Transaction type
+            </label>
+            <select
+              id="receipt-link-kind"
+              value={kind}
+              onChange={(e) => {
+                setKind(e.target.value as Kind);
+                setPage(1);
+                setSelected("");
+              }}
+              className={fieldInputClass}
+            >
+              <option value="payment">Payment</option>
+              <option value="materialReceipt">Material Receipt</option>
+              <option value="expense">Expense</option>
+            </select>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium" htmlFor="receipt-link-search">
+              Search
+            </label>
+            <SearchInput
+              id="receipt-link-search"
+              value={search}
+              onChange={(value) => {
+                setSearch(value);
+                setPage(1);
+                setSelected("");
+              }}
+              placeholder="Number or notes..."
+            />
+          </div>
         </div>
 
         <p className="text-xs text-muted-foreground">

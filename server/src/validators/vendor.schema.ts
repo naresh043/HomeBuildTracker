@@ -18,9 +18,6 @@ const emptyObjectSchema = z.preprocess(
   z.object({}).strict(),
 );
 
-const optionalTrimmedString = (max: number) =>
-  z.string().trim().max(max).optional();
-
 const phoneSchema = z
   .string()
   .trim()
@@ -62,9 +59,9 @@ export const createVendorBodySchema = z
       .max(254, "Email cannot exceed 254 characters")
       .optional(),
 
-    address: optionalTrimmedString(500),
+    address: z.string().trim().max(500).optional(),
 
-    notes: optionalTrimmedString(2000),
+    notes: z.string().trim().max(2000).optional(),
   })
   .strict();
 
@@ -100,18 +97,19 @@ export const updateVendorBodySchema = z
 
     status: z.enum([VENDOR_STATUS.ACTIVE, VENDOR_STATUS.INACTIVE]).optional(),
 
-    phone: phoneSchema.optional(),
+    phone: phoneSchema.nullable().optional(),
 
     email: z
       .string()
       .trim()
       .email("Invalid email address")
       .max(254, "Email cannot exceed 254 characters")
+      .nullable()
       .optional(),
 
-    address: optionalTrimmedString(500),
+    address: z.string().trim().max(500).nullable().optional(),
 
-    notes: optionalTrimmedString(2000),
+    notes: z.string().trim().max(2000).nullable().optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, {
@@ -156,6 +154,11 @@ export const listVendorsQuerySchema = z
     status: z.enum([VENDOR_STATUS.ACTIVE, VENDOR_STATUS.INACTIVE]).optional(),
 
     includeDeleted: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
+
+    deletedOnly: z
       .enum(["true", "false"])
       .default("false")
       .transform((value) => value === "true"),
@@ -215,6 +218,28 @@ export const listVendorsSchema = z
     body: emptyObjectSchema,
     params: emptyObjectSchema,
     query: listVendorsQuerySchema,
+  })
+  .strict();
+
+/**
+ * GET /api/vendors/active
+ */
+export const activeVendorsSchema = z
+  .object({
+    body: emptyObjectSchema,
+    params: emptyObjectSchema,
+    query: z
+      .object({
+        type: z
+          .enum([
+            VENDOR_TYPE.CONTRACTOR,
+            VENDOR_TYPE.MATERIAL_SUPPLIER,
+            VENDOR_TYPE.SERVICE_PROVIDER,
+            VENDOR_TYPE.OTHER,
+          ])
+          .optional(),
+      })
+      .strict(),
   })
   .strict();
 

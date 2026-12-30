@@ -22,7 +22,7 @@ export function CardHeader({
 }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex flex-col space-y-1.5 p-5 pb-3.5 sm:p-6 sm:pb-4", className)}
+      className={cn("flex min-w-0 flex-col space-y-1.5 p-4 pb-3 sm:p-6 sm:pb-4", className)}
       {...props}
     />
   );
@@ -34,7 +34,7 @@ export function CardTitle({
 }: HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn("text-lg font-semibold leading-snug tracking-tight text-foreground sm:text-xl", className)}
+      className={cn("break-words text-base font-semibold leading-snug tracking-tight text-foreground sm:text-xl", className)}
       {...props}
     />
   );
@@ -46,7 +46,7 @@ export function CardDescription({
 }: HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
-      className={cn("text-sm leading-relaxed text-muted-foreground", className)}
+      className={cn("break-words text-xs leading-relaxed text-muted-foreground sm:text-sm", className)}
       {...props}
     />
   );
@@ -56,7 +56,7 @@ export function CardContent({
   className,
   ...props
 }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("p-5 pt-0 sm:p-6 sm:pt-0", className)} {...props} />;
+  return <div className={cn("min-w-0 p-4 pt-0 sm:p-6 sm:pt-0", className)} {...props} />;
 }
 
 export function CardFooter({

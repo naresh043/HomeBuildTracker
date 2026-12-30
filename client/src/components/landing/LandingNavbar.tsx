@@ -66,7 +66,7 @@ export default function LandingNavbar({
         className="h-[2.5px] w-full bg-gradient-to-r from-[#6F1029] via-[#7B1530] to-[#B9A17D]"
       />
 
-      <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[64px] max-w-7xl items-center justify-between gap-2.5 px-3 sm:h-[68px] sm:gap-4 sm:px-6 lg:px-8">
         {/* Left Branding */}
         <button
           type="button"

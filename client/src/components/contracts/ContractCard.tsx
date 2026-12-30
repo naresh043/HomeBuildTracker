@@ -1,4 +1,5 @@
-import { Eye, Loader2, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Eye, Loader2, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useIsGuest } from "@/features/auth/useIsGuest";
@@ -46,19 +47,35 @@ export default function ContractCard({
   return (
     <article
       className={cn(
-        "flex h-full min-w-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:shadow-card-hover sm:p-5",
+        "flex h-full min-w-0 cursor-pointer flex-col rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:shadow-card-hover sm:p-5",
         contract.isDeleted && "border-destructive/30 bg-muted/35 opacity-85",
       )}
+      onClick={() => onDetails(contract)}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onDetails(contract);
+        }
+      }}
+      role="button"
+      tabIndex={0}
     >
-      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2.5 min-[360px]:flex-nowrap min-[360px]:gap-3">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2.5 min-[460px]:flex-nowrap sm:gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-muted-foreground">
             Started {formatContractDate(contract.startDate)}
           </p>
-          <h2 className="mt-1 truncate text-base font-semibold text-foreground">
-            {vendorName}
+          <h2 className="mt-1 line-clamp-2 break-words text-base font-semibold leading-snug text-foreground">
+            <Link
+              to={`/vendors?open=${encodeURIComponent(contract.vendorId)}`}
+              onClick={(event) => event.stopPropagation()}
+              className="hover:text-brand hover:underline"
+            >
+              {vendorName}
+            </Link>
           </h2>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground sm:text-sm">
+          <p className="mt-0.5 break-words text-xs text-muted-foreground sm:text-sm">
             {CONTRACT_TYPE_LABELS[contract.contractType]} ·{" "}
             {CONTRACT_RATE_UNIT_LABELS[contract.rateUnit]}
           </p>
@@ -70,6 +87,7 @@ export default function ContractCard({
               ? "danger"
               : STATUS_BADGE_VARIANT[contract.status]
           }
+          className="shrink-0"
         >
           {contract.isDeleted
             ? "Archived"
@@ -77,14 +95,14 @@ export default function ContractCard({
         </Badge>
       </div>
 
-      <div className="mt-4 flex-1 rounded-xl border border-border/70 bg-muted/35 p-4">
+      <div className="mt-4 flex-1 rounded-xl border border-border/70 bg-muted/35 p-3.5 sm:p-4">
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           Estimated contract value
         </p>
-        <p className="mt-1 text-xl font-bold tracking-tight text-foreground tabular-nums">
+        <p className="mt-1 break-words text-lg font-bold tracking-tight text-foreground tabular-nums min-[360px]:text-xl">
           {formatContractCurrency(contract.estimatedAmount)}
         </p>
-        <p className="mt-1.5 text-xs sm:text-[13px] text-muted-foreground tabular-nums">
+        <p className="mt-1.5 break-words text-xs text-muted-foreground tabular-nums sm:text-[13px]">
           Rate {formatContractCurrency(contract.rate)}
           {contract.measurement === null ? " fixed" : ` × ${contract.measurement}`}{" "}
           · Advance {formatContractCurrency(contract.advanceAmount)}
@@ -105,17 +123,32 @@ export default function ContractCard({
         )}
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => onDetails(contract)}
-          aria-label={`View ${vendorName} contract details`}
-        >
-          <Eye className="h-4 w-4" aria-hidden="true" />
-          Details
-        </Button>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={(event) => {
+              event.stopPropagation();
+              onDetails(contract);
+            }}
+            aria-label={`View ${vendorName} contract details`}
+          >
+            <Eye className="h-4 w-4" aria-hidden="true" />
+            Details
+          </Button>
+          {!isGuest && !contract.isDeleted && (
+            <Link
+              to={`/payments?action=new&paymentType=CONTRACT_PAYMENT&vendorId=${encodeURIComponent(contract.vendorId)}&relatedContractId=${encodeURIComponent(contract.id)}`}
+              onClick={(event) => event.stopPropagation()}
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-brand transition-colors hover:bg-brand-soft/60"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Pay
+            </Link>
+          )}
+        </div>
 
         {isGuest ? null : contract.isDeleted ? (
           <Button
@@ -123,7 +156,10 @@ export default function ContractCard({
             variant="outline"
             size="sm"
             disabled={isRestoring}
-            onClick={() => onRestore(contract)}
+            onClick={(event) => {
+              event.stopPropagation();
+              onRestore(contract);
+            }}
           >
             {isRestoring ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -138,7 +174,10 @@ export default function ContractCard({
               type="button"
               variant="ghost"
               size="icon-sm"
-              onClick={() => onEdit(contract)}
+              onClick={(event) => {
+                event.stopPropagation();
+                onEdit(contract);
+              }}
               aria-label={`Edit ${vendorName} contract`}
             >
               <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -147,7 +186,10 @@ export default function ContractCard({
               type="button"
               variant="ghost"
               size="icon-sm"
-              onClick={() => onDelete(contract)}
+              onClick={(event) => {
+                event.stopPropagation();
+                onDelete(contract);
+              }}
               aria-label={`Delete ${vendorName} contract`}
               className="text-destructive hover:bg-destructive/10 hover:text-destructive"
             >

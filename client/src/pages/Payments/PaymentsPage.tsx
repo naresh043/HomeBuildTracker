@@ -1,5 +1,7 @@
 import axios from "axios";
+import { X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import PaymentDeleteDialog from "@/components/payments/PaymentDeleteDialog";
@@ -12,6 +14,7 @@ import PaymentHeader from "@/components/payments/PaymentHeader";
 import PaymentList from "@/components/payments/PaymentList";
 import PaymentLoadingState from "@/components/payments/PaymentLoadingState";
 import { PaginationBar, UpdatingBanner } from "@/components/ui/states";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import { useContractsQuery } from "@/features/contracts/contract.queries";
 import {
   useCreatePaymentMutation,
@@ -20,7 +23,10 @@ import {
   useUpdatePaymentMutation,
   useVerifyPaymentMutation,
 } from "@/features/payments/payment.mutations";
-import { usePaymentsQuery } from "@/features/payments/payment.queries";
+import {
+  usePaymentQuery,
+  usePaymentsQuery,
+} from "@/features/payments/payment.queries";
 import type { PaymentFormValues } from "@/features/payments/payment.schema";
 import type {
   Payment,
@@ -44,6 +50,25 @@ import { useAppSelector } from "@/store/hooks";
 
 const PAGE_SIZE = 10;
 
+const VALID_PAYMENT_TYPES = new Set<PaymentType>([
+  "ADVANCE",
+  "CONTRACT_PAYMENT",
+  "MATERIAL_PAYMENT",
+  "SERVICE_PAYMENT",
+  "OTHER",
+]);
+const VALID_METHODS = new Set<PaymentMethod>([
+  "CASH",
+  "UPI",
+  "BANK",
+  "CHEQUE",
+  "OTHER",
+]);
+const VALID_VERIFICATION = new Set<VerificationStatus>([
+  "NEEDS_VERIFICATION",
+  "VERIFIED",
+]);
+
 const getMutationErrorMessage = (error: unknown, fallback: string): string => {
   if (axios.isAxiosError<{ message?: string }>(error)) {
     return error.response?.data?.message ?? fallback;
@@ -53,17 +78,87 @@ const getMutationErrorMessage = (error: unknown, fallback: string): string => {
 
 export default function PaymentsPage() {
   const user = useAppSelector((state) => state.auth.user);
-  const [search, setSearch] = useState("");
-  const [paymentType, setPaymentType] = useState<PaymentType | "">("");
-  const [method, setMethod] = useState<PaymentMethod | "">("");
-  const [hasReceipt, setHasReceipt] = useState<"" | "true" | "false">("");
-  const [verificationStatus, setVerificationStatus] = useState<VerificationStatus | "">("");
-  const [includeDeleted, setIncludeDeleted] = useState(false);
+  const isGuest = useIsGuest();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [page, setPage] = useState(1);
-  const [formOpen, setFormOpen] = useState(false);
   const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
   const [deletingPayment, setDeletingPayment] = useState<Payment | null>(null);
-  const [detailPayment, setDetailPayment] = useState<Payment | null>(null);
+
+  const search = searchParams.get("q") ?? "";
+  const rawPaymentType = searchParams.get("paymentType") ?? "";
+  const paymentType: PaymentType | "" = VALID_PAYMENT_TYPES.has(
+    rawPaymentType as PaymentType,
+  )
+    ? (rawPaymentType as PaymentType)
+    : "";
+  const rawMethod = searchParams.get("method") ?? "";
+  const method: PaymentMethod | "" = VALID_METHODS.has(
+    rawMethod as PaymentMethod,
+  )
+    ? (rawMethod as PaymentMethod)
+    : "";
+  const rawHasReceipt = searchParams.get("hasReceipt") ?? "";
+  const hasReceipt: "" | "true" | "false" =
+    rawHasReceipt === "true" || rawHasReceipt === "false" ? rawHasReceipt : "";
+  const rawVerification = searchParams.get("verificationStatus") ?? "";
+  const verificationStatus: VerificationStatus | "" = VALID_VERIFICATION.has(
+    rawVerification as VerificationStatus,
+  )
+    ? (rawVerification as VerificationStatus)
+    : "";
+  const vendorId = searchParams.get("vendorId") ?? "";
+  const paidByUserId = searchParams.get("paidByUserId") ?? "";
+  const stageId = searchParams.get("stageId") ?? "";
+  const relatedContractId = searchParams.get("relatedContractId") ?? "";
+  const relatedSupplierAgreementId =
+    searchParams.get("relatedSupplierAgreementId") ?? "";
+  const fromDate = searchParams.get("fromDate") ?? "";
+  const toDate = searchParams.get("toDate") ?? "";
+  const includeDeleted = searchParams.get("deletedOnly") === "true";
+  const openId = searchParams.get("open") ?? "";
+  const actionNew = !isGuest && searchParams.get("action") === "new";
+  const formOpen = Boolean(editingPayment) || actionNew;
+
+  const updateParams = (
+    updates: Record<string, string | null | undefined>,
+    resetPageFlag = true,
+  ) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(updates)) {
+          if (value === undefined || value === null || value === "") {
+            next.delete(key);
+          } else {
+            next.set(key, value);
+          }
+        }
+        return next;
+      },
+      { replace: true },
+    );
+    if (resetPageFlag) setPage(1);
+  };
+
+  const prefill = useMemo<Partial<PaymentFormValues> | undefined>(() => {
+    if (!actionNew) return undefined;
+    const values: Partial<PaymentFormValues> = {};
+    if (vendorId) values.paidToVendorId = vendorId;
+    if (stageId) values.stageId = stageId;
+    if (paymentType) values.paymentType = paymentType;
+    if (relatedContractId) values.relatedContractId = relatedContractId;
+    if (relatedSupplierAgreementId) {
+      values.relatedSupplierAgreementId = relatedSupplierAgreementId;
+    }
+    return Object.keys(values).length ? values : undefined;
+  }, [
+    actionNew,
+    paymentType,
+    relatedContractId,
+    relatedSupplierAgreementId,
+    stageId,
+    vendorId,
+  ]);
 
   const params: PaymentQueryParams = {
     page,
@@ -73,7 +168,15 @@ export default function PaymentsPage() {
     method: method || undefined,
     hasReceipt: hasReceipt ? hasReceipt === "true" : undefined,
     verificationStatus: verificationStatus || undefined,
+    vendorId: vendorId || undefined,
+    paidByUserId: paidByUserId || undefined,
+    stageId: stageId || undefined,
+    relatedContractId: relatedContractId || undefined,
+    relatedSupplierAgreementId: relatedSupplierAgreementId || undefined,
+    fromDate: fromDate || undefined,
+    toDate: toDate || undefined,
     includeDeleted: includeDeleted || undefined,
+    deletedOnly: includeDeleted || undefined,
   };
 
   const paymentsQuery = usePaymentsQuery(params);
@@ -84,8 +187,16 @@ export default function PaymentsPage() {
     includeDeleted: true,
   });
   const stagesQuery = useStagesQuery(true);
-  const contractsQuery = useContractsQuery({ page: 1, limit: 100 });
-  const supplierAgreementsQuery = useSupplierAgreementsQuery({ page: 1, limit: 100 });
+  const contractsQuery = useContractsQuery({
+    page: 1,
+    limit: 100,
+    includeDeleted: true,
+  });
+  const supplierAgreementsQuery = useSupplierAgreementsQuery({
+    page: 1,
+    limit: 100,
+    includeDeleted: true,
+  });
 
   const createMutation = useCreatePaymentMutation();
   const updateMutation = useUpdatePaymentMutation();
@@ -93,12 +204,22 @@ export default function PaymentsPage() {
   const deleteMutation = useDeletePaymentMutation();
   const restoreMutation = useRestorePaymentMutation();
 
-  const payments = useMemo(() => {
-    const items = paymentsQuery.data?.data.items ?? [];
-    return includeDeleted
-      ? items.filter((pay) => pay.isDeleted)
-      : items.filter((pay) => !pay.isDeleted);
-  }, [paymentsQuery.data?.data.items, includeDeleted]);
+  const payments = useMemo(
+    () => paymentsQuery.data?.data.items ?? [],
+    [paymentsQuery.data?.data.items],
+  );
+
+  const matchedDetailPayment = useMemo(
+    () => (openId ? payments.find((item) => item.id === openId) : undefined),
+    [openId, payments],
+  );
+  const singlePaymentQuery = usePaymentQuery(
+    openId,
+    Boolean(openId && !matchedDetailPayment),
+  );
+  const detailPayment = openId
+    ? (matchedDetailPayment ?? singlePaymentQuery.data?.data ?? null)
+    : null;
 
   const pagination = paymentsQuery.data?.data.pagination;
   const activeVendors = (vendorsQuery.data?.data ?? []).filter(
@@ -186,12 +307,66 @@ export default function PaymentsPage() {
     [supplierAgreements, vendorNames],
   );
 
+  const extraFilterChips: Array<{ key: string; label: string }> = [];
+  if (vendorId) {
+    extraFilterChips.push({
+      key: "vendorId",
+      label: `Vendor: ${vendorNames.get(vendorId) ?? vendorId.slice(-6)}`,
+    });
+  }
+  if (stageId) {
+    extraFilterChips.push({
+      key: "stageId",
+      label: `Stage: ${stageNames.get(stageId) ?? stageId.slice(-6)}`,
+    });
+  }
+  if (paidByUserId) {
+    extraFilterChips.push({
+      key: "paidByUserId",
+      label:
+        paidByUserId === user?.id
+          ? `Paid by: ${user.name}`
+          : `Paid by: Member (${paidByUserId.slice(-6)})`,
+    });
+  }
+  if (relatedContractId) {
+    extraFilterChips.push({
+      key: "relatedContractId",
+      label: `Contract: ${contractLabels.get(relatedContractId) ?? relatedContractId.slice(-6)}`,
+    });
+  }
+  if (relatedSupplierAgreementId) {
+    extraFilterChips.push({
+      key: "relatedSupplierAgreementId",
+      label: `Agreement: ${agreementLabels.get(relatedSupplierAgreementId) ?? relatedSupplierAgreementId.slice(-6)}`,
+    });
+  }
+  if (fromDate) {
+    extraFilterChips.push({
+      key: "fromDate",
+      label: `From: ${formatPaymentDate(fromDate)}`,
+    });
+  }
+  if (toDate) {
+    extraFilterChips.push({
+      key: "toDate",
+      label: `To: ${formatPaymentDate(toDate)}`,
+    });
+  }
+
   const hasFilters = Boolean(
     search.trim() ||
       paymentType ||
       method ||
       hasReceipt ||
       verificationStatus ||
+      vendorId ||
+      paidByUserId ||
+      stageId ||
+      relatedContractId ||
+      relatedSupplierAgreementId ||
+      fromDate ||
+      toDate ||
       includeDeleted,
   );
   const optionsLoading =
@@ -212,24 +387,40 @@ export default function PaymentsPage() {
 
   const resetPage = () => setPage(1);
   const clearFilters = () => {
-    setSearch("");
-    setPaymentType("");
-    setMethod("");
-    setHasReceipt("");
-    setVerificationStatus("");
-    setIncludeDeleted(false);
-    resetPage();
+    updateParams({
+      q: null,
+      paymentType: null,
+      method: null,
+      hasReceipt: null,
+      verificationStatus: null,
+      vendorId: null,
+      paidByUserId: null,
+      stageId: null,
+      relatedContractId: null,
+      relatedSupplierAgreementId: null,
+      fromDate: null,
+      toDate: null,
+      deletedOnly: null,
+    });
   };
 
   const openCreate = () => {
     setEditingPayment(null);
-    setFormOpen(true);
+    updateParams({ action: "new" }, false);
+  };
+
+  const openDetails = (payment: Payment) => {
+    updateParams({ open: payment.id }, false);
+  };
+
+  const closeDetails = () => {
+    updateParams({ open: null }, false);
   };
 
   const closeForm = () => {
     if (!isSubmitting) {
-      setFormOpen(false);
       setEditingPayment(null);
+      if (actionNew) updateParams({ action: null }, false);
     }
   };
 
@@ -239,6 +430,7 @@ export default function PaymentsPage() {
       return;
     }
 
+    const trimmedRef = values.transactionReference?.trim();
     const commonPayload = {
       date: values.date,
       amount: values.amount,
@@ -250,9 +442,11 @@ export default function PaymentsPage() {
       ...(values.method === "UPI"
         ? {
             upiApp: values.upiApp,
-            transactionReference: values.transactionReference?.trim(),
+            transactionReference: trimmedRef,
           }
-        : {}),
+        : values.method !== "CASH" && trimmedRef
+          ? { transactionReference: trimmedRef }
+          : {}),
       ...(values.relatedContractId?.trim()
         ? { relatedContractId: values.relatedContractId.trim() }
         : {}),
@@ -267,6 +461,11 @@ export default function PaymentsPage() {
       if (editingPayment) {
         const payload = {
           ...commonPayload,
+          paidToVendorId: values.paidToVendorId || null,
+          stageId: values.stageId || null,
+          upiApp: values.method === "UPI" ? values.upiApp : null,
+          transactionReference:
+            values.method === "CASH" ? null : trimmedRef || null,
           notes: values.notes?.trim() || null,
           ...(values.relatedContractId?.trim()
             ? { relatedContractId: values.relatedContractId.trim() }
@@ -292,8 +491,8 @@ export default function PaymentsPage() {
         toast.success(`${response.data.paymentNo} recorded`);
         resetPage();
       }
-      setFormOpen(false);
       setEditingPayment(null);
+      if (actionNew) updateParams({ action: null }, false);
     } catch (error) {
       toast.error(getMutationErrorMessage(error, "Unable to save payment"));
     }
@@ -302,7 +501,6 @@ export default function PaymentsPage() {
   const handleVerify = async (payment: Payment) => {
     try {
       const response = await verifyMutation.mutateAsync(payment.id);
-      setDetailPayment(response.data);
       toast.success(`${response.data.paymentNo} verified`);
     } catch (error) {
       toast.error(getMutationErrorMessage(error, "Unable to verify payment"));
@@ -312,7 +510,7 @@ export default function PaymentsPage() {
   const handleRestore = async (payment: Payment) => {
     try {
       const response = await restoreMutation.mutateAsync(payment.id);
-      setDetailPayment(null);
+      if (openId === payment.id) closeDetails();
       toast.success(`${response.data.paymentNo} restored`);
     } catch (error) {
       toast.error(getMutationErrorMessage(error, "Unable to restore payment"));
@@ -324,7 +522,7 @@ export default function PaymentsPage() {
     try {
       const response = await deleteMutation.mutateAsync(deletingPayment.id);
       setDeletingPayment(null);
-      setDetailPayment(null);
+      if (openId === deletingPayment.id) closeDetails();
       toast(`${response.data.paymentNo} removed from the active list`, {
         action: {
           label: "Restore",
@@ -340,7 +538,7 @@ export default function PaymentsPage() {
   };
 
   return (
-    <MotionPage className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+    <MotionPage className="mx-auto w-full max-w-7xl space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8">
       <PaymentHeader count={pagination?.total ?? payments.length} onAdd={openCreate} />
 
       <PaymentFilters
@@ -350,32 +548,35 @@ export default function PaymentsPage() {
         hasReceipt={hasReceipt}
         verificationStatus={verificationStatus}
         includeDeleted={includeDeleted}
-        onSearchChange={(value) => {
-          setSearch(value);
-          resetPage();
-        }}
-        onPaymentTypeChange={(value) => {
-          setPaymentType(value);
-          resetPage();
-        }}
-        onMethodChange={(value) => {
-          setMethod(value);
-          resetPage();
-        }}
-        onReceiptChange={(value) => {
-          setHasReceipt(value);
-          resetPage();
-        }}
-        onVerificationChange={(value) => {
-          setVerificationStatus(value);
-          resetPage();
-        }}
-        onIncludeDeletedChange={(value) => {
-          setIncludeDeleted(value);
-          resetPage();
-        }}
+        onSearchChange={(value) => updateParams({ q: value })}
+        onPaymentTypeChange={(value) => updateParams({ paymentType: value })}
+        onMethodChange={(value) => updateParams({ method: value })}
+        onReceiptChange={(value) => updateParams({ hasReceipt: value })}
+        onVerificationChange={(value) =>
+          updateParams({ verificationStatus: value })
+        }
+        onIncludeDeletedChange={(value) =>
+          updateParams({ deletedOnly: value ? "true" : null })
+        }
         onClear={clearFilters}
       />
+
+      {extraFilterChips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {extraFilterChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={() => updateParams({ [chip.key]: null })}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-brand/30 bg-brand-soft px-3 py-1 text-xs font-medium text-brand transition-opacity hover:opacity-85"
+              title="Remove filter"
+            >
+              <span>{chip.label}</span>
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
 
       {paymentsQuery.isFetching && !paymentsQuery.isLoading && (
         <UpdatingBanner message="Updating payment results…" />
@@ -406,14 +607,18 @@ export default function PaymentsPage() {
             stageNames={stageNames}
             verifyingId={verifyMutation.isPending ? verifyMutation.variables : undefined}
             restoringId={restoreMutation.isPending ? restoreMutation.variables : undefined}
-            onDetails={setDetailPayment}
+            onDetails={openDetails}
             onEdit={(payment) => {
               setEditingPayment(payment);
-              setFormOpen(true);
             }}
             onVerify={(payment) => void handleVerify(payment)}
             onDelete={setDeletingPayment}
             onRestore={(payment) => void handleRestore(payment)}
+            onFilterType={(value) => updateParams({ paymentType: value })}
+            onFilterMethod={(value) => updateParams({ method: value })}
+            onFilterVerification={(value) =>
+              updateParams({ verificationStatus: value })
+            }
           />
 
           {pagination && (
@@ -434,6 +639,7 @@ export default function PaymentsPage() {
       <PaymentFormDialog
         open={formOpen}
         payment={editingPayment}
+        prefill={prefill}
         vendors={formVendors.map((vendor) => ({
           id: vendor._id,
           name: vendor.name,
@@ -489,13 +695,18 @@ export default function PaymentsPage() {
             ? agreementLabels.get(detailPayment.relatedSupplierAgreementId)
             : undefined
         }
-        isVerifying={verifyMutation.isPending}
-        isRestoring={restoreMutation.isPending}
-        onClose={() => setDetailPayment(null)}
+        isVerifying={
+          verifyMutation.isPending &&
+          verifyMutation.variables === detailPayment?.id
+        }
+        isRestoring={
+          restoreMutation.isPending &&
+          restoreMutation.variables === detailPayment?.id
+        }
+        onClose={closeDetails}
         onEdit={(payment) => {
+          closeDetails();
           setEditingPayment(payment);
-          setFormOpen(true);
-          setDetailPayment(null);
         }}
         onVerify={(payment) => void handleVerify(payment)}
         onDelete={setDeletingPayment}

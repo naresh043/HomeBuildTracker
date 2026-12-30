@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { isAxiosError } from "axios";
 import {
+  ArrowRight,
   Building2,
   CalendarDays,
   Home,
@@ -11,6 +12,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
@@ -201,7 +203,7 @@ function HouseOverview({
   const budgetMaxRupees = house.budgetMax / 100;
 
   return (
-    <MotionPage className="mx-auto w-full max-w-5xl space-y-5 p-4 sm:space-y-6 sm:p-6 lg:p-8">
+    <MotionPage className="mx-auto w-full max-w-5xl space-y-4 px-3 py-4 sm:space-y-6 sm:p-6 lg:p-8">
       <PageHeader
         title={house.name}
         description="Single house configuration, planned budget range, and floor layout."
@@ -213,7 +215,7 @@ function HouseOverview({
               type="button"
               onClick={onEdit}
               aria-label="Edit house configuration"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-tertiary sm:min-h-10"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-tertiary sm:min-h-10 sm:w-auto"
             >
               <Pencil className="h-4 w-4" aria-hidden="true" />
               Edit house
@@ -245,20 +247,35 @@ function HouseOverview({
           icon={<CalendarDays className="h-5 w-5 text-brand" aria-hidden="true" />}
           label="Construction Started"
           value={formatHouseDate(house.startDate)}
+          to="/construction"
         />
         <HouseInfoCard
           icon={<Wallet className="h-5 w-5 text-success" aria-hidden="true" />}
           label="Planned Budget Range"
           value={formatHouseBudgetRange(budgetMinRupees, budgetMaxRupees)}
+          to="/dashboard"
         />
       </section>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Current construction stage</CardTitle>
-          <CardDescription>
-            Select the active stage highlighted on the dashboard overview.
-          </CardDescription>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+          <div>
+            <CardTitle>Current construction stage</CardTitle>
+            <CardDescription>
+              Select the active stage highlighted on the dashboard overview.
+            </CardDescription>
+          </div>
+          <Link
+            to={
+              currentStageExists && house.currentStageId
+                ? `/construction?open=${encodeURIComponent(house.currentStageId)}`
+                : "/construction"
+            }
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+          >
+            Manage stages
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
         </CardHeader>
         <CardContent>
           {stagesQuery.isError ? (
@@ -504,26 +521,31 @@ function HouseInfoCard({
   icon,
   label,
   value,
+  to,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
+  to?: string;
 }) {
-  return (
-    <Card>
+  const card = (
+    <Card className={to ? "transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-card-hover" : undefined}>
       <CardContent className="flex items-center gap-3.5 pt-5">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted">
           {icon}
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-muted-foreground">{label}</p>
           <p className="tabular-nums mt-1 break-words text-sm font-semibold text-foreground sm:text-base">
             {value}
           </p>
         </div>
+        {to && <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
       </CardContent>
     </Card>
   );
+
+  return to ? <Link to={to}>{card}</Link> : card;
 }
 
 function FloorSection({ floor }: { floor: House["floors"][number] }) {
@@ -579,37 +601,42 @@ function HouseEmptyState({
   isInitializing: boolean;
   onInitialize: () => void;
 }) {
+  const isGuest = useIsGuest();
   const form = useForm<HouseInitializeFormValues>({
     resolver: zodResolver(houseInitializeSchema),
     defaultValues: { confirm: true },
   });
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto w-full max-w-5xl p-3 sm:p-6 lg:p-8">
       <form
         onSubmit={form.handleSubmit(onInitialize)}
-        className="rounded-3xl border border-dashed border-border bg-card p-8 text-center shadow-card sm:p-10"
+        className="rounded-3xl border border-dashed border-border bg-card p-5 text-center shadow-card sm:p-10"
       >
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand">
           <Home className="h-7 w-7" aria-hidden="true" />
         </div>
         <h1 className="mt-4 text-xl font-bold text-foreground">Set up your house</h1>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-          Initialize the default house configuration to start tracking construction stages, budgets, and expenses.
+          {isGuest
+            ? "House configuration has not been initialized in this workspace yet."
+            : "Initialize the default house configuration to start tracking construction stages, budgets, and expenses."}
         </p>
-        {form.formState.errors.confirm && (
+        {!isGuest && form.formState.errors.confirm && (
           <p role="alert" className="mt-3 text-sm text-destructive">
             {form.formState.errors.confirm.message}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={isInitializing}
-          className="mx-auto mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary disabled:opacity-60"
-        >
-          {isInitializing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-          {isInitializing ? "Initializing…" : "Initialize house"}
-        </button>
+        {!isGuest && (
+          <button
+            type="submit"
+            disabled={isInitializing}
+            className="mx-auto mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-tertiary disabled:opacity-60"
+          >
+            {isInitializing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {isInitializing ? "Initializing…" : "Initialize house"}
+          </button>
+        )}
       </form>
     </div>
   );

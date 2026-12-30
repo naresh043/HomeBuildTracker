@@ -1,5 +1,6 @@
 import { ClipboardList, Plus } from "lucide-react";
 import { EmptyState } from "@/components/ui/states";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 
 interface StageEmptyStateProps {
   title?: string;
@@ -16,13 +17,15 @@ export default function StageEmptyState({
   actionDisabled = false,
   onAction,
 }: StageEmptyStateProps) {
+  const isGuest = useIsGuest();
+
   return (
     <EmptyState
       icon={ClipboardList}
       title={title}
       description={description}
       action={
-        onAction ? (
+        !isGuest && onAction ? (
           <button
             type="button"
             disabled={actionDisabled}

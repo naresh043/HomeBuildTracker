@@ -15,6 +15,7 @@ import { createGuestDomainGuard } from "../middleware/guest.middleware";
 import { validate } from "../middleware/validate.middleware";
 
 import {
+  activeVendorsSchema,
   createVendorSchema,
   deleteVendorSchema,
   getVendorSchema,
@@ -35,7 +36,7 @@ router.get("/", validate(listVendorsSchema), listVendorsController);
 
 // GET /api/vendors/active
 // Must be before /:vendorId
-router.get("/active", getActiveVendorsController);
+router.get("/active", validate(activeVendorsSchema), getActiveVendorsController);
 
 // GET /api/vendors/:vendorId
 router.get("/:vendorId", validate(getVendorSchema), getVendorController);

@@ -11,6 +11,7 @@ import {
   verifyMaterialReceipt,
 } from "../services/materialReceipt.service";
 
+import { ApiError } from "../utils/ApiError";
 import { successResponse } from "../utils/response";
 
 const getValidated = (req: Request) => (req as any).validated;
@@ -28,7 +29,7 @@ export const createMaterialReceiptController = async (
     const { body } = getValidated(req);
 
     if (!req.user?._id) {
-      throw new Error("Authenticated user is required");
+      throw new ApiError(401, "Authenticated user is required", "UNAUTHENTICATED");
     }
 
     const createdBy = new Types.ObjectId(req.user._id);

@@ -17,6 +17,7 @@ export const contractFormSchema = z.object({
 }).superRefine((values, ctx) => {
   if (values.rateUnit === "LUMP_SUM" && values.measurement !== "") ctx.addIssue({ code: "custom", path: ["measurement"], message: "Measurement is not allowed for a lump-sum contract" });
   if (values.rateUnit !== "LUMP_SUM" && values.measurement === "") ctx.addIssue({ code: "custom", path: ["measurement"], message: "Measurement is required for this rate unit" });
-  if (values.measurement !== "" && values.advanceAmount > values.rate * values.measurement) ctx.addIssue({ code: "custom", path: ["advanceAmount"], message: "Advance cannot exceed the estimated contract value" });
+  if (values.rateUnit === "LUMP_SUM" && values.advanceAmount > values.rate) ctx.addIssue({ code: "custom", path: ["advanceAmount"], message: "Advance cannot exceed the lump-sum contract value" });
+  if (values.rateUnit !== "LUMP_SUM" && values.measurement !== "" && values.advanceAmount > values.rate * values.measurement) ctx.addIssue({ code: "custom", path: ["advanceAmount"], message: "Advance cannot exceed the estimated contract value" });
 });
 export type ContractFormValues = z.input<typeof contractFormSchema>;

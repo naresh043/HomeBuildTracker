@@ -9,6 +9,10 @@ import {
 import { Material } from "../models/Material";
 import { Vendor } from "../models/Vendor";
 import { ConstructionStage } from "../models/ConstructionStage";
+import { SupplierAgreement } from "../models/SupplierAgreement";
+import { Receipt } from "../models/Receipt";
+import { Payment } from "../models/Payment";
+import { Expense } from "../models/Expense";
 import { Counter } from "../models/Counter";
 import { ApiError } from "../utils/ApiError";
 
@@ -51,11 +55,60 @@ interface ListMaterialReceiptsInput {
   vendorId?: string;
   materialId?: string;
   stageId?: string;
+  agreementId?: string;
   verificationStatus?: MaterialReceiptVerificationStatus;
   fromDate?: string;
   toDate?: string;
+  hasReceipt?: boolean;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
 }
+
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const validateAgreementRef = async (agreementId: string): Promise<Types.ObjectId> => {
+  const objectId = assertObjectId(agreementId, "Agreement ID");
+  const agreement = await SupplierAgreement.findOne({ _id: objectId, isDeleted: false })
+    .select("_id")
+    .lean();
+  if (!agreement) {
+    throw new ApiError(404, "Supplier agreement not found", "SUPPLIER_AGREEMENT_NOT_FOUND");
+  }
+  return objectId;
+};
+
+const validateReceiptLink = async (
+  receiptId: string,
+  excludeMaterialReceiptId?: Types.ObjectId,
+): Promise<Types.ObjectId> => {
+  const objectId = assertObjectId(receiptId, "Receipt ID");
+  const receipt = await Receipt.findOne({ _id: objectId, isDeleted: false })
+    .select("_id")
+    .lean();
+  if (!receipt) {
+    throw new ApiError(404, "Receipt not found", "RECEIPT_NOT_FOUND");
+  }
+  const [existingPayment, existingMaterialReceipt, existingExpense] = await Promise.all([
+    Payment.findOne({ receiptId: objectId, isDeleted: false }).select("_id").lean(),
+    MaterialReceipt.findOne({
+      receiptId: objectId,
+      isDeleted: false,
+      ...(excludeMaterialReceiptId ? { _id: { $ne: excludeMaterialReceiptId } } : {}),
+    })
+      .select("_id")
+      .lean(),
+    Expense.findOne({ receiptId: objectId, isDeleted: false }).select("_id").lean(),
+  ]);
+  if (existingPayment || existingMaterialReceipt || existingExpense) {
+    throw new ApiError(
+      409,
+      "Receipt is already linked to another transaction",
+      "RECEIPT_ALREADY_LINKED",
+    );
+  }
+  return objectId;
+};
 
 const assertObjectId = (value: string, fieldName: string): Types.ObjectId => {
   if (!Types.ObjectId.isValid(value)) {
@@ -280,10 +333,12 @@ export const createMaterialReceipt = async (
 
   const totalAmountPaise = calculateTotalPaise(quantity, unitPricePaise);
 
-  await Promise.all([
+  const [,, , receiptObjectId, agreementObjectId] = await Promise.all([
     getActiveVendor(vendorId),
     getActiveMaterial(materialId),
     getActiveStage(stageId),
+    input.receiptId ? validateReceiptLink(input.receiptId) : Promise.resolve(undefined),
+    input.agreementId ? validateAgreementRef(input.agreementId) : Promise.resolve(undefined),
   ]);
 
   const receiptNo = await generateMaterialReceiptNumber();
@@ -307,13 +362,9 @@ export const createMaterialReceipt = async (
 
     totalAmountPaise,
 
-    receiptId: input.receiptId
-      ? assertObjectId(input.receiptId, "Receipt ID")
-      : undefined,
+    receiptId: receiptObjectId,
 
-    agreementId: input.agreementId
-      ? assertObjectId(input.agreementId, "Agreement ID")
-      : undefined,
+    agreementId: agreementObjectId,
 
     notes: input.notes?.trim() || undefined,
 
@@ -340,7 +391,9 @@ export const listMaterialReceipts = async (
 
   const filter: Record<string, unknown> = {};
 
-  if (!input.includeDeleted) {
+  if (input.deletedOnly) {
+    filter.isDeleted = true;
+  } else if (!input.includeDeleted) {
     filter.isDeleted = false;
   }
 
@@ -348,7 +401,7 @@ export const listMaterialReceipts = async (
     const search = input.q.trim();
 
     filter.receiptNo = {
-      $regex: search,
+      $regex: escapeRegex(search),
       $options: "i",
     };
   }
@@ -365,8 +418,20 @@ export const listMaterialReceipts = async (
     filter.stageId = assertObjectId(input.stageId, "Stage ID");
   }
 
+  if (input.agreementId) {
+    filter.agreementId = assertObjectId(input.agreementId, "Agreement ID");
+  }
+
   if (input.verificationStatus) {
     filter.verificationStatus = input.verificationStatus;
+  }
+
+  if (input.hasReceipt === true) {
+    filter.receiptId = { $exists: true, $ne: null };
+  }
+
+  if (input.hasReceipt === false) {
+    filter.$or = [{ receiptId: { $exists: false } }, { receiptId: null }];
   }
 
   if (input.fromDate || input.toDate) {
@@ -556,7 +621,10 @@ export const updateMaterialReceipt = async (
     if (input.receiptId === null || input.receiptId.trim() === "") {
       materialReceipt.receiptId = undefined;
     } else {
-      materialReceipt.receiptId = assertObjectId(input.receiptId, "Receipt ID");
+      materialReceipt.receiptId = await validateReceiptLink(
+        input.receiptId,
+        materialReceipt._id,
+      );
     }
   }
 
@@ -564,10 +632,7 @@ export const updateMaterialReceipt = async (
     if (input.agreementId === null || input.agreementId.trim() === "") {
       materialReceipt.agreementId = undefined;
     } else {
-      materialReceipt.agreementId = assertObjectId(
-        input.agreementId,
-        "Agreement ID",
-      );
+      materialReceipt.agreementId = await validateAgreementRef(input.agreementId);
     }
   }
 

@@ -1,5 +1,6 @@
 import { Plus, ReceiptText } from "lucide-react";
 import { EmptyState } from "@/components/ui/states";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 
 export default function ExpenseEmptyState({
   hasExpenses,
@@ -10,6 +11,8 @@ export default function ExpenseEmptyState({
   onAdd: () => void;
   onClear: () => void;
 }) {
+  const isGuest = useIsGuest();
+
   return (
     <EmptyState
       icon={ReceiptText}
@@ -28,7 +31,7 @@ export default function ExpenseEmptyState({
           >
             Clear filters
           </button>
-        ) : (
+        ) : !isGuest ? (
           <button
             type="button"
             onClick={onAdd}
@@ -37,7 +40,7 @@ export default function ExpenseEmptyState({
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add first expense
           </button>
-        )
+        ) : undefined
       }
     />
   );

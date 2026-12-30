@@ -1,5 +1,6 @@
 import { CreditCard, Plus } from "lucide-react";
 import { EmptyState } from "@/components/ui/states";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 
 interface PaymentEmptyStateProps {
   hasFilters: boolean;
@@ -12,6 +13,8 @@ export default function PaymentEmptyState({
   onAdd,
   onClear,
 }: PaymentEmptyStateProps) {
+  const isGuest = useIsGuest();
+
   return (
     <EmptyState
       icon={CreditCard}
@@ -30,7 +33,7 @@ export default function PaymentEmptyState({
           >
             Clear filters
           </button>
-        ) : (
+        ) : !isGuest ? (
           <button
             type="button"
             onClick={onAdd}
@@ -39,7 +42,7 @@ export default function PaymentEmptyState({
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add first payment
           </button>
-        )
+        ) : undefined
       }
     />
   );

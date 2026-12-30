@@ -74,7 +74,7 @@ export default function FeaturesSection() {
               </p>
             </div>
 
-            <div className="mt-5 grid grid-cols-1 gap-2.5 rounded-2xl border border-border/80 bg-surface-secondary p-4 min-[390px]:grid-cols-3">
+            <div className="mt-5 grid grid-cols-1 gap-2.5 rounded-2xl border border-border/80 bg-surface-secondary p-3.5 sm:grid-cols-3 sm:p-4">
               <div>
                 <p className="text-xs font-medium text-muted-foreground uppercase">
                   Spending

@@ -9,6 +9,8 @@ import { Expense } from "../models/Expense";
 import { User } from "../models/User";
 import { PAYMENT_TYPE, PAYMENT_VERIFICATION_STATUS } from "../constants/payment";
 import { CONSTRUCTION_STAGE_STATUS } from "../constants/construction";
+import { CONTRACT_STATUS } from "../constants/contract";
+import { HOUSE_CONFIGURATION_KEY } from "../constants/house";
 import { ApiError } from "../utils/ApiError";
 import type { DashboardQuery } from "../validators/dashboard.schema";
 const toRupees = (paise: number): number => {
@@ -20,7 +22,9 @@ const getDateFilter = (query: DashboardQuery) => {
     filter.$gte = query.fromDate;
   }
   if (query.toDate) {
-    filter.$lte = query.toDate;
+    const endDate = new Date(query.toDate);
+    endDate.setHours(23, 59, 59, 999);
+    filter.$lte = endDate;
   }
   return Object.keys(filter).length > 0 ? filter : undefined;
 };
@@ -201,7 +205,7 @@ export const getDashboard = async (query: DashboardQuery) => {
     expenseFilter.date = dateFilter;
   }
   const house = await HouseConfiguration.findOne({
-    singletonKey: { $exists: true },
+    singletonKey: HOUSE_CONFIGURATION_KEY,
   }).sort({ createdAt: 1 });
   if (!house) {
     throw new ApiError(
@@ -331,6 +335,7 @@ export const getDashboard = async (query: DashboardQuery) => {
     contractorPaymentTotals[0]?.totalContractorPaidPaise ?? 0;
   const contracts = await Contract.find({
     isDeleted: false,
+    status: { $nin: [CONTRACT_STATUS.DRAFT, CONTRACT_STATUS.CANCELLED] },
   })
     .populate("vendorId", "name type phone email")
     .select(
@@ -373,6 +378,8 @@ export const getDashboard = async (query: DashboardQuery) => {
   for (const item of contractorPaymentAggregation) {
     contractorPaymentsMap.set(String(item._id), item.totalPaidPaise ?? 0);
   }
+  let totalContractValuePaise = 0;
+  let totalContractorOutstandingPaise = 0;
   const contractorBalances = contracts.map((contract) => {
     const contractId = String(contract._id);
     const contractValuePaise = contract.estimatedAmountPaise ?? 0;
@@ -382,6 +389,8 @@ export const getDashboard = async (query: DashboardQuery) => {
       contractValuePaise - totalPaidAgainstContractPaise,
       0,
     );
+    totalContractValuePaise += contractValuePaise;
+    totalContractorOutstandingPaise += outstandingPaise;
     const vendor = contract.vendorId as unknown as {
       _id: Types.ObjectId;
       name: string;
@@ -407,14 +416,6 @@ export const getDashboard = async (query: DashboardQuery) => {
       outstanding: toRupees(outstandingPaise),
     };
   });
-  const totalContractValuePaise = contractorBalances.reduce(
-    (sum, contract) => sum + Math.round(contract.contractValue * 100),
-    0,
-  );
-  const totalContractorOutstandingPaise = contractorBalances.reduce(
-    (sum, contract) => sum + Math.round(contract.outstanding * 100),
-    0,
-  );
   const supplierVendors = await Vendor.find({
     isDeleted: false,
     type: "MATERIAL_SUPPLIER",
@@ -462,16 +463,24 @@ export const getDashboard = async (query: DashboardQuery) => {
       item.totalMaterialValuePaise ?? 0,
     );
   }
+  let totalSupplierPaidPaise = 0;
+  let totalSupplierMaterialReceivedPaise = 0;
+  let totalSupplierUnusedAdvancePaise = 0;
+  let totalSupplierAmountOwedPaise = 0;
   const supplierBalances = supplierVendors.map((vendor) => {
     const vendorId = String(vendor._id);
     const totalPaidPaise = supplierPaymentMap.get(vendorId) ?? 0;
     const materialValuePaise = supplierMaterialMap.get(vendorId) ?? 0;
     const balancePaise = totalPaidPaise - materialValuePaise;
+    totalSupplierPaidPaise += totalPaidPaise;
+    totalSupplierMaterialReceivedPaise += materialValuePaise;
     let balanceType: "UNUSED_ADVANCE" | "AMOUNT_OWED" | "SETTLED";
     if (balancePaise > 0) {
       balanceType = "UNUSED_ADVANCE";
+      totalSupplierUnusedAdvancePaise += balancePaise;
     } else if (balancePaise < 0) {
       balanceType = "AMOUNT_OWED";
+      totalSupplierAmountOwedPaise += Math.abs(balancePaise);
     } else {
       balanceType = "SETTLED";
     }
@@ -489,28 +498,6 @@ export const getDashboard = async (query: DashboardQuery) => {
       balanceType,
     };
   });
-  const totalSupplierPaidPaise = supplierBalances.reduce(
-    (sum, supplier) => sum + Math.round(supplier.paid * 100),
-    0,
-  );
-  const totalSupplierMaterialReceivedPaise = supplierBalances.reduce(
-    (sum, supplier) => sum + Math.round(supplier.materialReceived * 100),
-    0,
-  );
-  const totalSupplierUnusedAdvancePaise = supplierBalances.reduce(
-    (sum, supplier) =>
-      supplier.balanceType === "UNUSED_ADVANCE"
-        ? sum + Math.round(supplier.balance * 100)
-        : sum,
-    0,
-  );
-  const totalSupplierAmountOwedPaise = supplierBalances.reduce(
-    (sum, supplier) =>
-      supplier.balanceType === "AMOUNT_OWED"
-        ? sum + Math.round(supplier.balance * 100)
-        : sum,
-    0,
-  );
   const supplierAmountOwedPaise = totalSupplierAmountOwedPaise;
   const outstandingPaise =
     totalContractorOutstandingPaise + supplierAmountOwedPaise;
@@ -572,10 +559,10 @@ export const getDashboard = async (query: DashboardQuery) => {
         $group: {
           _id: {
             year: {
-              $year: "$date",
+              $year: { date: "$date", timezone: "Asia/Kolkata" },
             },
             month: {
-              $month: "$date",
+              $month: { date: "$date", timezone: "Asia/Kolkata" },
             },
           },
           amountPaise: {
@@ -598,10 +585,10 @@ export const getDashboard = async (query: DashboardQuery) => {
         $group: {
           _id: {
             year: {
-              $year: "$date",
+              $year: { date: "$date", timezone: "Asia/Kolkata" },
             },
             month: {
-              $month: "$date",
+              $month: { date: "$date", timezone: "Asia/Kolkata" },
             },
           },
           amountPaise: {

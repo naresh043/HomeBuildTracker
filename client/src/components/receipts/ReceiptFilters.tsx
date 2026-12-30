@@ -118,6 +118,7 @@ export default function ReceiptFilters(p: Props) {
             value={p.toDate}
             minDate={parseDate(p.fromDate)}
             clearable
+            align="right"
             onChange={(value) => p.onChange("toDate", value)}
             placeholder="Any date"
           />

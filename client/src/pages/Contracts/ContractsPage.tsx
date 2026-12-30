@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import ContractDeleteDialog from "@/components/contracts/ContractDeleteDialog";
 import ContractDetailsDialog from "@/components/contracts/ContractDetailsDialog";
@@ -14,6 +15,7 @@ import ContractList from "@/components/contracts/ContractList";
 import ContractLoadingState from "@/components/contracts/ContractLoadingState";
 import ContractPagination from "@/components/contracts/ContractPagination";
 import { UpdatingBanner } from "@/components/ui/states";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { ContractFormValues } from "@/features/contracts/contract.schema";
 import {
   useCreateContractMutation,
@@ -21,12 +23,12 @@ import {
   useRestoreContractMutation,
   useUpdateContractMutation,
 } from "@/features/contracts/contract.mutations";
-import { useContractsQuery } from "@/features/contracts/contract.queries";
+import { useContractQuery, useContractsQuery } from "@/features/contracts/contract.queries";
 import type {
   Contract,
   ContractListParams,
 } from "@/features/contracts/contract.types";
-import { useActiveVendorsQuery } from "@/features/vendors/vendor.queries";
+import { useVendorsQuery } from "@/features/vendors/vendor.queries";
 import type { Vendor } from "@/features/vendors/vendor.types";
 import { MotionPage } from "@/lib/motion";
 
@@ -59,18 +61,49 @@ const toPayload = (values: ContractFormValues) => ({
 });
 
 export default function ContractsPage() {
-  const [filters, setFilters] = useState<ContractFilterValues>(EMPTY_FILTERS);
-  const [includeDeleted, setIncludeDeleted] = useState(false);
+  const isGuest = useIsGuest();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [filters, setFilters] = useState<ContractFilterValues>(() => ({
+    q: searchParams.get("q") ?? "",
+    vendorId: searchParams.get("vendorId") ?? "",
+    contractType: searchParams.get("contractType") ?? "",
+    rateUnit: searchParams.get("rateUnit") ?? "",
+    status: searchParams.get("status") ?? "",
+    fromDate: searchParams.get("fromDate") ?? "",
+    toDate: searchParams.get("toDate") ?? "",
+  }));
+  const [includeDeleted, setIncludeDeleted] = useState(
+    () => searchParams.get("deletedOnly") === "true",
+  );
   const [page, setPage] = useState(1);
-  const [formOpen, setFormOpen] = useState(false);
   const [editingContract, setEditingContract] = useState<Contract | null>(null);
-  const [detailsContract, setDetailsContract] = useState<Contract | null>(null);
   const [deletingContract, setDeletingContract] = useState<Contract | null>(
     null,
   );
 
-  const vendorsQuery = useActiveVendorsQuery();
-  const vendors = vendorsQuery.data?.data ?? EMPTY_VENDORS;
+  const openId = searchParams.get("open") ?? "";
+  const actionNew = !isGuest && searchParams.get("action") === "new";
+  const formOpen = Boolean(editingContract) || actionNew;
+
+  const updateParams = (updates: Record<string, string | null | undefined>) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(updates)) {
+          if (value === undefined || value === null || value === "") {
+            next.delete(key);
+          } else {
+            next.set(key, value);
+          }
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const vendorsQuery = useVendorsQuery({ page: 1, limit: 100, includeDeleted: true });
+  const vendors = vendorsQuery.data?.data.vendors ?? EMPTY_VENDORS;
   const vendorNames = useMemo(
     () => new Map(vendors.map((vendor) => [vendor._id, vendor.name])),
     [vendors],
@@ -81,6 +114,7 @@ export default function ContractsPage() {
       page,
       limit: 12,
       includeDeleted,
+      deletedOnly: includeDeleted,
       ...(filters.q.trim() && { q: filters.q.trim() }),
       ...(filters.vendorId && { vendorId: filters.vendorId }),
       ...(filters.contractType && {
@@ -104,34 +138,51 @@ export default function ContractsPage() {
   const deleteMutation = useDeleteContractMutation();
   const restoreMutation = useRestoreContractMutation();
 
-  const serverItems = contractsQuery.data?.data.items ?? [];
-  const contracts = serverItems.filter((contract) =>
-    includeDeleted ? contract.isDeleted : !contract.isDeleted,
+  const contracts = useMemo(
+    () => contractsQuery.data?.data.items ?? [],
+    [contractsQuery.data?.data.items],
   );
+  const matchedDetailsContract = useMemo(
+    () => (openId ? contracts.find((item) => item.id === openId) : undefined),
+    [contracts, openId],
+  );
+  const openContractQuery = useContractQuery(
+    openId && !matchedDetailsContract ? openId : "",
+    includeDeleted,
+  );
+  const detailsContract = openId
+    ? (matchedDetailsContract ?? openContractQuery.data?.data ?? null)
+    : null;
   const pagination = contractsQuery.data?.data.pagination;
   const hasFilters = Boolean(
     Object.values(filters).some(Boolean) || includeDeleted,
   );
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
+  const openDetails = (contract: Contract) => {
+    updateParams({ open: contract.id });
+  };
+
+  const closeDetails = () => {
+    updateParams({ open: null });
+  };
+
   const openCreate = () => {
-    setDetailsContract(null);
     setDeletingContract(null);
     setEditingContract(null);
-    setFormOpen(true);
+    updateParams({ open: null, action: "new" });
   };
 
   const openEdit = (contract: Contract) => {
-    setDetailsContract(null);
     setDeletingContract(null);
     setEditingContract(contract);
-    setFormOpen(true);
+    updateParams({ open: null });
   };
 
   const closeForm = () => {
     if (!isSubmitting) {
-      setFormOpen(false);
       setEditingContract(null);
+      if (actionNew) updateParams({ action: null });
     }
   };
 
@@ -144,6 +195,7 @@ export default function ContractsPage() {
     setFilters(EMPTY_FILTERS);
     setIncludeDeleted(false);
     setPage(1);
+    setSearchParams({}, { replace: true });
   };
 
   const handleSubmit = async (values: ContractFormValues) => {
@@ -160,8 +212,8 @@ export default function ContractsPage() {
         setIncludeDeleted(false);
         toast.success("Contract created");
       }
-      setFormOpen(false);
       setEditingContract(null);
+      if (actionNew) updateParams({ action: null });
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to save contract"));
     }
@@ -172,7 +224,7 @@ export default function ContractsPage() {
     try {
       const response = await deleteMutation.mutateAsync(deletingContract.id);
       setDeletingContract(null);
-      setDetailsContract(null);
+      if (openId === deletingContract.id) closeDetails();
       toast.success("Contract archived", {
         description: "You can restore it from archived contracts.",
       });
@@ -187,7 +239,7 @@ export default function ContractsPage() {
   const handleRestore = async (contract: Contract) => {
     try {
       await restoreMutation.mutateAsync(contract.id);
-      setDetailsContract(null);
+      if (openId === contract.id) closeDetails();
       toast.success("Contract restored");
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to restore contract"));
@@ -195,8 +247,8 @@ export default function ContractsPage() {
   };
 
   return (
-    <MotionPage className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
-      <ContractHeader count={contracts.length} onAdd={openCreate} />
+    <MotionPage className="mx-auto w-full max-w-7xl space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8">
+      <ContractHeader count={pagination?.total ?? contracts.length} onAdd={openCreate} />
 
       <ContractFilters
         values={filters}
@@ -215,7 +267,7 @@ export default function ContractsPage() {
           role="alert"
           className="rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-sm text-warning-foreground"
         >
-          Active vendors could not be loaded, so a contract cannot be created.{" "}
+          Vendors could not be loaded, so a contract cannot be created.{" "}
           <button
             type="button"
             onClick={() => void vendorsQuery.refetch()}
@@ -261,10 +313,10 @@ export default function ContractsPage() {
             restoringId={
               restoreMutation.isPending ? restoreMutation.variables : undefined
             }
-            onDetails={setDetailsContract}
+            onDetails={openDetails}
             onEdit={openEdit}
             onDelete={(contract) => {
-              setDetailsContract(null);
+              closeDetails();
               setDeletingContract(contract);
             }}
             onRestore={(contract) => {
@@ -297,10 +349,10 @@ export default function ContractsPage() {
             : ""
         }
         isRestoring={restoreMutation.isPending}
-        onClose={() => setDetailsContract(null)}
+        onClose={closeDetails}
         onEdit={openEdit}
         onDelete={(contract) => {
-          setDetailsContract(null);
+          closeDetails();
           setDeletingContract(contract);
         }}
         onRestore={(contract) => {

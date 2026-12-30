@@ -309,6 +309,30 @@ export const updateHouseSchema = z.object({
 
 /*
 =====================================================
+UPDATE CURRENT STAGE REQUEST
+=====================================================
+*/
+
+export const updateCurrentStageSchema = z.object({
+  body: z
+    .object({
+      stageId: z
+        .string()
+        .regex(
+          /^[a-f\d]{24}$/i,
+          "Stage ID must be a valid MongoDB ObjectId",
+        )
+        .nullable(),
+    })
+    .strict(),
+
+  params: z.object({}),
+
+  query: z.object({}),
+});
+
+/*
+=====================================================
 EXPORTED TYPES
 =====================================================
 */

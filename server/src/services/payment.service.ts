@@ -13,6 +13,11 @@ import {
 import { User } from "../models/User";
 import { Vendor } from "../models/Vendor";
 import { ConstructionStage } from "../models/ConstructionStage";
+import { Contract } from "../models/Contract";
+import { SupplierAgreement } from "../models/SupplierAgreement";
+import { Receipt } from "../models/Receipt";
+import { MaterialReceipt } from "../models/MaterialReceipt";
+import { Expense } from "../models/Expense";
 import { Counter } from "../models/Counter";
 import { ApiError } from "../utils/ApiError";
 
@@ -42,6 +47,8 @@ interface ListPaymentsInput {
   vendorId?: string;
   paidByUserId?: string;
   stageId?: string;
+  relatedContractId?: string;
+  relatedSupplierAgreementId?: string;
   paymentType?: PaymentType;
   method?: PaymentMethod;
   verificationStatus?: PaymentVerificationStatus;
@@ -49,6 +56,7 @@ interface ListPaymentsInput {
   maxAmount?: number;
   hasReceipt?: boolean;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
 }
 
 interface UpdatePaymentInput {
@@ -86,6 +94,78 @@ const rupeesToPaise = (amount: number): number => {
   }
 
   return paise;
+};
+
+const nonNegativeRupeesToPaise = (amount: number): number => {
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new ApiError(
+      422,
+      "Amount filter cannot be negative",
+      "INVALID_AMOUNT",
+    );
+  }
+  return Math.round(amount * 100);
+};
+
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const validateContractRef = async (contractId: string): Promise<Types.ObjectId> => {
+  const objectId = toObjectId(contractId);
+  const contract = await Contract.findOne({ _id: objectId, isDeleted: false })
+    .select("_id")
+    .lean();
+  if (!contract) {
+    throw new ApiError(404, "Related contract was not found", "CONTRACT_NOT_FOUND");
+  }
+  return objectId;
+};
+
+const validateSupplierAgreementRef = async (agreementId: string): Promise<Types.ObjectId> => {
+  const objectId = toObjectId(agreementId);
+  const agreement = await SupplierAgreement.findOne({ _id: objectId, isDeleted: false })
+    .select("_id")
+    .lean();
+  if (!agreement) {
+    throw new ApiError(
+      404,
+      "Related supplier agreement was not found",
+      "SUPPLIER_AGREEMENT_NOT_FOUND",
+    );
+  }
+  return objectId;
+};
+
+const validateReceiptLink = async (
+  receiptId: string,
+  excludePaymentId?: Types.ObjectId,
+): Promise<Types.ObjectId> => {
+  const objectId = toObjectId(receiptId);
+  const receipt = await Receipt.findOne({ _id: objectId, isDeleted: false })
+    .select("_id")
+    .lean();
+  if (!receipt) {
+    throw new ApiError(404, "Receipt not found", "RECEIPT_NOT_FOUND");
+  }
+  const [existingPayment, existingMaterialReceipt, existingExpense] = await Promise.all([
+    Payment.findOne({
+      receiptId: objectId,
+      isDeleted: false,
+      ...(excludePaymentId ? { _id: { $ne: excludePaymentId } } : {}),
+    })
+      .select("_id")
+      .lean(),
+    MaterialReceipt.findOne({ receiptId: objectId, isDeleted: false }).select("_id").lean(),
+    Expense.findOne({ receiptId: objectId, isDeleted: false }).select("_id").lean(),
+  ]);
+  if (existingPayment || existingMaterialReceipt || existingExpense) {
+    throw new ApiError(
+      409,
+      "Receipt is already linked to another transaction",
+      "RECEIPT_ALREADY_LINKED",
+    );
+  }
+  return objectId;
 };
 
 const paiseToRupees = (paise: number): number => {
@@ -181,23 +261,6 @@ const validateStage = async (stageId: string): Promise<void> => {
       404,
       "Construction stage was not found",
       "STAGE_NOT_FOUND",
-    );
-  }
-};
-
-const validateOptionalObjectId = (
-  value: string | null | undefined,
-  fieldName: string,
-): void => {
-  if (value === undefined || value === null) {
-    return;
-  }
-
-  if (!isValidObjectId(value)) {
-    throw new ApiError(
-      422,
-      `${fieldName} must be a valid MongoDB ObjectId`,
-      "INVALID_OBJECT_ID",
     );
   }
 };
@@ -312,14 +375,17 @@ export const createPayment = async (
     await validateStage(input.stageId);
   }
 
-  validateOptionalObjectId(input.relatedContractId, "Related contract");
+  const relatedContractObjectId = input.relatedContractId
+    ? await validateContractRef(input.relatedContractId)
+    : undefined;
 
-  validateOptionalObjectId(
-    input.relatedSupplierAgreementId,
-    "Related supplier agreement",
-  );
+  const relatedSupplierAgreementObjectId = input.relatedSupplierAgreementId
+    ? await validateSupplierAgreementRef(input.relatedSupplierAgreementId)
+    : undefined;
 
-  validateOptionalObjectId(input.receiptId, "Receipt");
+  const receiptObjectId = input.receiptId
+    ? await validateReceiptLink(input.receiptId)
+    : undefined;
 
   validatePaymentRules({
     paymentType: input.paymentType,
@@ -348,17 +414,13 @@ export const createPayment = async (
     upiApp: input.upiApp,
     transactionReference: input.transactionReference,
 
-    relatedContractId: input.relatedContractId
-      ? toObjectId(input.relatedContractId)
-      : undefined,
+    relatedContractId: relatedContractObjectId,
 
-    relatedSupplierAgreementId: input.relatedSupplierAgreementId
-      ? toObjectId(input.relatedSupplierAgreementId)
-      : undefined,
+    relatedSupplierAgreementId: relatedSupplierAgreementObjectId,
 
     stageId: input.stageId ? toObjectId(input.stageId) : undefined,
 
-    receiptId: input.receiptId ? toObjectId(input.receiptId) : undefined,
+    receiptId: receiptObjectId,
 
     notes: input.notes,
 
@@ -388,6 +450,8 @@ export const listPayments = async (input: ListPaymentsInput) => {
     vendorId,
     paidByUserId,
     stageId,
+    relatedContractId,
+    relatedSupplierAgreementId,
     paymentType,
     method,
     verificationStatus,
@@ -395,33 +459,36 @@ export const listPayments = async (input: ListPaymentsInput) => {
     maxAmount,
     hasReceipt,
     includeDeleted = false,
+    deletedOnly = false,
   } = input;
 
   const filter: Record<string, any> = {};
 
-  if (!includeDeleted) {
+  if (deletedOnly) {
+    filter.isDeleted = true;
+  } else if (!includeDeleted) {
     filter.isDeleted = false;
   }
 
   if (q?.trim()) {
-    const search = q.trim();
+    const escaped = escapeRegex(q.trim());
 
     filter.$or = [
       {
         paymentNo: {
-          $regex: search,
+          $regex: escaped,
           $options: "i",
         },
       },
       {
         transactionReference: {
-          $regex: search,
+          $regex: escaped,
           $options: "i",
         },
       },
       {
         notes: {
-          $regex: search,
+          $regex: escaped,
           $options: "i",
         },
       },
@@ -432,11 +499,13 @@ export const listPayments = async (input: ListPaymentsInput) => {
     filter.date = {};
 
     if (fromDate) {
-      filter.date.$gte = fromDate;
+      filter.date.$gte = new Date(fromDate);
     }
 
     if (toDate) {
-      filter.date.$lte = toDate;
+      const endDate = new Date(toDate);
+      endDate.setHours(23, 59, 59, 999);
+      filter.date.$lte = endDate;
     }
   }
 
@@ -450,6 +519,14 @@ export const listPayments = async (input: ListPaymentsInput) => {
 
   if (stageId) {
     filter.stageId = toObjectId(stageId);
+  }
+
+  if (relatedContractId) {
+    filter.relatedContractId = toObjectId(relatedContractId);
+  }
+
+  if (relatedSupplierAgreementId) {
+    filter.relatedSupplierAgreementId = toObjectId(relatedSupplierAgreementId);
   }
 
   if (paymentType) {
@@ -468,11 +545,11 @@ export const listPayments = async (input: ListPaymentsInput) => {
     filter.amountPaise = {};
 
     if (minAmount !== undefined) {
-      filter.amountPaise.$gte = rupeesToPaise(minAmount);
+      filter.amountPaise.$gte = nonNegativeRupeesToPaise(minAmount);
     }
 
     if (maxAmount !== undefined) {
-      filter.amountPaise.$lte = rupeesToPaise(maxAmount);
+      filter.amountPaise.$lte = nonNegativeRupeesToPaise(maxAmount);
     }
   }
 
@@ -607,7 +684,9 @@ export const updatePayment = async (
 
     if (input.method !== PAYMENT_METHOD.UPI) {
       payment.upiApp = undefined;
-      payment.transactionReference = undefined;
+      if (input.method === PAYMENT_METHOD.CASH) {
+        payment.transactionReference = undefined;
+      }
     }
   }
 
@@ -623,9 +702,7 @@ export const updatePayment = async (
     if (input.relatedContractId === null) {
       payment.relatedContractId = undefined;
     } else {
-      validateOptionalObjectId(input.relatedContractId, "Related contract");
-
-      payment.relatedContractId = toObjectId(input.relatedContractId);
+      payment.relatedContractId = await validateContractRef(input.relatedContractId);
     }
   }
 
@@ -633,12 +710,7 @@ export const updatePayment = async (
     if (input.relatedSupplierAgreementId === null) {
       payment.relatedSupplierAgreementId = undefined;
     } else {
-      validateOptionalObjectId(
-        input.relatedSupplierAgreementId,
-        "Related supplier agreement",
-      );
-
-      payment.relatedSupplierAgreementId = toObjectId(
+      payment.relatedSupplierAgreementId = await validateSupplierAgreementRef(
         input.relatedSupplierAgreementId,
       );
     }
@@ -648,9 +720,7 @@ export const updatePayment = async (
     if (input.receiptId === null) {
       payment.receiptId = undefined;
     } else {
-      validateOptionalObjectId(input.receiptId, "Receipt");
-
-      payment.receiptId = toObjectId(input.receiptId);
+      payment.receiptId = await validateReceiptLink(input.receiptId, payment._id);
     }
   }
 

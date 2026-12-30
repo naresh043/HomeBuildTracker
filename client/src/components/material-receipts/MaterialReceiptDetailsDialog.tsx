@@ -1,5 +1,7 @@
-import { Check, Loader2, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowRight, Check, Link2, Loader2, Pencil, RotateCcw, Trash2, Upload } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Dialog } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/states";
 import { useIsGuest } from "@/features/auth/useIsGuest";
@@ -146,15 +148,53 @@ export default function MaterialReceiptDetailsDialog({
             </Badge>
             {detail.isDeleted && <Badge variant="danger">Deleted</Badge>}
             {detail.agreementId && (
-              <Badge variant="info">
-                Agreement: {agreementLabels.get(detail.agreementId) ?? "Linked"}
-              </Badge>
+              <Link
+                to={`/supplier-agreements?open=${encodeURIComponent(detail.agreementId)}`}
+                onClick={onClose}
+                className="transition-opacity hover:opacity-80"
+              >
+                <Badge variant="info">
+                  Agreement: {agreementLabels.get(detail.agreementId) ?? "Linked"}
+                </Badge>
+              </Link>
+            )}
+            {detail.receiptId ? (
+              <Link
+                to={`/receipts?open=${encodeURIComponent(detail.receiptId)}`}
+                onClick={onClose}
+                className="transition-opacity hover:opacity-80"
+              >
+                <Badge
+                  variant="brand"
+                  icon={<Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                >
+                  Bill linked
+                </Badge>
+              </Link>
+            ) : (
+              !isGuest &&
+              !detail.isDeleted && (
+                <Link
+                  to="/receipts?action=new"
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:border-brand/50 hover:text-brand"
+                >
+                  <Upload className="h-3 w-3" aria-hidden="true" />
+                  Upload / Link bill
+                </Link>
+              )
             )}
           </div>
 
-          <p className="tabular-nums text-2xl font-bold text-foreground">
-            {formatReceiptCurrency(detail.totalAmount)}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="tabular-nums text-2xl font-bold text-foreground">
+              {formatReceiptCurrency(detail.totalAmount)}
+            </p>
+            <span className="inline-flex items-center gap-1 rounded-lg bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground">
+              {detail.receiptNo}
+              <CopyButton value={detail.receiptNo} label="receipt number" />
+            </span>
+          </div>
 
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-xl bg-muted/40 p-3">
@@ -164,19 +204,40 @@ export default function MaterialReceiptDetailsDialog({
             <div className="rounded-xl bg-muted/40 p-3">
               <dt className="text-xs text-muted-foreground">Material</dt>
               <dd className="mt-1 text-sm font-medium">
-                {materialNames.get(detail.materialId) ?? "Material unavailable"}
+                <Link
+                  to={`/materials?open=${encodeURIComponent(detail.materialId)}`}
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1 text-brand hover:underline"
+                >
+                  {materialNames.get(detail.materialId) ?? "Material unavailable"}
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </Link>
               </dd>
             </div>
             <div className="rounded-xl bg-muted/40 p-3">
               <dt className="text-xs text-muted-foreground">Vendor</dt>
               <dd className="mt-1 text-sm font-medium">
-                {vendorNames.get(detail.vendorId) ?? "Vendor unavailable"}
+                <Link
+                  to={`/vendors?open=${encodeURIComponent(detail.vendorId)}`}
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1 text-brand hover:underline"
+                >
+                  {vendorNames.get(detail.vendorId) ?? "Vendor unavailable"}
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </Link>
               </dd>
             </div>
             <div className="rounded-xl bg-muted/40 p-3">
               <dt className="text-xs text-muted-foreground">Construction stage</dt>
               <dd className="mt-1 text-sm font-medium">
-                {stageNames.get(detail.stageId) ?? "Stage unavailable"}
+                <Link
+                  to={`/construction?open=${encodeURIComponent(detail.stageId)}`}
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1 text-brand hover:underline"
+                >
+                  {stageNames.get(detail.stageId) ?? "Stage unavailable"}
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </Link>
               </dd>
             </div>
             <div className="rounded-xl bg-muted/40 p-3">

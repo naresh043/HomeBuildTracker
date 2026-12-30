@@ -34,9 +34,11 @@ export const getPayments = async (
 
 export const getPayment = async (
   paymentId: string,
+  includeDeleted = false,
 ): Promise<PaymentResponse> => {
   const response = await apiClient.get<PaymentResponse>(
     API_ENDPOINTS.payments.byId(paymentId),
+    { params: includeDeleted ? { includeDeleted: true } : undefined },
   );
 
   return response.data;

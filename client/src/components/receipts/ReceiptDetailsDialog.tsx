@@ -4,14 +4,18 @@ import {
   FileText,
   Link2,
   Loader2,
+  RotateCcw,
+  Trash2,
   Unlink,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { getReceiptPreview } from "@/api/receipts.api";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { Receipt } from "@/features/receipts/receipt.types";
 import {
   formatReceiptCreatedDate,
@@ -21,7 +25,12 @@ import {
 
 interface Props {
   receipt: Receipt | null;
+  isRestoring?: boolean;
   onClose: () => void;
+  onLink?: (receipt: Receipt) => void;
+  onUnlink?: (receipt: Receipt) => void;
+  onDelete?: (receipt: Receipt) => void;
+  onRestore?: (receipt: Receipt) => void;
 }
 
 const getLinkedTransactionLabel = (
@@ -37,6 +46,21 @@ const getLinkedTransactionLabel = (
   }
 };
 
+const getLinkedTransactionPath = (
+  type: "payment" | "materialReceipt" | "expense",
+  id: string,
+) => {
+  const encoded = encodeURIComponent(id);
+  switch (type) {
+    case "payment":
+      return `/payments?open=${encoded}`;
+    case "materialReceipt":
+      return `/material-receipts?open=${encoded}`;
+    case "expense":
+      return `/expenses?open=${encoded}`;
+  }
+};
+
 const deferObjectUrlRevoke = (url: string) => {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
@@ -47,7 +71,16 @@ const getPdfDownloadName = (originalFileName: string) => {
   return /\.pdf$/i.test(filename) ? filename : `${filename}.pdf`;
 };
 
-export default function ReceiptDetailsDialog({ receipt, onClose }: Props) {
+export default function ReceiptDetailsDialog({
+  receipt,
+  isRestoring = false,
+  onClose,
+  onLink,
+  onUnlink,
+  onDelete,
+  onRestore,
+}: Props) {
+  const isGuest = useIsGuest();
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [isPdfLoading, setIsPdfLoading] = useState(false);
   const [isPdfDownloading, setIsPdfDownloading] = useState(false);
@@ -166,17 +199,92 @@ export default function ReceiptDetailsDialog({ receipt, onClose }: Props) {
       description={receipt?.originalFileName}
       titleId="receipt-details-title"
       size="2xl"
+      footer={
+        receipt ? (
+          <>
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted"
+            >
+              Close
+            </button>
+            {isGuest ? null : receipt.isDeleted ? (
+              onRestore && (
+                <button
+                  type="button"
+                  disabled={isRestoring}
+                  onClick={() => onRestore(receipt)}
+                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  {isRestoring ? "Restoring…" : "Restore"}
+                </button>
+              )
+            ) : (
+              <>
+                {!linkedTransaction && onLink && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onLink(receipt);
+                    }}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-brand/30 bg-brand-soft px-4 text-sm font-medium text-brand hover:opacity-85"
+                  >
+                    <Link2 className="h-4 w-4" aria-hidden="true" />
+                    Link transaction
+                  </button>
+                )}
+                {linkedTransaction && onUnlink && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onUnlink(receipt);
+                    }}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted"
+                  >
+                    <Unlink className="h-4 w-4" aria-hidden="true" />
+                    Unlink
+                  </button>
+                )}
+                {onDelete && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onDelete(receipt);
+                    }}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-destructive/25 bg-destructive-soft px-4 text-sm font-medium text-destructive hover:bg-destructive/15"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    Delete
+                  </button>
+                )}
+              </>
+            )}
+          </>
+        ) : undefined
+      }
     >
       {receipt && (
         <div className="space-y-4">
           <div className="overflow-hidden rounded-xl border border-border bg-muted/20">
             {isImage && (
-              <div className="flex min-h-[280px] items-center justify-center p-3 sm:min-h-[50vh]">
-                <img
-                  src={receipt.fileUrl}
-                  alt={receipt.originalFileName}
-                  className="max-h-[55vh] w-full object-contain"
-                />
+              <div className="flex min-h-[200px] items-center justify-center p-2.5 sm:min-h-[45vh] sm:p-3">
+                <button
+                  type="button"
+                  onClick={handleOpenFile}
+                  title="Open full-size image in a new tab"
+                  className="flex w-full cursor-zoom-in items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <img
+                    src={receipt.fileUrl}
+                    alt={receipt.originalFileName}
+                    className="max-h-[48vh] w-full object-contain sm:max-h-[55vh]"
+                  />
+                </button>
               </div>
             )}
 
@@ -254,16 +362,25 @@ export default function ReceiptDetailsDialog({ receipt, onClose }: Props) {
               <dt className="text-xs text-muted-foreground">Linked transaction</dt>
               <dd className="mt-1">
                 {linkedTransaction ? (
-                  <Badge
-                    variant="success"
-                    className="max-w-full break-words"
-                    icon={<Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                  <Link
+                    to={getLinkedTransactionPath(
+                      linkedTransaction.type,
+                      linkedTransaction.id,
+                    )}
+                    onClick={onClose}
+                    className="inline-flex max-w-full transition-opacity hover:opacity-80"
                   >
-                    <span className="min-w-0 break-words">
-                      {getLinkedTransactionLabel(linkedTransaction.type)}:{" "}
-                      {linkedTransaction.label}
-                    </span>
-                  </Badge>
+                    <Badge
+                      variant="success"
+                      className="max-w-full break-words"
+                      icon={<Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                    >
+                      <span className="min-w-0 break-words">
+                        {getLinkedTransactionLabel(linkedTransaction.type)}:{" "}
+                        {linkedTransaction.label}
+                      </span>
+                    </Badge>
+                  </Link>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                     <Unlink className="h-4 w-4" aria-hidden="true" />

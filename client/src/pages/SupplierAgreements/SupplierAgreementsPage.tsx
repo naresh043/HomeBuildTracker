@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import SupplierAgreementDeleteDialog from "@/components/supplier-agreements/SupplierAgreementDeleteDialog";
 import SupplierAgreementDetailsDialog from "@/components/supplier-agreements/SupplierAgreementDetailsDialog";
@@ -14,6 +15,7 @@ import SupplierAgreementList from "@/components/supplier-agreements/SupplierAgre
 import SupplierAgreementLoadingState from "@/components/supplier-agreements/SupplierAgreementLoadingState";
 import SupplierAgreementPagination from "@/components/supplier-agreements/SupplierAgreementPagination";
 import { UpdatingBanner } from "@/components/ui/states";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import { useMaterialsQuery } from "@/features/materials/material.queries";
 import type { Material } from "@/features/materials/material.types";
 import type { SupplierAgreementFormValues } from "@/features/supplier-agreements/supplier-agreement.schema";
@@ -23,16 +25,20 @@ import {
   useRestoreSupplierAgreementMutation,
   useUpdateSupplierAgreementMutation,
 } from "@/features/supplier-agreements/supplier-agreement.mutations";
-import { useSupplierAgreementsQuery } from "@/features/supplier-agreements/supplier-agreement.queries";
+import {
+  useSupplierAgreementQuery,
+  useSupplierAgreementsQuery,
+} from "@/features/supplier-agreements/supplier-agreement.queries";
 import type {
   SupplierAgreement,
   SupplierAgreementQueryParams,
 } from "@/features/supplier-agreements/supplier-agreement.types";
-import { useActiveVendorsQuery } from "@/features/vendors/vendor.queries";
+import { useVendorsQuery } from "@/features/vendors/vendor.queries";
 import type { Vendor } from "@/features/vendors/vendor.types";
 import { MotionPage } from "@/lib/motion";
 
 const EMPTY_FILTERS: SupplierAgreementFilterValues = {
+  q: "",
   vendorId: "",
   status: "",
 };
@@ -47,28 +53,55 @@ const getErrorMessage = (error: unknown, fallback: string) =>
       : fallback;
 
 export default function SupplierAgreementsPage() {
-  const [filters, setFilters] =
-    useState<SupplierAgreementFilterValues>(EMPTY_FILTERS);
-  const [includeDeleted, setIncludeDeleted] = useState(false);
+  const isGuest = useIsGuest();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [filters, setFilters] = useState<SupplierAgreementFilterValues>(() => ({
+    q: searchParams.get("q") ?? "",
+    vendorId: searchParams.get("vendorId") ?? "",
+    status: searchParams.get("status") ?? "",
+  }));
+  const [includeDeleted, setIncludeDeleted] = useState(
+    () => searchParams.get("deletedOnly") === "true",
+  );
   const [page, setPage] = useState(1);
-  const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [editingAgreement, setEditingAgreement] =
-    useState<SupplierAgreement | null>(null);
-  const [detailsAgreement, setDetailsAgreement] =
     useState<SupplierAgreement | null>(null);
   const [deletingAgreement, setDeletingAgreement] =
     useState<SupplierAgreement | null>(null);
 
-  const vendorsQuery = useActiveVendorsQuery();
-  const materialsQuery = useMaterialsQuery({ page: 1, limit: 100 });
-  const vendors = vendorsQuery.data?.data ?? EMPTY_VENDORS;
+  const openId = searchParams.get("open") ?? "";
+  const actionNew = !isGuest && searchParams.get("action") === "new";
+  const formDialogOpen = Boolean(editingAgreement) || actionNew;
+
+  const updateParams = (updates: Record<string, string | null | undefined>) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(updates)) {
+          if (value === undefined || value === null || value === "") {
+            next.delete(key);
+          } else {
+            next.set(key, value);
+          }
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const vendorsQuery = useVendorsQuery({ page: 1, limit: 100, includeDeleted: true });
+  const materialsQuery = useMaterialsQuery({ page: 1, limit: 100, includeDeleted: true });
+  const vendors = vendorsQuery.data?.data.vendors ?? EMPTY_VENDORS;
   const materials = materialsQuery.data?.data.materials ?? EMPTY_MATERIALS;
 
   const params: SupplierAgreementQueryParams = useMemo(
     () => ({
       page,
-      limit: includeDeleted ? 100 : 20,
+      limit: 20,
       includeDeleted,
+      deletedOnly: includeDeleted,
+      ...(filters.q.trim() && { q: filters.q.trim() }),
       ...(filters.vendorId && { vendorId: filters.vendorId }),
       ...(filters.status && {
         status: filters.status as SupplierAgreementQueryParams["status"],
@@ -83,35 +116,51 @@ export default function SupplierAgreementsPage() {
   const deleteMutation = useDeleteSupplierAgreementMutation();
   const restoreMutation = useRestoreSupplierAgreementMutation();
 
-  const agreements = useMemo(() => {
-    const responseItems = agreementsQuery.data?.data.items ?? [];
-    return responseItems.filter((agreement) =>
-      includeDeleted ? agreement.isDeleted : !agreement.isDeleted,
-    );
-  }, [agreementsQuery.data?.data.items, includeDeleted]);
-
+  const agreements = useMemo(
+    () => agreementsQuery.data?.data.items ?? [],
+    [agreementsQuery.data?.data.items],
+  );
+  const matchedDetailsAgreement = useMemo(
+    () => (openId ? agreements.find((item) => item.id === openId) : undefined),
+    [agreements, openId],
+  );
+  const openAgreementQuery = useSupplierAgreementQuery(
+    openId && !matchedDetailsAgreement ? openId : "",
+    includeDeleted,
+  );
+  const detailsAgreement = openId
+    ? (matchedDetailsAgreement ?? openAgreementQuery.data?.data ?? null)
+    : null;
   const pagination = agreementsQuery.data?.data.pagination;
-  const hasFilters = Boolean(filters.vendorId || filters.status);
+  const hasFilters = Boolean(
+    filters.q.trim() || filters.vendorId || filters.status || includeDeleted,
+  );
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
+  const openDetails = (agreement: SupplierAgreement) => {
+    updateParams({ open: agreement.id });
+  };
+
+  const closeDetails = () => {
+    updateParams({ open: null });
+  };
+
   const openCreate = () => {
-    setDetailsAgreement(null);
     setDeletingAgreement(null);
     setEditingAgreement(null);
-    setFormDialogOpen(true);
+    updateParams({ open: null, action: "new" });
   };
 
   const openEdit = (agreement: SupplierAgreement) => {
-    setDetailsAgreement(null);
     setDeletingAgreement(null);
     setEditingAgreement(agreement);
-    setFormDialogOpen(true);
+    updateParams({ open: null });
   };
 
   const closeForm = () => {
     if (!isSubmitting) {
-      setFormDialogOpen(false);
       setEditingAgreement(null);
+      if (actionNew) updateParams({ action: null });
     }
   };
 
@@ -127,30 +176,39 @@ export default function SupplierAgreementsPage() {
     setFilters(EMPTY_FILTERS);
     setIncludeDeleted(false);
     setPage(1);
+    setSearchParams({}, { replace: true });
   };
 
   const handleSubmit = async (values: SupplierAgreementFormValues) => {
     try {
-      const payload = {
-        ...values,
-        vendorId: values.vendorId,
-        materialIds: [...new Set(values.materialIds)],
-        advanceAmount: Number(values.advanceAmount),
-        startDate: values.startDate,
-        status: values.status,
-        notes: values.notes.trim() || undefined,
-      };
       if (editingAgreement) {
-        await updateMutation.mutateAsync({ id: editingAgreement.id, payload });
+        await updateMutation.mutateAsync({
+          id: editingAgreement.id,
+          payload: {
+            vendorId: values.vendorId,
+            materialIds: [...new Set(values.materialIds)],
+            advanceAmount: Number(values.advanceAmount),
+            startDate: values.startDate,
+            status: values.status,
+            notes: values.notes.trim() || null,
+          },
+        });
         toast.success("Supplier agreement updated");
       } else {
-        await createMutation.mutateAsync(payload);
+        await createMutation.mutateAsync({
+          vendorId: values.vendorId,
+          materialIds: [...new Set(values.materialIds)],
+          advanceAmount: Number(values.advanceAmount),
+          startDate: values.startDate,
+          status: values.status,
+          notes: values.notes.trim() || undefined,
+        });
         setPage(1);
         setIncludeDeleted(false);
         toast.success("Supplier agreement created");
       }
-      setFormDialogOpen(false);
       setEditingAgreement(null);
+      if (actionNew) updateParams({ action: null });
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to save supplier agreement"));
     }
@@ -161,7 +219,7 @@ export default function SupplierAgreementsPage() {
     try {
       await deleteMutation.mutateAsync(deletingAgreement.id);
       setDeletingAgreement(null);
-      setDetailsAgreement(null);
+      if (openId === deletingAgreement.id) closeDetails();
       toast.success("Supplier agreement archived", {
         description: "You can restore it from archived agreements.",
       });
@@ -175,7 +233,7 @@ export default function SupplierAgreementsPage() {
   const handleRestore = async (agreement: SupplierAgreement) => {
     try {
       await restoreMutation.mutateAsync(agreement.id);
-      setDetailsAgreement(null);
+      if (openId === agreement.id) closeDetails();
       toast.success("Supplier agreement restored");
     } catch (error) {
       toast.error(
@@ -185,8 +243,11 @@ export default function SupplierAgreementsPage() {
   };
 
   return (
-    <MotionPage className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
-      <SupplierAgreementHeader count={agreements.length} onAdd={openCreate} />
+    <MotionPage className="mx-auto w-full max-w-7xl space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8">
+      <SupplierAgreementHeader
+        count={pagination?.total ?? agreements.length}
+        onAdd={openCreate}
+      />
 
       <SupplierAgreementFilters
         values={filters}
@@ -205,7 +266,7 @@ export default function SupplierAgreementsPage() {
           role="alert"
           className="rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-sm text-warning-foreground"
         >
-          Active vendors could not be loaded.{" "}
+          Vendors could not be loaded.{" "}
           <button
             type="button"
             onClick={() => void vendorsQuery.refetch()}
@@ -268,10 +329,10 @@ export default function SupplierAgreementsPage() {
             restoringId={
               restoreMutation.isPending ? restoreMutation.variables : undefined
             }
-            onDetails={setDetailsAgreement}
+            onDetails={openDetails}
             onEdit={openEdit}
             onDelete={(agreement) => {
-              setDetailsAgreement(null);
+              closeDetails();
               setDeletingAgreement(agreement);
             }}
             onRestore={(agreement) => {
@@ -304,10 +365,10 @@ export default function SupplierAgreementsPage() {
         vendors={vendors}
         materials={materials}
         isRestoring={restoreMutation.isPending}
-        onClose={() => setDetailsAgreement(null)}
+        onClose={closeDetails}
         onEdit={openEdit}
         onDelete={(agreement) => {
-          setDetailsAgreement(null);
+          closeDetails();
           setDeletingAgreement(agreement);
         }}
         onRestore={(agreement) => {

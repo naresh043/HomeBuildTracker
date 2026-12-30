@@ -88,10 +88,11 @@ export const getActiveVendorsController: RequestHandler = async (
   next,
 ) => {
   try {
-    const type = req.query.type as
-      Parameters<typeof getActiveVendors>[0] | undefined;
+    const validated = (req as any).validated as {
+      query?: { type?: Parameters<typeof getActiveVendors>[0] };
+    };
 
-    const vendors = await getActiveVendors(type);
+    const vendors = await getActiveVendors(validated?.query?.type);
 
     return res
       .status(200)

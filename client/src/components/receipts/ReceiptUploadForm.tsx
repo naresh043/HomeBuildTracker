@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, UploadCloud } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { FormField, fieldInputClass } from "@/components/ui/form-controls";
@@ -13,6 +13,7 @@ import {
   receiptUploadSchema,
   type ReceiptUploadValues,
 } from "@/features/receipts/receipt.schema";
+import { cn } from "@/lib/utils";
 
 interface Props {
   open: boolean;
@@ -28,6 +29,7 @@ export default function ReceiptUploadForm({
   onCancel,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   const {
     register,
@@ -38,21 +40,36 @@ export default function ReceiptUploadForm({
     formState: { errors },
   } = useForm<ReceiptUploadValues>({
     resolver: zodResolver(receiptUploadSchema),
+    defaultValues: {
+      sourceType: undefined,
+    },
   });
 
   const selectedFile = useWatch({ control, name: "file" });
-  const sourceTypeField = register("sourceType");
+
+  const previewUrl = useMemo(() => {
+    if (!selectedFile || !selectedFile.type.startsWith("image/")) return null;
+    return URL.createObjectURL(selectedFile);
+  }, [selectedFile]);
+
+  useEffect(() => {
+    if (!previewUrl) return;
+    return () => {
+      URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   useEffect(() => {
     if (!open) return;
-    reset();
+    reset({ sourceType: undefined });
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
   }, [open, reset]);
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const dragging = open && isDragging;
+
+  const applyFile = (file: File | undefined) => {
     if (!file) return;
     setValue("file", file, {
       shouldDirty: true,
@@ -61,8 +78,21 @@ export default function ReceiptUploadForm({
     });
   };
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    applyFile(event.target.files?.[0]);
+  };
+
+  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsDragging(false);
+    if (isUploading) return;
+    applyFile(event.dataTransfer.files?.[0]);
+  };
+
   const handleCancel = () => {
-    reset();
+    setIsDragging(false);
+    reset({ sourceType: undefined });
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -75,11 +105,35 @@ export default function ReceiptUploadForm({
         label="Receipt file"
         htmlFor="receipt-file"
         required
-        hint="Supported formats: JPG, PNG, WebP, PDF · Maximum 10 MB"
+        hint="Drag & drop or browse · JPG, PNG, WebP, PDF · Maximum 10 MB"
         error={errors.file?.message}
       >
-        <div className="rounded-2xl border border-dashed border-input bg-muted/20 p-4 text-center">
-          <UploadCloud className="mx-auto h-7 w-7 text-muted-foreground" aria-hidden="true" />
+        <div
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (!isUploading) setIsDragging(true);
+          }}
+          onDragLeave={(event) => {
+            event.preventDefault();
+            setIsDragging(false);
+          }}
+          onDrop={handleDrop}
+          className={cn(
+            "rounded-2xl border border-dashed p-4 text-center transition-colors",
+            dragging
+              ? "border-brand bg-brand-soft/60"
+              : "border-input bg-muted/20",
+          )}
+        >
+          {previewUrl ? (
+            <img
+              src={previewUrl}
+              alt="Selected receipt preview"
+              className="mx-auto max-h-40 rounded-xl border border-border object-contain"
+            />
+          ) : (
+            <UploadCloud className="mx-auto h-7 w-7 text-muted-foreground" aria-hidden="true" />
+          )}
           <input
             id="receipt-file"
             name="file"
@@ -110,13 +164,10 @@ export default function ReceiptUploadForm({
           id="receipt-source"
           disabled={isUploading}
           aria-invalid={Boolean(errors.sourceType)}
-          {...sourceTypeField}
-          defaultValue=""
+          {...register("sourceType")}
           className={fieldInputClass}
         >
-          <option value="" disabled>
-            Select a source
-          </option>
+          <option value="">Select a source</option>
           {RECEIPT_SOURCE_TYPES.map((sourceType) => (
             <option value={sourceType} key={sourceType}>
               {RECEIPT_SOURCE_LABELS[sourceType]}

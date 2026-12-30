@@ -4,12 +4,6 @@ import { EXPENSE_CATEGORY } from "../models/Expense";
 
 const emptySchema = z.object({});
 
-const expenseIdSchema = z.object({
-  params: z.object({
-    expenseId: z.string().min(1),
-  }),
-});
-
 const expenseCategorySchema = z.enum(
   Object.values(EXPENSE_CATEGORY) as [
     (typeof EXPENSE_CATEGORY)[keyof typeof EXPENSE_CATEGORY],
@@ -94,6 +88,11 @@ export const listExpensesSchema = z.object({
         .optional(),
 
       includeDeleted: z
+        .enum(["true", "false"])
+        .transform((value) => value === "true")
+        .default(false),
+
+      deletedOnly: z
         .enum(["true", "false"])
         .transform((value) => value === "true")
         .default(false),

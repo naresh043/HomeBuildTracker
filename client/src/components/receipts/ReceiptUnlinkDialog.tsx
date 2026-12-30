@@ -21,19 +21,26 @@ interface Props {
   onClose: () => void;
 }
 
+const KIND_LABELS: Record<Kind, string> = {
+  payment: "Payment",
+  materialReceipt: "Material Receipt",
+  expense: "Expense",
+};
+
 export default function ReceiptUnlinkDialog({
   receipt,
   isUnlinking,
   onUnlink,
   onClose,
 }: Props) {
-  const [kind, setKind] = useState<Kind>("payment");
+  const knownLink = receipt?.linkedTransaction ?? null;
+  const [kind, setKind] = useState<Kind>(knownLink?.type ?? "payment");
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(knownLink?.id ?? "");
 
   const result = useQuery({
     queryKey: ["receipts", "linked-options", receipt?._id, kind, page],
-    enabled: Boolean(receipt),
+    enabled: Boolean(receipt) && !knownLink,
     queryFn: async () => {
       if (kind === "payment") {
         const r = await getPayments({ page, limit: pageLimit, hasReceipt: true });
@@ -59,7 +66,7 @@ export default function ReceiptUnlinkDialog({
           pages: r.data.pagination.totalPages,
         };
       }
-      const r = await getMaterialReceipts({ page, limit: pageLimit });
+      const r = await getMaterialReceipts({ page, limit: pageLimit, hasReceipt: true });
       return {
         options: r.data.items
           .filter((x: MaterialReceipt) => x.receiptId === receipt?._id)
@@ -72,7 +79,14 @@ export default function ReceiptUnlinkDialog({
     },
   });
 
-  const options = result.data?.options ?? [];
+  const options = knownLink
+    ? [
+        {
+          id: knownLink.id,
+          label: `${KIND_LABELS[knownLink.type]} · ${knownLink.label.replaceAll("_", " ")}`,
+        },
+      ]
+    : (result.data?.options ?? []);
 
   return (
     <Dialog
@@ -111,88 +125,104 @@ export default function ReceiptUnlinkDialog({
       }
     >
       <div className="space-y-3">
-        <div>
-          <label htmlFor="receipt-unlink-kind" className="mb-1.5 block text-sm font-medium">
-            Transaction type
-          </label>
-          <select
-            id="receipt-unlink-kind"
-            value={kind}
-            onChange={(e) => {
-              setKind(e.target.value as Kind);
-              setPage(1);
-              setSelected("");
-            }}
-            className={fieldInputClass}
-          >
-            <option value="payment">Payment</option>
-            <option value="materialReceipt">Material Receipt</option>
-            <option value="expense">Expense</option>
-          </select>
-        </div>
-
-        {result.isLoading ? (
-          <div role="status" className="flex min-h-28 items-center justify-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Checking linked transactions…
+        {knownLink ? (
+          <div className="rounded-xl border border-border bg-muted/25 p-4 text-sm">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Currently linked transaction
+            </p>
+            <p className="mt-1 font-semibold text-foreground">
+              {KIND_LABELS[knownLink.type]} · {knownLink.label.replaceAll("_", " ")}
+            </p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Confirming will detach this receipt. Both the receipt and transaction will remain saved.
+            </p>
           </div>
-        ) : result.isError ? (
-          <p role="alert" className="rounded-xl bg-destructive-soft p-3 text-sm text-destructive">
-            Could not verify linked transactions. Retry by reopening this dialog.
-          </p>
-        ) : options.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
-            No matching linked transaction found on this page.
-          </p>
         ) : (
-          <div className="space-y-2">
-            {options.map((x) => (
-              <label
-                key={x.id}
-                className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border px-3.5 transition-colors hover:bg-muted/40"
-              >
-                <input
-                  type="radio"
-                  name="receipt-unlink-target"
-                  checked={selected === x.id}
-                  onChange={() => setSelected(x.id)}
-                  className="h-4 w-4 accent-brand"
-                />
-                <span className="text-sm">{x.label}</span>
+          <>
+            <div>
+              <label htmlFor="receipt-unlink-kind" className="mb-1.5 block text-sm font-medium">
+                Transaction type
               </label>
-            ))}
-          </div>
-        )}
+              <select
+                id="receipt-unlink-kind"
+                value={kind}
+                onChange={(e) => {
+                  setKind(e.target.value as Kind);
+                  setPage(1);
+                  setSelected("");
+                }}
+                className={fieldInputClass}
+              >
+                <option value="payment">Payment</option>
+                <option value="materialReceipt">Material Receipt</option>
+                <option value="expense">Expense</option>
+              </select>
+            </div>
 
-        <div className="flex items-center justify-between pt-1">
-          <button
-            type="button"
-            disabled={page <= 1 || result.isLoading}
-            onClick={() => {
-              setPage((p) => p - 1);
-              setSelected("");
-            }}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-2.5 text-xs font-medium disabled:opacity-40"
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            Previous
-          </button>
-          <span className="text-xs text-muted-foreground">
-            Page {page} of {result.data?.pages || 1}
-          </span>
-          <button
-            type="button"
-            disabled={!result.data || page >= result.data.pages}
-            onClick={() => {
-              setPage((p) => p + 1);
-              setSelected("");
-            }}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-2.5 text-xs font-medium disabled:opacity-40"
-          >
-            Next
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
+            {result.isLoading ? (
+              <div role="status" className="flex min-h-28 items-center justify-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Checking linked transactions…
+              </div>
+            ) : result.isError ? (
+              <p role="alert" className="rounded-xl bg-destructive-soft p-3 text-sm text-destructive">
+                Could not verify linked transactions. Retry by reopening this dialog.
+              </p>
+            ) : options.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
+                No matching linked transaction found on this page.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {options.map((x) => (
+                  <label
+                    key={x.id}
+                    className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border px-3.5 transition-colors hover:bg-muted/40"
+                  >
+                    <input
+                      type="radio"
+                      name="receipt-unlink-target"
+                      checked={selected === x.id}
+                      onChange={() => setSelected(x.id)}
+                      className="h-4 w-4 accent-brand"
+                    />
+                    <span className="text-sm">{x.label}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between pt-1">
+              <button
+                type="button"
+                disabled={page <= 1 || result.isLoading}
+                onClick={() => {
+                  setPage((p) => p - 1);
+                  setSelected("");
+                }}
+                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-2.5 text-xs font-medium disabled:opacity-40"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                Previous
+              </button>
+              <span className="text-xs text-muted-foreground">
+                Page {page} of {result.data?.pages || 1}
+              </span>
+              <button
+                type="button"
+                disabled={!result.data || page >= result.data.pages}
+                onClick={() => {
+                  setPage((p) => p + 1);
+                  setSelected("");
+                }}
+                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-2.5 text-xs font-medium disabled:opacity-40"
+              >
+                Next
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </Dialog>
   );

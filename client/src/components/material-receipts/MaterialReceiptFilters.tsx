@@ -188,6 +188,7 @@ export default function MaterialReceiptFilters(props: MaterialReceiptFiltersProp
             onChange={props.onToDateChange}
             minDate={fromDate}
             clearable
+            align="right"
             ariaLabelledBy="mr-to-date-label"
             placeholder="Select end date"
           />

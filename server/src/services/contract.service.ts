@@ -192,6 +192,7 @@ export const listContracts = async (filters: {
   minAmount?: number;
   maxAmount?: number;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
 }) => {
   validateDateRange(filters.fromDate, filters.toDate);
 
@@ -200,7 +201,9 @@ export const listContracts = async (filters: {
 
   const query: Record<string, unknown> = {};
 
-  if (!filters.includeDeleted) {
+  if (filters.deletedOnly) {
+    query.isDeleted = true;
+  } else if (!filters.includeDeleted) {
     query.isDeleted = false;
   }
 
@@ -228,7 +231,9 @@ export const listContracts = async (filters: {
     }
 
     if (filters.toDate) {
-      (query.startDate as Record<string, Date>).$lte = filters.toDate;
+      const endDate = new Date(filters.toDate);
+      endDate.setHours(23, 59, 59, 999);
+      (query.startDate as Record<string, Date>).$lte = endDate;
     }
   }
 
@@ -459,7 +464,9 @@ export const getContractSummary = async (contractId: string) => {
 
   const payments = await Payment.find({
     relatedContractId: contract._id,
-    paymentType: PAYMENT_TYPE.CONTRACT_PAYMENT,
+    paymentType: {
+      $in: [PAYMENT_TYPE.ADVANCE, PAYMENT_TYPE.CONTRACT_PAYMENT],
+    },
     isDeleted: false,
   }).sort({
     date: 1,

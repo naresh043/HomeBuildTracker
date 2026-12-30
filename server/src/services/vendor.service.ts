@@ -125,7 +125,9 @@ const buildVendorListFilter = (query: ListVendorsQuery): VendorSearchFilter => {
   /**
    * Normal API listing only returns non-deleted vendors.
    */
-  if (!query.includeDeleted) {
+  if (query.deletedOnly) {
+    filter.isDeleted = true;
+  } else if (!query.includeDeleted) {
     filter.isDeleted = false;
   }
 
@@ -432,28 +434,28 @@ export const updateVendor = async (
    * Phone
    */
   if (input.phone !== undefined) {
-    vendor.phone = input.phone;
+    vendor.phone = input.phone ?? undefined;
   }
 
   /**
    * Email
    */
   if (input.email !== undefined) {
-    vendor.email = input.email;
+    vendor.email = input.email ?? undefined;
   }
 
   /**
    * Address
    */
   if (input.address !== undefined) {
-    vendor.address = input.address;
+    vendor.address = input.address ?? undefined;
   }
 
   /**
    * Notes
    */
   if (input.notes !== undefined) {
-    vendor.notes = input.notes;
+    vendor.notes = input.notes ?? undefined;
   }
 
   try {

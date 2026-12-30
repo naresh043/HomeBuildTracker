@@ -11,8 +11,10 @@ import {
   YAxis,
 } from "recharts";
 import { BarChart3, PieChart as PieChartIcon } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { MonthlySpending } from "@/features/dashboard/dashboard.types";
+import { getMonthRangeIso } from "@/lib/date";
 
 const CHART_PALETTE = [
   "#6F1029",
@@ -28,12 +30,29 @@ const CHART_PALETTE = [
 interface BreakdownItem {
   name: string;
   value: number;
+  category?: string;
+  source?: "PAYMENT" | "EXPENSE";
 }
 
 function formatAxisCurrency(value: number): string {
   if (value >= 100_000) return `₹${(value / 100_000).toFixed(1)}L`;
   if (value >= 1_000) return `₹${Math.round(value / 1_000)}k`;
   return `₹${value}`;
+}
+
+function categoryHref(item: BreakdownItem): string {
+  if (!item.category) return "/payments";
+  if (item.source === "EXPENSE") {
+    return `/expenses?category=${encodeURIComponent(item.category)}`;
+  }
+  return `/payments?paymentType=${encodeURIComponent(item.category)}`;
+}
+
+function monthHref(monthKey: string): string {
+  const [y, m] = monthKey.split("-").map(Number);
+  if (!y || !m) return "/payments";
+  const range = getMonthRangeIso(y, m - 1);
+  return `/payments?fromDate=${range.fromDate}&toDate=${range.toDate}`;
 }
 
 export function DashboardCharts({
@@ -47,6 +66,8 @@ export function DashboardCharts({
   totalSpending: number;
   formatCurrency: (amount: number) => string;
 }) {
+  const navigate = useNavigate();
+
   return (
     <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
       <Card className="min-w-0 lg:col-span-2">
@@ -54,7 +75,7 @@ export function DashboardCharts({
           <div className="min-w-0">
             <CardTitle>Monthly spending</CardTitle>
             <CardDescription>
-              Combined payments and other expenses by month.
+              Combined payments and other expenses by month. Click any bar to view that month&apos;s payments.
             </CardDescription>
           </div>
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
@@ -68,9 +89,9 @@ export function DashboardCharts({
               No monthly spending data in this date range.
             </div>
           ) : (
-            <div className="mt-2 h-64 w-full sm:h-72">
+            <div className="mt-2 h-56 w-full sm:h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlySpending} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <BarChart data={monthlySpending} margin={{ top: 8, right: 4, left: -12, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E9DEDE" />
                   <XAxis
                     dataKey="label"
@@ -102,6 +123,12 @@ export function DashboardCharts({
                     radius={[8, 8, 0, 0]}
                     fill="#6F1029"
                     maxBarSize={44}
+                    className="cursor-pointer"
+                    onClick={(data) => {
+                      const monthKey = (data as { month?: string; payload?: { month?: string } })?.month
+                        ?? (data as { payload?: { month?: string } })?.payload?.month;
+                      if (monthKey) navigate(monthHref(monthKey));
+                    }}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -115,7 +142,7 @@ export function DashboardCharts({
           <div className="min-w-0">
             <CardTitle>Spending breakdown</CardTitle>
             <CardDescription>
-              Total: <span className="tabular-nums font-semibold text-foreground">{formatCurrency(totalSpending)}</span>
+              Total: <span className="tabular-nums font-semibold text-foreground">{formatCurrency(totalSpending)}</span> · Click to filter
             </CardDescription>
           </div>
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
@@ -140,6 +167,11 @@ export function DashboardCharts({
                       innerRadius={52}
                       outerRadius={78}
                       paddingAngle={3}
+                      className="cursor-pointer"
+                      onClick={(data) => {
+                        const target = (data as { payload?: BreakdownItem })?.payload ?? (data as BreakdownItem);
+                        if (target?.category) navigate(categoryHref(target));
+                      }}
                     >
                       {categoryData.map((item, index) => (
                         <Cell
@@ -161,11 +193,12 @@ export function DashboardCharts({
                 </ResponsiveContainer>
               </div>
 
-              <div className="mt-2 space-y-2">
+              <div className="mt-2 space-y-1">
                 {categoryData.map((item, index) => (
-                  <div
+                  <Link
                     key={`${item.name}-${index}`}
-                    className="flex items-center justify-between gap-3 text-xs sm:text-sm"
+                    to={categoryHref(item)}
+                    className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-xs transition-colors hover:bg-muted/60 sm:text-sm"
                   >
                     <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
                       <span
@@ -180,7 +213,7 @@ export function DashboardCharts({
                     <span className="tabular-nums shrink-0 font-semibold text-foreground">
                       {formatCurrency(item.value)}
                     </span>
-                  </div>
+                  </Link>
                 ))}
               </div>
             </>

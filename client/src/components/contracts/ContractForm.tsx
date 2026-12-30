@@ -121,6 +121,7 @@ export default function ContractForm({
     }
   };
 
+  const activeVendors = vendors.filter((v) => v.status === "ACTIVE" && !v.isDeleted);
   const estimatedTotal = rateUnit === "LUMP_SUM" ? rate : rate * measurement;
 
   return (
@@ -181,7 +182,13 @@ export default function ContractForm({
         <FormField label="Rate unit" htmlFor="contract-rate-unit" required>
           <select
             id="contract-rate-unit"
-            {...register("rateUnit")}
+            {...register("rateUnit", {
+              onChange: (event) => {
+                if (event.target.value === "LUMP_SUM") {
+                  setValue("measurement", "", { shouldValidate: true, shouldDirty: true });
+                }
+              },
+            })}
             className={fieldInputClass}
           >
             {Object.values(CONTRACT_RATE_UNIT).map((value) => (
@@ -227,6 +234,7 @@ export default function ContractForm({
 
         <FormField
           label="Start date"
+          labelId="contract-start-date-label"
           required
           error={errors.startDate?.message}
         >
@@ -235,7 +243,7 @@ export default function ContractForm({
             onChange={(value) =>
               setValue("startDate", value, { shouldValidate: true })
             }
-            ariaLabelledBy="contract-form-title"
+            ariaLabelledBy="contract-start-date-label"
           />
         </FormField>
 
@@ -295,6 +303,7 @@ export default function ContractForm({
             <div className="flex gap-2">
               <input
                 value={text}
+                aria-label={`${title} item`}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -371,7 +380,7 @@ export default function ContractForm({
         >
           Cancel
         </Button>
-        <Button type="submit" disabled={submitting || vendors.length === 0}>
+        <Button type="submit" disabled={submitting || activeVendors.length === 0}>
           {submitting && (
             <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
           )}

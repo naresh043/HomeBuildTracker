@@ -15,19 +15,30 @@ import type {
 
 import { paymentQueryKeys } from "./payment.queries";
 import { dashboardQueryKeys } from "@/features/dashboard/dashboard.queries";
+import { contractQueryKeys } from "@/features/contracts/contract.queries";
+import { supplierAgreementQueryKeys } from "@/features/supplier-agreements/supplier-agreement.queries";
+import { receiptQueryKeys } from "@/features/receipts/receipt.queries";
+
+const invalidateRelatedPaymentCaches = (
+  queryClient: ReturnType<typeof useQueryClient>,
+  paymentId?: string,
+) => {
+  void queryClient.invalidateQueries({ queryKey: paymentQueryKeys.all });
+  if (paymentId) {
+    void queryClient.invalidateQueries({ queryKey: paymentQueryKeys.detail(paymentId) });
+  }
+  void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
+  void queryClient.invalidateQueries({ queryKey: contractQueryKeys.all });
+  void queryClient.invalidateQueries({ queryKey: supplierAgreementQueryKeys.all });
+  void queryClient.invalidateQueries({ queryKey: receiptQueryKeys.all });
+};
 
 export const useCreatePaymentMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (payload: CreatePaymentRequest) => createPayment(payload),
-
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: paymentQueryKeys.all,
-      });
-      void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
-    },
+    onSuccess: () => invalidateRelatedPaymentCaches(queryClient),
   });
 };
 
@@ -42,17 +53,8 @@ export const useUpdatePaymentMutation = () => {
       paymentId: string;
       payload: UpdatePaymentRequest;
     }) => updatePayment(paymentId, payload),
-
-    onSuccess: (_data, variables) => {
-      void queryClient.invalidateQueries({
-        queryKey: paymentQueryKeys.all,
-      });
-
-      void queryClient.invalidateQueries({
-        queryKey: paymentQueryKeys.detail(variables.paymentId),
-      });
-      void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
-    },
+    onSuccess: (_data, variables) =>
+      invalidateRelatedPaymentCaches(queryClient, variables.paymentId),
   });
 };
 
@@ -61,17 +63,8 @@ export const useVerifyPaymentMutation = () => {
 
   return useMutation({
     mutationFn: (paymentId: string) => verifyPayment(paymentId),
-
-    onSuccess: (_data, variables) => {
-      void queryClient.invalidateQueries({
-        queryKey: paymentQueryKeys.all,
-      });
-
-      void queryClient.invalidateQueries({
-        queryKey: paymentQueryKeys.detail(variables),
-      });
-      void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
-    },
+    onSuccess: (_data, paymentId) =>
+      invalidateRelatedPaymentCaches(queryClient, paymentId),
   });
 };
 
@@ -80,17 +73,8 @@ export const useDeletePaymentMutation = () => {
 
   return useMutation({
     mutationFn: (paymentId: string) => deletePayment(paymentId),
-
-    onSuccess: (_data, paymentId) => {
-      void queryClient.invalidateQueries({
-        queryKey: paymentQueryKeys.all,
-      });
-
-      void queryClient.invalidateQueries({
-        queryKey: paymentQueryKeys.detail(paymentId),
-      });
-      void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
-    },
+    onSuccess: (_data, paymentId) =>
+      invalidateRelatedPaymentCaches(queryClient, paymentId),
   });
 };
 
@@ -99,16 +83,7 @@ export const useRestorePaymentMutation = () => {
 
   return useMutation({
     mutationFn: (paymentId: string) => restorePayment(paymentId),
-
-    onSuccess: (_data, paymentId) => {
-      void queryClient.invalidateQueries({
-        queryKey: paymentQueryKeys.all,
-      });
-
-      void queryClient.invalidateQueries({
-        queryKey: paymentQueryKeys.detail(paymentId),
-      });
-      void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
-    },
+    onSuccess: (_data, paymentId) =>
+      invalidateRelatedPaymentCaches(queryClient, paymentId),
   });
 };

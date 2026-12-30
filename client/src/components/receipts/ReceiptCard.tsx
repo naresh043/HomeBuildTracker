@@ -7,6 +7,7 @@ import {
   Trash2,
   Unlink,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { Receipt } from "@/features/receipts/receipt.types";
@@ -40,6 +41,21 @@ const getLinkedTransactionLabel = (
   }
 };
 
+const getLinkedTransactionPath = (
+  type: "payment" | "materialReceipt" | "expense",
+  id: string,
+) => {
+  const encoded = encodeURIComponent(id);
+  switch (type) {
+    case "payment":
+      return `/payments?open=${encoded}`;
+    case "materialReceipt":
+      return `/material-receipts?open=${encoded}`;
+    case "expense":
+      return `/expenses?open=${encoded}`;
+  }
+};
+
 export default function ReceiptCard({
   receipt,
   isRestoring,
@@ -55,16 +71,34 @@ export default function ReceiptCard({
   const isPdf = receipt.fileType === "PDF";
   const linkedTransaction = receipt.linkedTransaction;
 
+  const handleCardClick = (event: React.MouseEvent<HTMLElement>) => {
+    if ((event.target as HTMLElement).closest("button, a")) return;
+    onDetails(receipt);
+  };
+
+  const handleCardKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onDetails(receipt);
+    }
+  };
+
   return (
     <article
+      role="button"
+      tabIndex={0}
+      aria-label={`Preview ${receipt.originalFileName}`}
+      onClick={handleCardClick}
+      onKeyDown={handleCardKeyDown}
       className={cn(
-        "flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:shadow-card-hover sm:p-5",
+        "flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5",
         isDeleted && "border-destructive/30 bg-muted/35 opacity-80",
       )}
     >
-      <div className="flex min-w-0 gap-3.5">
+      <div className="flex min-w-0 gap-3">
         <div
-          className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/40"
+          className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/40 sm:h-16 sm:w-16"
           aria-hidden="true"
         >
           {isImage ? (
@@ -75,14 +109,14 @@ export default function ReceiptCard({
               loading="lazy"
             />
           ) : isPdf ? (
-            <FileText className="h-7 w-7 text-brand" />
+            <FileText className="h-6 w-6 text-brand sm:h-7 sm:w-7" />
           ) : (
-            <ImageIcon className="h-7 w-7 text-muted-foreground" />
+            <ImageIcon className="h-6 w-6 text-muted-foreground sm:h-7 sm:w-7" />
           )}
         </div>
 
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold text-foreground sm:text-base">
+          <h2 className="line-clamp-2 break-all text-sm font-semibold leading-snug text-foreground sm:text-base">
             {receipt.originalFileName}
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -101,16 +135,21 @@ export default function ReceiptCard({
 
       <div className="mt-3">
         {linkedTransaction ? (
-          <Badge
-            variant="success"
-            icon={<Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />}
-            className="max-w-full"
+          <Link
+            to={getLinkedTransactionPath(linkedTransaction.type, linkedTransaction.id)}
+            className="inline-flex max-w-full transition-opacity hover:opacity-80"
           >
-            <span className="truncate">
-              {getLinkedTransactionLabel(linkedTransaction.type)}:{" "}
-              {linkedTransaction.label}
-            </span>
-          </Badge>
+            <Badge
+              variant="success"
+              icon={<Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />}
+              className="max-w-full"
+            >
+              <span className="truncate">
+                {getLinkedTransactionLabel(linkedTransaction.type)}:{" "}
+                {linkedTransaction.label}
+              </span>
+            </Badge>
+          </Link>
         ) : (
           <Badge variant="neutral">Not linked to any transaction</Badge>
         )}

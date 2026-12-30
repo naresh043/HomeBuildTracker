@@ -55,26 +55,39 @@ export const listSupplierAgreementsSchema = z.object({
 
   params: z.object({}),
 
-  query: z.object({
-    page: z.coerce.number().int().min(1).default(1),
+  query: z
+    .object({
+      page: z.coerce.number().int().min(1).default(1),
 
-    limit: z.coerce.number().int().min(1).max(100).default(20),
+      limit: z.coerce.number().int().min(1).max(100).default(20),
 
-    vendorId: objectIdSchema.optional(),
+      vendorId: objectIdSchema.optional(),
 
-    status: statusSchema.optional(),
+      status: statusSchema.optional(),
 
-    fromDate: dateSchema.optional(),
+      fromDate: dateSchema.optional(),
 
-    toDate: dateSchema.optional(),
+      toDate: dateSchema.optional(),
 
-    q: z.string().trim().max(100).optional(),
+      q: z.string().trim().max(100).optional(),
 
-    includeDeleted: z
-      .enum(["true", "false"])
-      .transform((value) => value === "true")
-      .default(false),
-  }),
+      includeDeleted: z
+        .enum(["true", "false"])
+        .transform((value) => value === "true")
+        .default(false),
+
+      deletedOnly: z
+        .enum(["true", "false"])
+        .transform((value) => value === "true")
+        .default(false),
+    })
+    .refine(
+      (data) => !data.fromDate || !data.toDate || data.fromDate <= data.toDate,
+      {
+        message: "fromDate cannot be later than toDate",
+        path: ["fromDate"],
+      },
+    ),
 });
 
 export const getSupplierAgreementSchema = z.object({

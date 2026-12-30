@@ -1,6 +1,7 @@
 import { FileSignature, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 
 interface ContractEmptyStateProps {
   hasFilters: boolean;
@@ -15,6 +16,7 @@ export default function ContractEmptyState({
   onAdd,
   onClear,
 }: ContractEmptyStateProps) {
+  const isGuest = useIsGuest();
   const title = deletedOnly
     ? "No archived contracts"
     : hasFilters
@@ -39,7 +41,7 @@ export default function ContractEmptyState({
               Clear filters
             </Button>
           )}
-          {!deletedOnly && !hasFilters && (
+          {!isGuest && !deletedOnly && !hasFilters && (
             <Button type="button" onClick={onAdd}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Add contract

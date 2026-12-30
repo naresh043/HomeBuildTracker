@@ -23,10 +23,12 @@ import {
 } from "@/features/material-receipts/material-receipt.schema";
 import type { ConstructionStage } from "@/features/stages/stage.types";
 import type { SupplierAgreement } from "@/features/supplier-agreements/supplier-agreement.types";
+import { getLocalDateIso } from "@/lib/date";
 import type { Vendor } from "@/features/vendors/vendor.types";
 
 interface Props {
   receipt?: MaterialReceipt | null;
+  prefill?: Partial<MaterialReceiptFormValues>;
   vendors: Vendor[];
   materials: Material[];
   stages: ConstructionStage[];
@@ -40,6 +42,7 @@ interface Props {
 
 export default function MaterialReceiptForm({
   receipt = null,
+  prefill,
   vendors,
   materials,
   stages,
@@ -53,31 +56,38 @@ export default function MaterialReceiptForm({
   const form = useForm<MaterialReceiptFormValues>({
     resolver: zodResolver(materialReceiptFormSchema),
     defaultValues: {
-      vendorId: receipt?.vendorId ?? "",
-      materialId: receipt?.materialId ?? "",
-      stageId: receipt?.stageId ?? "",
-      agreementId: receipt?.agreementId ?? "",
-      date: receipt?.date.slice(0, 10) ?? "",
-      quantity: receipt?.quantity ?? 1,
-      unit: receipt?.unit ?? MATERIAL_UNIT.BAG,
-      unitPrice: receipt?.unitPrice ?? 0,
-      notes: receipt?.notes ?? "",
+      vendorId: receipt?.vendorId ?? prefill?.vendorId ?? "",
+      materialId: receipt?.materialId ?? prefill?.materialId ?? "",
+      stageId: receipt?.stageId ?? prefill?.stageId ?? "",
+      agreementId: receipt?.agreementId ?? prefill?.agreementId ?? "",
+      date: receipt?.date.slice(0, 10) ?? prefill?.date ?? getLocalDateIso(),
+      quantity: receipt?.quantity ?? prefill?.quantity ?? 1,
+      unit: receipt?.unit ?? prefill?.unit ?? MATERIAL_UNIT.BAG,
+      unitPrice: receipt?.unitPrice ?? prefill?.unitPrice ?? 0,
+      notes: receipt?.notes ?? prefill?.notes ?? "",
     },
   });
 
   useEffect(() => {
+    const prefilledMaterial = prefill?.materialId
+      ? materials.find((item) => item._id === prefill.materialId)
+      : undefined;
     form.reset({
-      vendorId: receipt?.vendorId ?? "",
-      materialId: receipt?.materialId ?? "",
-      stageId: receipt?.stageId ?? "",
-      agreementId: receipt?.agreementId ?? "",
-      date: receipt?.date.slice(0, 10) ?? "",
-      quantity: receipt?.quantity ?? 1,
-      unit: receipt?.unit ?? MATERIAL_UNIT.BAG,
-      unitPrice: receipt?.unitPrice ?? 0,
-      notes: receipt?.notes ?? "",
+      vendorId: receipt?.vendorId ?? prefill?.vendorId ?? "",
+      materialId: receipt?.materialId ?? prefill?.materialId ?? "",
+      stageId: receipt?.stageId ?? prefill?.stageId ?? "",
+      agreementId: receipt?.agreementId ?? prefill?.agreementId ?? "",
+      date: receipt?.date.slice(0, 10) ?? prefill?.date ?? getLocalDateIso(),
+      quantity: receipt?.quantity ?? prefill?.quantity ?? 1,
+      unit:
+        receipt?.unit ??
+        prefill?.unit ??
+        prefilledMaterial?.defaultUnit ??
+        MATERIAL_UNIT.BAG,
+      unitPrice: receipt?.unitPrice ?? prefill?.unitPrice ?? 0,
+      notes: receipt?.notes ?? prefill?.notes ?? "",
     });
-  }, [form, receipt]);
+  }, [form, receipt, prefill, materials]);
 
   const selectedVendorId = useWatch({ control: form.control, name: "vendorId" });
   const selectedMaterialId = useWatch({ control: form.control, name: "materialId" });
@@ -114,7 +124,18 @@ export default function MaterialReceiptForm({
             id="receipt-vendorId"
             disabled={isSubmitting || optionsLoading}
             className={fieldInputClass}
-            {...form.register("vendorId")}
+            {...form.register("vendorId", {
+              onChange: (event) => {
+                const nextVendorId = event.target.value;
+                const currentAgreementId = form.getValues("agreementId");
+                if (currentAgreementId) {
+                  const currentAgreement = agreements.find((a) => a.id === currentAgreementId);
+                  if (currentAgreement && currentAgreement.vendorId !== nextVendorId) {
+                    form.setValue("agreementId", "", { shouldDirty: true, shouldValidate: true });
+                  }
+                }
+              },
+            })}
           >
             <option value="">
               {optionsLoading ? "Loading…" : vendors.length ? "Select a vendor" : "No vendor available"}

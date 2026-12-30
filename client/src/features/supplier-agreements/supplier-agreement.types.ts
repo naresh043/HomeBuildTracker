@@ -30,6 +30,7 @@ export interface SupplierAgreementQueryParams {
   toDate?: string;
   q?: string;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
 }
 
 export interface SupplierAgreementPagination {
@@ -84,6 +85,9 @@ export interface CreateSupplierAgreementPayload {
   notes?: string;
 }
 
-export type UpdateSupplierAgreementPayload = Partial<CreateSupplierAgreementPayload> & {
+export type UpdateSupplierAgreementPayload = Omit<
+  Partial<CreateSupplierAgreementPayload>,
+  "notes"
+> & {
   notes?: string | null;
 };

@@ -53,23 +53,39 @@ export const listReceiptsSchema = z.object({
 
   params: emptyObjectSchema,
 
-  query: paginationSchema.extend({
-    q: z
-      .string()
-      .trim()
-      .max(100, "Search query cannot exceed 100 characters")
-      .optional(),
+  query: paginationSchema
+    .extend({
+      q: z
+        .string()
+        .trim()
+        .max(100, "Search query cannot exceed 100 characters")
+        .optional(),
 
-    sourceType: sourceTypeSchema.optional(),
+      sourceType: sourceTypeSchema.optional(),
 
-    fileType: z.enum(["IMAGE", "PDF"]).optional(),
+      fileType: z.enum(["IMAGE", "PDF"]).optional(),
 
-    fromDate: z.coerce.date().optional(),
+      fromDate: z.coerce.date().optional(),
 
-    toDate: z.coerce.date().optional(),
+      toDate: z.coerce.date().optional(),
 
-    includeDeleted: z.coerce.boolean().default(false),
-  }),
+      includeDeleted: z
+        .enum(["true", "false"])
+        .transform((value) => value === "true")
+        .default(false),
+
+      deletedOnly: z
+        .enum(["true", "false"])
+        .transform((value) => value === "true")
+        .default(false),
+    })
+    .refine(
+      (data) => !data.fromDate || !data.toDate || data.fromDate <= data.toDate,
+      {
+        message: "fromDate cannot be later than toDate",
+        path: ["fromDate"],
+      },
+    ),
 });
 
 export const getReceiptSchema = z.object({

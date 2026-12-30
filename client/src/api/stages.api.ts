@@ -11,6 +11,7 @@ import type {
 
 export interface GetStagesParams {
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
 }
 
 export const initializeStages =
@@ -31,6 +32,9 @@ export const getStages = async (
       params: {
         ...(params?.includeDeleted !== undefined && {
           includeDeleted: params.includeDeleted,
+        }),
+        ...(params?.deletedOnly !== undefined && {
+          deletedOnly: params.deletedOnly,
         }),
       },
     },

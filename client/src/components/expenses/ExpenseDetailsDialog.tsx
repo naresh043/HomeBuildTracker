@@ -1,4 +1,5 @@
-import { Loader2, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowRight, Link2, Loader2, Pencil, RotateCcw, Trash2, Upload } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { useIsGuest } from "@/features/auth/useIsGuest";
@@ -22,13 +23,34 @@ interface Props {
   onRestore: (expense: Expense) => void;
 }
 
-function Detail({ label, value }: { label: string; value?: string | null }) {
+function Detail({
+  label,
+  value,
+  to,
+  onNavigate,
+}: {
+  label: string;
+  value?: string | null;
+  to?: string;
+  onNavigate?: () => void;
+}) {
   if (!value) return null;
   return (
     <div className="min-w-0 rounded-xl bg-muted/40 p-3">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-1 break-words text-sm font-medium text-foreground">
-        {value}
+        {to ? (
+          <Link
+            to={to}
+            onClick={onNavigate}
+            className="inline-flex min-w-0 items-center gap-1 text-brand hover:underline"
+          >
+            <span className="break-words">{value}</span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </Link>
+        ) : (
+          value
+        )}
       </dd>
     </div>
   );
@@ -127,7 +149,32 @@ export default function ExpenseDetailsDialog({
 
           <div className="flex flex-wrap items-center gap-2">
             {record.isDeleted && <Badge variant="danger">Deleted</Badge>}
-            {record.receiptId && <Badge variant="brand">Receipt linked</Badge>}
+            {record.receiptId ? (
+              <Link
+                to={`/receipts?open=${encodeURIComponent(record.receiptId)}`}
+                onClick={onClose}
+                className="transition-opacity hover:opacity-80"
+              >
+                <Badge
+                  variant="brand"
+                  icon={<Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                >
+                  Receipt linked
+                </Badge>
+              </Link>
+            ) : (
+              !isGuest &&
+              !record.isDeleted && (
+                <Link
+                  to="/receipts?action=new"
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:border-brand/50 hover:text-brand"
+                >
+                  <Upload className="h-3 w-3" aria-hidden="true" />
+                  Upload / Link receipt
+                </Link>
+              )
+            )}
           </div>
 
           <p className="tabular-nums text-2xl font-bold tracking-tight text-foreground">
@@ -141,6 +188,12 @@ export default function ExpenseDetailsDialog({
             <Detail
               label="Construction stage"
               value={record.stageId ? stageName : undefined}
+              to={
+                record.stageId
+                  ? `/construction?open=${encodeURIComponent(record.stageId)}`
+                  : undefined
+              }
+              onNavigate={onClose}
             />
             <Detail label="Paid by" value={paidBy} />
           </dl>

@@ -9,11 +9,13 @@ import { MATERIAL_RECEIPT_VERIFICATION_STATUS } from "../models/MaterialReceipt"
 
 const emptySchema = z.preprocess((value) => value ?? {}, z.object({}));
 
+const objectIdRegex = /^[a-f\d]{24}$/i;
+
 const materialReceiptIdSchema = z.object({
   materialReceiptId: z
     .string()
     .trim()
-    .min(1, "Material receipt ID is required"),
+    .regex(objectIdRegex, "Invalid material receipt ID"),
 });
 
 const materialUnitSchema = z.enum(
@@ -29,7 +31,7 @@ const verificationStatusSchema = z.enum(
 ========================================================= */
 
 const objectIdSchema = (fieldName: string) =>
-  z.string().trim().min(1, `${fieldName} is required`);
+  z.string().trim().regex(objectIdRegex, `${fieldName} must be a valid MongoDB ObjectId`);
 
 const quantitySchema = z
   .number()
@@ -82,13 +84,13 @@ export const createMaterialReceiptSchema = z.object({
     receiptId: z
       .string()
       .trim()
-      .min(1, "Receipt ID cannot be empty")
+      .regex(objectIdRegex, "Invalid receipt ID")
       .optional(),
 
     agreementId: z
       .string()
       .trim()
-      .min(1, "Agreement ID cannot be empty")
+      .regex(objectIdRegex, "Invalid agreement ID")
       .optional(),
 
     notes: z
@@ -121,11 +123,13 @@ export const listMaterialReceiptsSchema = z.object({
 
     q: z.string().trim().max(100).optional(),
 
-    vendorId: z.string().trim().min(1).optional(),
+    vendorId: z.string().trim().regex(objectIdRegex, "Invalid vendor ID").optional(),
 
-    materialId: z.string().trim().min(1).optional(),
+    materialId: z.string().trim().regex(objectIdRegex, "Invalid material ID").optional(),
 
-    stageId: z.string().trim().min(1).optional(),
+    stageId: z.string().trim().regex(objectIdRegex, "Invalid stage ID").optional(),
+
+    agreementId: z.string().trim().regex(objectIdRegex, "Invalid agreement ID").optional(),
 
     verificationStatus: verificationStatusSchema.optional(),
 
@@ -133,7 +137,30 @@ export const listMaterialReceiptsSchema = z.object({
 
     toDate: z.string().trim().optional(),
 
+    hasReceipt: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
+
     includeDeleted: z
+      .preprocess((value) => {
+        if (value === undefined) {
+          return undefined;
+        }
+
+        if (value === "true") {
+          return true;
+        }
+
+        if (value === "false") {
+          return false;
+        }
+
+        return value;
+      }, z.boolean())
+      .default(false),
+
+    deletedOnly: z
       .preprocess((value) => {
         if (value === undefined) {
           return undefined;

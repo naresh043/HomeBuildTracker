@@ -11,6 +11,7 @@ import {
 
 import { stageQueryKeys } from "./stage.queries";
 import { dashboardQueryKeys } from "@/features/dashboard/dashboard.queries";
+import { houseQueryKeys } from "@/features/house/house.queries";
 
 import type {
   CreateStageRequest,
@@ -69,6 +70,7 @@ export const useUpdateStageMutation = () => {
         queryKey: stageQueryKeys.detail(variables.stageId),
       });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: houseQueryKeys.all });
     },
   });
 };
@@ -103,6 +105,7 @@ export const useDeleteStageMutation = () => {
         queryKey: stageQueryKeys.detail(stageId),
       });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: houseQueryKeys.all });
     },
   });
 };
@@ -122,6 +125,7 @@ export const useRestoreStageMutation = () => {
         queryKey: stageQueryKeys.detail(stageId),
       });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: houseQueryKeys.all });
     },
   });
 };
