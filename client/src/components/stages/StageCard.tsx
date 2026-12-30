@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 interface StageCardProps {
   stage: ConstructionStage;
+  hasActions?: boolean;
   onClick?: (stage: ConstructionStage) => void;
 }
 
@@ -19,14 +20,15 @@ const STATUS_META: Record<
   NOT_STARTED: { variant: "neutral", icon: Circle },
 };
 
-export default function StageCard({ stage, onClick }: StageCardProps) {
+export default function StageCard({ stage, hasActions = true, onClick }: StageCardProps) {
   const { variant, icon: StatusIcon } = STATUS_META[stage.status];
   const isClickable = Boolean(onClick);
 
   return (
     <article
       className={cn(
-        "w-full rounded-2xl border border-border bg-card p-4 pr-14 shadow-card transition-all duration-150 sm:p-5 sm:pr-14",
+        "w-full min-w-0 rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-150 sm:p-5",
+        hasActions && "pr-14 sm:pr-14",
         stage.isDeleted && "border-destructive/30 bg-muted/35 opacity-80",
         isClickable && "cursor-pointer hover:-translate-y-0.5 hover:shadow-card-hover",
       )}
@@ -84,7 +86,7 @@ export default function StageCard({ stage, onClick }: StageCardProps) {
             )}
             {stage.completionDate && (
               <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                · Completed {formatConstructionStageDate(stage.completionDate)}
+                {stage.startDate ? "· " : ""}Completed {formatConstructionStageDate(stage.completionDate)}
               </span>
             )}
           </div>

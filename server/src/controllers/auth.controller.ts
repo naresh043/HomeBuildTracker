@@ -25,7 +25,8 @@ const sanitizeUser = (user: {
 };
 
 export const login = async (req: Request, res: Response) => {
-  const { email, password } = req.body;
+  const validated = (req as Request & { validated?: { body?: { email: string; password: string } } }).validated;
+  const { email, password } = validated?.body ?? req.body;
 
   const user = await loginUser(email, password);
 

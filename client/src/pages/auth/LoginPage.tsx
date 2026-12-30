@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Compass, Eye, EyeOff, Home, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Compass, Eye, EyeOff, Home, Loader2, ShieldCheck } from "lucide-react";
 import { motion } from "motion/react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,8 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 interface LocationState {
   from?: {
     pathname?: string;
+    search?: string;
+    hash?: string;
   };
 }
 
@@ -40,7 +42,9 @@ export default function LoginPage() {
   );
 
   const locationState = location.state as LocationState | null;
-  const redirectPath = locationState?.from?.pathname ?? "/dashboard";
+  const redirectPath = locationState?.from?.pathname
+    ? `${locationState.from.pathname}${locationState.from.search ?? ""}${locationState.from.hash ?? ""}`
+    : "/dashboard";
 
   useEffect(() => {
     dispatch(clearAuthError());
@@ -258,7 +262,15 @@ export default function LoginPage() {
           </div>
 
           <p className="mt-6 border-t border-border pt-4 text-center text-xs text-muted-foreground">
-            Sanjeev&apos;s HomeTracker · Construction &amp; Expense Management
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1 font-medium text-brand hover:underline"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Back to home
+            </Link>
+            <span className="mx-2 text-border">·</span>
+            Sanjeev&apos;s HomeTracker
           </p>
         </div>
       </motion.div>

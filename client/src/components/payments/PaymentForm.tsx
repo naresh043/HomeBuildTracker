@@ -18,6 +18,7 @@ import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_TYPE_LABELS,
 } from "@/features/payments/payment.utils";
+import { getLocalDateIso } from "@/lib/date";
 import type { SupplierAgreement } from "@/features/supplier-agreements/supplier-agreement.types";
 
 interface PaymentOption {
@@ -35,6 +36,7 @@ interface PaymentFormProps {
   supplierAgreements?: SupplierAgreement[];
   vendorNames?: Map<string, string>;
   currentUserId: string;
+  prefill?: Partial<PaymentFormValues>;
   isSubmitting: boolean;
   optionsLoading: boolean;
   optionsError?: string;
@@ -42,25 +44,26 @@ interface PaymentFormProps {
   onSubmit: (values: PaymentFormValues) => void | Promise<void>;
 }
 
-const today = () => {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-};
-
-function initialValues(payment: Payment | null, currentUserId: string): PaymentFormValues {
+function initialValues(
+  payment: Payment | null,
+  currentUserId: string,
+  prefill?: Partial<PaymentFormValues>,
+): PaymentFormValues {
   return {
-    date: payment?.date.slice(0, 10) ?? today(),
-    amount: payment?.amount ?? 0,
-    paidByUserId: payment?.paidByUserId ?? currentUserId,
-    paidToVendorId: payment?.paidToVendorId ?? "",
-    stageId: payment?.stageId ?? "",
-    paymentType: payment?.paymentType ?? "ADVANCE",
-    method: payment?.method ?? "CASH",
-    upiApp: payment?.upiApp ?? undefined,
-    transactionReference: payment?.transactionReference ?? undefined,
-    relatedContractId: payment?.relatedContractId ?? "",
-    relatedSupplierAgreementId: payment?.relatedSupplierAgreementId ?? "",
-    notes: payment?.notes ?? "",
+    date: payment?.date.slice(0, 10) ?? prefill?.date ?? getLocalDateIso(),
+    amount: payment?.amount ?? prefill?.amount ?? 0,
+    paidByUserId: payment?.paidByUserId ?? prefill?.paidByUserId ?? currentUserId,
+    paidToVendorId: payment?.paidToVendorId ?? prefill?.paidToVendorId ?? "",
+    stageId: payment?.stageId ?? prefill?.stageId ?? "",
+    paymentType: payment?.paymentType ?? prefill?.paymentType ?? "ADVANCE",
+    method: payment?.method ?? prefill?.method ?? "CASH",
+    upiApp: payment?.upiApp ?? prefill?.upiApp ?? undefined,
+    transactionReference:
+      payment?.transactionReference ?? prefill?.transactionReference ?? undefined,
+    relatedContractId: payment?.relatedContractId ?? prefill?.relatedContractId ?? "",
+    relatedSupplierAgreementId:
+      payment?.relatedSupplierAgreementId ?? prefill?.relatedSupplierAgreementId ?? "",
+    notes: payment?.notes ?? prefill?.notes ?? "",
   };
 }
 
@@ -72,6 +75,7 @@ export default function PaymentForm({
   supplierAgreements = [],
   vendorNames,
   currentUserId,
+  prefill,
   isSubmitting,
   optionsLoading,
   optionsError,
@@ -80,13 +84,13 @@ export default function PaymentForm({
 }: PaymentFormProps) {
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentSchema),
-    defaultValues: initialValues(payment, currentUserId),
+    defaultValues: initialValues(payment, currentUserId, prefill),
   });
   const { reset } = form;
 
   useEffect(() => {
-    reset(initialValues(payment, currentUserId));
-  }, [reset, payment, currentUserId]);
+    reset(initialValues(payment, currentUserId, prefill));
+  }, [reset, payment, currentUserId, prefill]);
 
   const selectedMethod = useWatch({ control: form.control, name: "method" });
   const selectedType = useWatch({ control: form.control, name: "paymentType" });
@@ -181,7 +185,28 @@ export default function PaymentForm({
             id="payment-vendor"
             disabled={isSubmitting || optionsLoading}
             className={fieldInputClass}
-            {...form.register("paidToVendorId")}
+            {...form.register("paidToVendorId", {
+              onChange: (event) => {
+                const nextVendorId = event.target.value;
+                const currentContractId = form.getValues("relatedContractId");
+                if (currentContractId) {
+                  const match = contracts.find((c) => c.id === currentContractId);
+                  if (match && match.vendorId !== nextVendorId) {
+                    form.setValue("relatedContractId", "", { shouldDirty: true, shouldValidate: true });
+                  }
+                }
+                const currentAgreementId = form.getValues("relatedSupplierAgreementId");
+                if (currentAgreementId) {
+                  const match = supplierAgreements.find((a) => a.id === currentAgreementId);
+                  if (match && match.vendorId !== nextVendorId) {
+                    form.setValue("relatedSupplierAgreementId", "", {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    });
+                  }
+                }
+              },
+            })}
           >
             <option value="">
               {optionsLoading ? "Loading vendors…" : "No vendor selected"}
@@ -264,8 +289,11 @@ export default function PaymentForm({
             className={fieldInputClass}
             {...form.register("method", {
               onChange: (event) => {
-                if (event.target.value !== "UPI") {
+                const nextMethod = event.target.value;
+                if (nextMethod !== "UPI") {
                   form.setValue("upiApp", undefined, { shouldValidate: true });
+                }
+                if (nextMethod === "CASH") {
                   form.setValue("transactionReference", undefined, {
                     shouldValidate: true,
                   });
@@ -366,6 +394,23 @@ export default function PaymentForm({
             </select>
           </FormField>
         </section>
+      )}
+
+      {selectedMethod !== "UPI" && selectedMethod !== "CASH" && (
+        <FormField
+          label="Transaction / cheque reference (optional)"
+          htmlFor="payment-transaction-reference-optional"
+          error={errors.transactionReference?.message}
+        >
+          <input
+            id="payment-transaction-reference-optional"
+            maxLength={200}
+            disabled={isSubmitting}
+            className={fieldInputClass}
+            placeholder="NEFT / RTGS / IMPS / cheque number"
+            {...form.register("transactionReference")}
+          />
+        </FormField>
       )}
 
       {selectedMethod === "UPI" && (

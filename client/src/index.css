@@ -406,23 +406,44 @@ table {
 
 /* Responsive react-day-picker sizing so calendars fit 320px screens without horizontal scroll.
    Scoped under .hbt-datepicker for higher specificity than the lazy-loaded rdp stylesheet. */
-@media (max-width: 400px) {
+.hbt-datepicker .rdp-root {
+  max-width: 100%;
+  font-size: 0.875rem;
+}
+
+.hbt-datepicker .rdp-months {
+  max-width: 100%;
+}
+
+.hbt-datepicker .rdp-month_grid {
+  width: 100%;
+  table-layout: fixed;
+}
+
+@media (max-width: 420px) {
   .hbt-datepicker .rdp-root {
-    --rdp-day-width: 36px;
-    --rdp-day-height: 38px;
-    --rdp-day_button-width: 34px;
-    --rdp-day_button-height: 36px;
-    --rdp-nav_button-width: 2rem;
-    --rdp-nav_button-height: 2rem;
+    --rdp-day-width: 34px;
+    --rdp-day-height: 36px;
+    --rdp-day_button-width: 32px;
+    --rdp-day_button-height: 34px;
+    --rdp-nav_button-width: 1.875rem;
+    --rdp-nav_button-height: 1.875rem;
+    --rdp-nav-height: 2.25rem;
+    font-size: 0.8125rem;
+  }
+
+  .hbt-datepicker .rdp-month_caption {
+    font-size: 0.9rem;
   }
 }
 
-@media (max-width: 340px) {
+@media (max-width: 350px) {
   .hbt-datepicker .rdp-root {
-    --rdp-day-width: 32px;
-    --rdp-day-height: 36px;
-    --rdp-day_button-width: 30px;
-    --rdp-day_button-height: 34px;
+    --rdp-day-width: 28px;
+    --rdp-day-height: 32px;
+    --rdp-day_button-width: 28px;
+    --rdp-day_button-height: 30px;
+    font-size: 0.75rem;
   }
 }
 

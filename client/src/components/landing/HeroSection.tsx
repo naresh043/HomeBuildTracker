@@ -179,15 +179,15 @@ export default function HeroSection({
         <div className="relative min-w-0 lg:col-span-6">
           <div
             ref={previewCardRef}
-            className="relative rounded-3xl border border-border bg-card p-5 shadow-dialog sm:p-6"
+            className="relative rounded-3xl border border-border bg-card p-3.5 shadow-dialog min-[360px]:p-5 sm:p-6"
           >
             {/* Preview Top Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#292626] via-[#6F1029] to-[#7B1530] p-4 sm:p-5 text-white">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-gradient-to-r from-[#292626] via-[#6F1029] to-[#7B1530] p-3.5 text-white sm:gap-3 sm:p-5">
               <div className="min-w-0">
-                <p className="text-xs font-semibold tracking-wider text-gold-soft uppercase">
+                <p className="text-[11px] font-semibold tracking-wider text-gold-soft uppercase sm:text-xs">
                   Sample House Project
                 </p>
-                <p className="mt-0.5 truncate text-lg font-bold tracking-tight text-white sm:text-xl">
+                <p className="mt-0.5 break-words text-base font-bold tracking-tight text-white sm:text-xl">
                   Lotus Courtyard Residence
                 </p>
               </div>

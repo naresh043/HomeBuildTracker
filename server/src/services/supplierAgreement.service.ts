@@ -38,7 +38,11 @@ interface ListSupplierAgreementsInput {
   toDate?: Date;
   q?: string;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
 }
+
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const rupeesToPaise = (amount: number): number =>
   Math.round(amount * 100);
@@ -149,14 +153,12 @@ export const createSupplierAgreement = async (
 export const listSupplierAgreements = async (
   input: ListSupplierAgreementsInput,
 ) => {
-  const query: Record<string, unknown> = {
-    isDeleted: input.includeDeleted === true ? undefined : false,
-  };
+  const query: Record<string, unknown> = {};
 
-  if (input.includeDeleted !== true) {
+  if (input.deletedOnly) {
+    query.isDeleted = true;
+  } else if (input.includeDeleted !== true) {
     query.isDeleted = false;
-  } else {
-    delete query.isDeleted;
   }
 
   if (input.vendorId) {
@@ -175,7 +177,9 @@ export const listSupplierAgreements = async (
     }
 
     if (input.toDate) {
-      dateFilter.$lte = input.toDate;
+      const endDate = new Date(input.toDate);
+      endDate.setHours(23, 59, 59, 999);
+      dateFilter.$lte = endDate;
     }
 
     query.startDate = dateFilter;
@@ -183,7 +187,7 @@ export const listSupplierAgreements = async (
 
   if (input.q) {
     query.notes = {
-      $regex: input.q,
+      $regex: escapeRegex(input.q),
       $options: "i",
     };
   }
@@ -363,7 +367,9 @@ export const getSupplierAgreementSummary = async (
           $match: {
             relatedSupplierAgreementId: agreementObjectId,
             isDeleted: false,
-            paymentType: PAYMENT_TYPE.ADVANCE,
+            paymentType: {
+              $in: [PAYMENT_TYPE.ADVANCE, PAYMENT_TYPE.MATERIAL_PAYMENT],
+            },
           },
         },
         {

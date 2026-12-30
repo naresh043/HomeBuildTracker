@@ -1,7 +1,21 @@
-import { Check, Eye, Loader2, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import {
+  Check,
+  Eye,
+  Link2,
+  Loader2,
+  Pencil,
+  RotateCcw,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
+import { CopyButton } from "@/components/ui/copy-button";
 import { useIsGuest } from "@/features/auth/useIsGuest";
-import type { MaterialReceipt } from "@/features/material-receipts/material-receipt.types";
+import type {
+  MaterialReceipt,
+  MaterialReceiptVerificationStatus,
+} from "@/features/material-receipts/material-receipt.types";
 import {
   formatReceiptCurrency,
   formatReceiptDate,
@@ -22,6 +36,7 @@ interface MaterialReceiptCardProps {
   onVerify: (receipt: MaterialReceipt) => void;
   onDelete: (receipt: MaterialReceipt) => void;
   onRestore: (receipt: MaterialReceipt) => void;
+  onFilterVerification?: (status: MaterialReceiptVerificationStatus) => void;
 }
 
 export default function MaterialReceiptCard({
@@ -36,49 +51,131 @@ export default function MaterialReceiptCard({
   onVerify,
   onDelete,
   onRestore,
+  onFilterVerification,
 }: MaterialReceiptCardProps) {
   const isGuest = useIsGuest();
   const verified = receipt.verificationStatus === "VERIFIED";
 
+  const handleCardClick = (event: React.MouseEvent<HTMLElement>) => {
+    if ((event.target as HTMLElement).closest("button, a")) return;
+    onDetails(receipt);
+  };
+
+  const handleCardKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onDetails(receipt);
+    }
+  };
+
   return (
     <article
+      role="button"
+      tabIndex={0}
+      aria-label={`Open details for ${receipt.receiptNo}`}
+      onClick={handleCardClick}
+      onKeyDown={handleCardKeyDown}
       className={cn(
-        "flex h-full min-w-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:shadow-card-hover sm:p-5",
+        "flex h-full min-w-0 cursor-pointer flex-col rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5",
         receipt.isDeleted && "border-destructive/30 bg-muted/35 opacity-80",
       )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2.5 min-[360px]:flex-nowrap min-[360px]:gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-muted-foreground">
-            {receipt.receiptNo} · {formatReceiptDate(receipt.date)}
-          </p>
-          <h2 className="mt-1 truncate text-base font-semibold text-foreground">
-            {materialName}
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2.5 min-[460px]:flex-nowrap sm:gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1">
+            <p className="min-w-0 break-words text-xs font-medium text-muted-foreground sm:truncate">
+              {receipt.receiptNo} · {formatReceiptDate(receipt.date)}
+            </p>
+            <CopyButton value={receipt.receiptNo} label="receipt number" />
+          </div>
+          <h2 className="mt-1 line-clamp-2 break-words text-base font-semibold leading-snug text-foreground">
+            <Link
+              to={`/materials?open=${encodeURIComponent(receipt.materialId)}`}
+              className="hover:text-brand hover:underline"
+            >
+              {materialName}
+            </Link>
           </h2>
-          <p className="mt-0.5 truncate text-sm text-muted-foreground">
-            {vendorName}
+          <p className="mt-0.5 break-words text-sm text-muted-foreground">
+            <Link
+              to={`/vendors?open=${encodeURIComponent(receipt.vendorId)}`}
+              className="hover:text-brand hover:underline"
+            >
+              {vendorName}
+            </Link>
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          <Badge variant={verified ? "success" : "warning"}>
-            {VERIFICATION_STATUS_LABELS[receipt.verificationStatus]}
-          </Badge>
+        <div className="flex shrink-0 flex-row flex-wrap items-center gap-1.5 min-[460px]:flex-col min-[460px]:items-end">
+          {onFilterVerification ? (
+            <button
+              type="button"
+              onClick={() => onFilterVerification(receipt.verificationStatus)}
+              title={`Filter by ${VERIFICATION_STATUS_LABELS[receipt.verificationStatus]}`}
+              className="rounded-full transition-opacity hover:opacity-80"
+            >
+              <Badge variant={verified ? "success" : "warning"}>
+                {VERIFICATION_STATUS_LABELS[receipt.verificationStatus]}
+              </Badge>
+            </button>
+          ) : (
+            <Badge variant={verified ? "success" : "warning"}>
+              {VERIFICATION_STATUS_LABELS[receipt.verificationStatus]}
+            </Badge>
+          )}
+          {receipt.receiptId ? (
+            <Link
+              to={`/receipts?open=${encodeURIComponent(receipt.receiptId)}`}
+              className="transition-opacity hover:opacity-80"
+            >
+              <Badge
+                variant="brand"
+                icon={<Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />}
+              >
+                Receipt
+              </Badge>
+            </Link>
+          ) : (
+            !isGuest &&
+            !receipt.isDeleted && (
+              <Link
+                to="/receipts?action=new"
+                className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-brand/50 hover:text-brand"
+              >
+                <Upload className="h-2.5 w-2.5" aria-hidden="true" />
+                Add bill
+              </Link>
+            )
+          )}
           {receipt.isDeleted && <Badge variant="danger">Deleted</Badge>}
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/35 px-3.5 py-2.5">
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/35 px-3 py-2.5 sm:px-3.5">
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-xs text-muted-foreground">
             {receipt.quantity} {formatReceiptUnit(receipt.unit)} ·{" "}
             {formatReceiptCurrency(receipt.unitPrice)} / unit
           </p>
-          <p className="mt-0.5 truncate text-xs font-medium text-foreground">
-            {stageName}
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 break-words text-xs font-medium text-foreground">
+            <Link
+              to={`/construction?open=${encodeURIComponent(receipt.stageId)}`}
+              className="text-brand hover:underline"
+            >
+              {stageName}
+            </Link>
+            {receipt.agreementId && (
+              <Link
+                to={`/supplier-agreements?open=${encodeURIComponent(receipt.agreementId)}`}
+                className="text-xs font-medium text-muted-foreground hover:text-brand hover:underline"
+              >
+                · Agreement
+              </Link>
+            )}
           </p>
         </div>
-        <p className="tabular-nums shrink-0 text-lg font-bold tracking-tight text-foreground">
+        <p className="tabular-nums shrink-0 text-base font-bold tracking-tight text-foreground min-[360px]:text-lg">
           {formatReceiptCurrency(receipt.totalAmount)}
         </p>
       </div>

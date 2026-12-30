@@ -6,7 +6,7 @@ export const loginSchema = z.object({
 
     password: z
       .string()
-      .min(6, "Password must contain at least 8 characters")
+      .min(6, "Password must contain at least 6 characters")
       .max(128, "Password is too long"),
   }),
 });

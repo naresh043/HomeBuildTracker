@@ -28,7 +28,7 @@ const validateStageDates = (
 
 export const createStageSchema = z
   .object({
-    name: z.string().trim().min(1, "Stage name is required"),
+    name: z.string().trim().min(2, "Stage name must be at least 2 characters"),
 
     description: z.string().trim().optional(),
 
@@ -65,7 +65,9 @@ export const createStageSchema = z
 
 export const updateStageSchema = z
   .object({
-    name: z.string().trim().min(1, "Stage name is required").optional(),
+    name: z.string().trim().min(2, "Stage name must be at least 2 characters").optional(),
+
+    description: z.string().trim().optional(),
 
     status: constructionStageStatusSchema.optional(),
 

@@ -4,6 +4,8 @@ import { MotionCardItem, MotionGrid } from "@/lib/motion";
 
 interface MaterialListProps {
   materials: Material[];
+  onSelect?: (material: Material) => void;
+  onCategoryClick?: (category: string) => void;
   onEdit?: (material: Material) => void;
   onDelete?: (material: Material) => void;
   onRestore?: (material: Material) => void;
@@ -11,6 +13,8 @@ interface MaterialListProps {
 
 export default function MaterialList({
   materials,
+  onSelect,
+  onCategoryClick,
   onEdit,
   onDelete,
   onRestore,
@@ -23,6 +27,8 @@ export default function MaterialList({
         <MotionCardItem key={material._id}>
           <MaterialCard
             material={material}
+            onSelect={onSelect}
+            onCategoryClick={onCategoryClick}
             onEdit={onEdit}
             onDelete={onDelete}
             onRestore={onRestore}

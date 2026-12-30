@@ -343,6 +343,11 @@ const stageListQueryFieldsSchema = z
       .enum(["true", "false"])
       .transform((value) => value === "true")
       .default(false),
+
+    deletedOnly: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .default(false),
   })
   .strict();
 

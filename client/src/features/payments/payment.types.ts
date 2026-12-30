@@ -92,8 +92,8 @@ export interface UpdatePaymentRequest {
   date?: string;
   amount?: number;
   paidByUserId?: string;
-  paidToVendorId?: string;
-  stageId?: string;
+  paidToVendorId?: string | null;
+  stageId?: string | null;
   paymentType?: PaymentType;
   method?: PaymentMethod;
 
@@ -106,17 +106,23 @@ export interface UpdatePaymentRequest {
   notes?: string | null;
 }
 
-export interface VerifyPaymentRequest {
-  verificationStatus: VerificationStatus;
-}
-
 export interface PaymentQueryParams {
   page?: number;
   limit?: number;
   q?: string;
+  fromDate?: string;
+  toDate?: string;
+  vendorId?: string;
+  paidByUserId?: string;
+  stageId?: string;
+  relatedContractId?: string;
+  relatedSupplierAgreementId?: string;
   paymentType?: PaymentType;
   method?: PaymentMethod;
+  minAmount?: number;
+  maxAmount?: number;
   hasReceipt?: boolean;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
   verificationStatus?: VerificationStatus;
 }

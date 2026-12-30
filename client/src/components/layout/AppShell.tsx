@@ -14,7 +14,9 @@ import {
   Package,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   ReceiptText,
+  Search,
   Settings,
   Truck,
   UserRound,
@@ -26,6 +28,8 @@ import { AnimatePresence, motion } from "motion/react";
 import Lenis from "lenis";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
+import { CommandPalette } from "@/components/layout/CommandPalette";
+import { QUICK_ADD_ACTIONS } from "@/components/layout/command-actions";
 import { logout } from "@/features/auth/authSlice";
 import { selectAuthUser, selectIsGuest } from "@/features/auth/auth.selectors";
 import { loadUiPreferences, saveUiPreferences } from "@/lib/preferences";
@@ -77,48 +81,50 @@ function getPageContext(pathname: string): {
   title: string;
   subtitle: string;
   section: string;
+  sectionPath: string;
 } {
   if (pathname === "/dashboard" || pathname === "/") {
     return {
       title: "Dashboard",
       subtitle: "Home construction & financial command center",
       section: "Overview",
+      sectionPath: "/dashboard",
     };
   }
   if (pathname.startsWith("/house")) {
-    return { title: "House", subtitle: "Configuration, budget range, and layout", section: "Construction" };
+    return { title: "House", subtitle: "Configuration, budget range, and layout", section: "Construction", sectionPath: "/construction" };
   }
   if (pathname.startsWith("/payments")) {
-    return { title: "Payments", subtitle: "Track payments to contractors, suppliers, and services", section: "Finance" };
+    return { title: "Payments", subtitle: "Track payments to contractors, suppliers, and services", section: "Finance", sectionPath: "/payments" };
   }
   if (pathname.startsWith("/materials")) {
-    return { title: "Materials", subtitle: "Manage construction materials catalog", section: "Construction" };
+    return { title: "Materials", subtitle: "Manage construction materials catalog", section: "Construction", sectionPath: "/construction" };
   }
   if (pathname.startsWith("/material-receipts")) {
-    return { title: "Material Receipts", subtitle: "Track materials delivered to the site", section: "Construction" };
+    return { title: "Material Receipts", subtitle: "Track materials delivered to the site", section: "Construction", sectionPath: "/construction" };
   }
   if (pathname.startsWith("/receipts")) {
-    return { title: "Receipts", subtitle: "Supporting bills, invoices, and transaction links", section: "Finance" };
+    return { title: "Receipts", subtitle: "Supporting bills, invoices, and transaction links", section: "Finance", sectionPath: "/payments" };
   }
   if (pathname.startsWith("/expenses")) {
-    return { title: "Expenses", subtitle: "Track non-payment construction expenses", section: "Finance" };
+    return { title: "Expenses", subtitle: "Track non-payment construction expenses", section: "Finance", sectionPath: "/payments" };
   }
   if (pathname.startsWith("/contracts")) {
-    return { title: "Contracts", subtitle: "Manage contractor agreements, scope, and balances", section: "Business" };
+    return { title: "Contracts", subtitle: "Manage contractor agreements, scope, and balances", section: "Business", sectionPath: "/vendors" };
   }
   if (pathname.startsWith("/supplier-agreements")) {
-    return { title: "Supplier Agreements", subtitle: "Track supplier commitments and material advances", section: "Business" };
+    return { title: "Supplier Agreements", subtitle: "Track supplier commitments and material advances", section: "Business", sectionPath: "/vendors" };
   }
   if (pathname.startsWith("/construction")) {
-    return { title: "Construction Stages", subtitle: "Track stage progress, dates, and sequence", section: "Construction" };
+    return { title: "Construction Stages", subtitle: "Track stage progress, dates, and sequence", section: "Construction", sectionPath: "/construction" };
   }
   if (pathname.startsWith("/vendors")) {
-    return { title: "Vendors", subtitle: "Manage contractors, suppliers, and service providers", section: "Business" };
+    return { title: "Vendors", subtitle: "Manage contractors, suppliers, and service providers", section: "Business", sectionPath: "/vendors" };
   }
   if (pathname.startsWith("/settings")) {
-    return { title: "Settings", subtitle: "Account, preferences, and application status", section: "System" };
+    return { title: "Settings", subtitle: "Account, preferences, and application status", section: "System", sectionPath: "/settings" };
   }
-  return { title: "HomeBuild Tracker", subtitle: "Home construction tracker", section: "App" };
+  return { title: "HomeBuild Tracker", subtitle: "Home construction tracker", section: "App", sectionPath: "/dashboard" };
 }
 
 function SidebarNavItem({
@@ -182,7 +188,7 @@ function MobileBottomNavItem({ item }: { item: NavItemConfig }) {
       to={item.path}
       className={({ isActive }) =>
         cn(
-          "group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs font-medium transition-colors",
+          "group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[10px] font-medium transition-colors min-[360px]:gap-1 min-[360px]:text-[11px]",
           isActive ? "text-primary" : "text-muted-foreground hover:text-foreground",
         )
       }
@@ -191,13 +197,13 @@ function MobileBottomNavItem({ item }: { item: NavItemConfig }) {
         <>
           <span
             className={cn(
-              "flex h-8 w-11 items-center justify-center rounded-full transition-colors duration-150",
+              "flex h-7 w-10 items-center justify-center rounded-full transition-colors duration-150 min-[360px]:h-8 min-[360px]:w-11",
               isActive ? "bg-brand-soft text-brand" : "bg-transparent",
             )}
           >
             <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
           </span>
-          <span className={cn("max-w-full truncate leading-none", isActive && "font-semibold")}>
+          <span className={cn("max-w-full truncate leading-tight", isActive && "font-semibold")}>
             {item.shortLabel ?? item.label}
           </span>
         </>
@@ -218,12 +224,15 @@ export default function AppShell() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const [prevPathname, setPrevPathname] = useState(location.pathname);
 
   if (prevPathname !== location.pathname) {
     setPrevPathname(location.pathname);
     setMobileMenuOpen(false);
     setProfileMenuOpen(false);
+    setQuickAddOpen(false);
   }
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     () => loadUiPreferences().sidebarCollapsed,
@@ -234,8 +243,46 @@ export default function AppShell() {
 
   const mainRef = useRef<HTMLElement | null>(null);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
+  const quickAddRef = useRef<HTMLDivElement | null>(null);
 
   const pageContext = getPageContext(location.pathname);
+
+  // Global Ctrl+K / Cmd+K shortcut for Quick Jump command palette
+  useEffect(() => {
+    const handleGlobalKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setQuickAddOpen(false);
+        setProfileMenuOpen(false);
+        setCommandOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", handleGlobalKey);
+    return () => window.removeEventListener("keydown", handleGlobalKey);
+  }, []);
+
+  // Close quick add menu on outside click / Escape
+  useEffect(() => {
+    if (!quickAddOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (
+        quickAddRef.current &&
+        event.target instanceof Node &&
+        !quickAddRef.current.contains(event.target)
+      ) {
+        setQuickAddOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setQuickAddOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [quickAddOpen]);
 
   // Listen for UI preferences updates (e.g. from SettingsPage)
   useEffect(() => {
@@ -491,18 +538,18 @@ export default function AppShell() {
 
         {/* Right Application Area */}
         <div className="flex h-app-shell min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="z-40 flex min-h-[calc(4rem+var(--safe-area-top))] shrink-0 items-center justify-between gap-3 border-b border-border bg-card/90 px-4 pt-[var(--safe-area-top)] backdrop-blur-md safe-area-x lg:min-h-[calc(4.25rem+var(--safe-area-top))] lg:px-6">
-            <div className="flex min-w-0 items-center gap-3">
+          <header className="z-40 flex h-[calc(4rem+var(--safe-area-top))] shrink-0 items-center justify-between gap-2 border-b border-border bg-card/90 px-3 pt-[var(--safe-area-top)] backdrop-blur-md safe-area-x sm:gap-3 sm:px-4 lg:h-[calc(4.25rem+var(--safe-area-top))] lg:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
               {/* Mobile Brand */}
-              <Link to="/dashboard" className="flex items-center gap-2.5 lg:hidden">
+              <Link to="/dashboard" className="flex min-w-0 items-center gap-2 sm:gap-2.5 lg:hidden">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#6F1029] to-[#7B1530] text-white shadow-xs">
                   <Home className="h-[18px] w-[18px]" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold tracking-tight text-foreground">
-                    HomeBuild Tracker
+                  <p className="truncate text-sm font-bold leading-tight tracking-tight text-foreground">
+                    HomeBuild<span className="hidden min-[380px]:inline"> Tracker</span>
                   </p>
-                  <p className="truncate text-xs text-muted-foreground">
+                  <p className="truncate text-[11px] leading-tight text-muted-foreground min-[360px]:text-xs">
                     {pageContext.title}
                   </p>
                 </div>
@@ -511,7 +558,12 @@ export default function AppShell() {
               {/* Desktop Context & Breadcrumb */}
               <div className="hidden min-w-0 lg:block">
                 <div className="flex items-center gap-1.5 text-xs sm:text-[13px] text-muted-foreground">
-                  <span>{pageContext.section}</span>
+                  <Link
+                    to={pageContext.sectionPath}
+                    className="rounded transition-colors hover:text-foreground hover:underline"
+                  >
+                    {pageContext.section}
+                  </Link>
                   <ChevronRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
                   <span className="font-semibold text-foreground">{pageContext.title}</span>
                 </div>
@@ -521,8 +573,65 @@ export default function AppShell() {
               </div>
             </div>
 
-            {/* Desktop User Profile Menu */}
+            {/* Desktop Quick Actions & User Profile Menu */}
             <div className="hidden items-center gap-2.5 lg:flex" ref={profileMenuRef}>
+              <button
+                type="button"
+                onClick={() => setCommandOpen(true)}
+                aria-label="Open quick jump search"
+                className="flex min-h-10 items-center gap-2 rounded-xl border border-border bg-background px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted/70 hover:text-foreground"
+              >
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Quick jump…</span>
+                <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                  Ctrl K
+                </kbd>
+              </button>
+
+              {!isGuest && (
+                <div className="relative" ref={quickAddRef}>
+                  <button
+                    type="button"
+                    aria-expanded={quickAddOpen}
+                    aria-haspopup="menu"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setQuickAddOpen((open) => !open);
+                    }}
+                    className="flex min-h-10 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-tertiary"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    Quick add
+                  </button>
+
+                  <AnimatePresence>
+                    {quickAddOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                        transition={{ duration: 0.16, ease: EASE_SAAS }}
+                        role="menu"
+                        className="absolute right-0 top-12 z-50 w-64 overflow-hidden rounded-2xl border border-border bg-card p-1.5 shadow-dialog"
+                      >
+                        {QUICK_ADD_ACTIONS.map((action) => (
+                          <Link
+                            key={action.id}
+                            to={action.path}
+                            role="menuitem"
+                            onClick={() => setQuickAddOpen(false)}
+                            className="flex min-h-9 items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-brand-soft hover:text-brand"
+                          >
+                            <span>{action.label}</span>
+                            <Plus className="h-3.5 w-3.5 opacity-65" aria-hidden="true" />
+                          </Link>
+                        ))}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
+
               {isGuest && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/55 bg-gold-soft px-3 py-1 text-xs font-semibold text-gold-foreground">
                   <Compass className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -534,7 +643,10 @@ export default function AppShell() {
                   type="button"
                   aria-expanded={profileMenuOpen}
                   aria-haspopup="menu"
-                  onClick={() => setProfileMenuOpen((open) => !open)}
+                  onClick={() => {
+                  setQuickAddOpen(false);
+                  setProfileMenuOpen((open) => !open);
+                }}
                   className="flex min-h-10 items-center gap-2.5 rounded-xl border border-border bg-background px-2.5 py-1.5 text-left transition-colors hover:bg-muted/70"
                 >
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground">
@@ -601,20 +713,28 @@ export default function AppShell() {
               </div>
             </div>
 
-            {/* Mobile Guest Indicator + Hamburger Button */}
-            <div className="flex items-center gap-2 lg:hidden">
+            {/* Mobile Guest Indicator + Quick Search + Hamburger Button */}
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 lg:hidden">
               {isGuest && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-gold/55 bg-gold-soft px-2.5 py-1 text-xs font-semibold text-gold-foreground">
-                  <Compass className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                  Guest
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-gold/55 bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-foreground sm:px-2.5 sm:py-1 sm:text-xs">
+                  <Compass className="h-3 w-3 text-primary sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                  <span className="hidden min-[340px]:inline">Guest</span>
                 </span>
               )}
+              <button
+                type="button"
+                aria-label="Open quick jump search"
+                onClick={() => setCommandOpen(true)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background text-foreground shadow-xs transition-colors hover:bg-muted active:scale-95"
+              >
+                <Search className="h-4 w-4" aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((current) => !current)}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-background text-foreground shadow-xs transition-colors hover:bg-muted active:scale-95"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background text-foreground shadow-xs transition-colors hover:bg-muted active:scale-95 sm:h-11 sm:w-11"
               >
                 {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
@@ -705,22 +825,22 @@ export default function AppShell() {
                 <div
                   role="status"
                   aria-live="polite"
-                  className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:px-8"
+                  className="mx-auto w-full max-w-7xl px-3 pt-3 sm:px-6 sm:pt-4 lg:px-8"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-gold/55 bg-gold-soft/90 px-4 py-3 text-sm text-foreground shadow-xs">
-                    <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
-                        <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                  <div className="flex flex-col gap-2.5 rounded-2xl border border-gold/55 bg-gold-soft/90 px-3.5 py-2.5 text-xs text-foreground shadow-xs sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3 sm:text-sm">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold text-primary-foreground sm:text-xs">
+                        <Compass className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                         Guest Mode
                       </span>
-                      <span className="min-w-0 text-foreground">
+                      <span className="min-w-0 break-words text-foreground">
                         You are exploring HomeBuild Tracker in read-only guest mode.
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => void handleLogout()}
-                      className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-primary/45 bg-card px-3.5 text-xs sm:min-h-9 sm:text-sm font-semibold text-primary transition-colors hover:bg-primary-soft"
+                      className="inline-flex min-h-9 w-full shrink-0 items-center justify-center rounded-lg border border-primary/45 bg-card px-3.5 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft sm:w-auto sm:text-sm"
                     >
                       Sign in as owner
                     </button>
@@ -746,24 +866,29 @@ export default function AppShell() {
                 aria-label="Open all modules menu"
                 onClick={() => setMobileMenuOpen((open) => !open)}
                 className={cn(
-                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs font-medium transition-colors",
+                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[10px] font-medium transition-colors min-[360px]:gap-1 min-[360px]:text-[11px]",
                   mobileMenuOpen ? "text-brand" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <span
                   className={cn(
-                    "flex h-8 w-11 items-center justify-center rounded-full transition-colors",
+                    "flex h-7 w-10 items-center justify-center rounded-full transition-colors min-[360px]:h-8 min-[360px]:w-11",
                     mobileMenuOpen ? "bg-brand-soft text-brand" : "bg-transparent",
                   )}
                 >
                   <Menu className="h-[18px] w-[18px]" aria-hidden="true" />
                 </span>
-                <span className="truncate leading-none">More</span>
+                <span className="truncate leading-tight">More</span>
               </button>
             </div>
           </nav>
         </div>
       </div>
+      <CommandPalette
+        open={commandOpen}
+        isGuest={isGuest}
+        onClose={() => setCommandOpen(false)}
+      />
     </div>
   );
 }

@@ -31,12 +31,14 @@ export const createReceiptController: RequestHandler = async (
       );
     }
 
+    const validated = (req as any).validated;
+
     const receipt = await createReceipt({
       buffer: req.file.buffer,
       originalFileName: req.file.originalname,
       mimeType: req.file.mimetype,
       sizeBytes: req.file.size,
-      sourceType: req.body.sourceType,
+      sourceType: validated?.body?.sourceType ?? req.body.sourceType,
       uploadedBy: req.user._id,
     });
 

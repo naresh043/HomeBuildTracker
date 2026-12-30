@@ -4,7 +4,7 @@ import { MotionCardItem, MotionGrid } from "@/lib/motion";
 
 export default function ReceiptList({
   receipts,
-  isRestoring,
+  restoringId,
   onDetails,
   onLink,
   onUnlink,
@@ -12,7 +12,7 @@ export default function ReceiptList({
   onRestore,
 }: {
   receipts: Receipt[];
-  isRestoring: boolean;
+  restoringId?: string;
   onDetails: (receipt: Receipt) => void;
   onLink: (receipt: Receipt) => void;
   onUnlink: (receipt: Receipt) => void;
@@ -25,7 +25,7 @@ export default function ReceiptList({
         <MotionCardItem key={receipt._id}>
           <ReceiptCard
             receipt={receipt}
-            isRestoring={isRestoring}
+            isRestoring={restoringId === receipt._id}
             onDetails={onDetails}
             onLink={onLink}
             onUnlink={onUnlink}

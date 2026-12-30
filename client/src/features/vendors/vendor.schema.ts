@@ -6,8 +6,8 @@ export const vendorSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, "Vendor name is required")
-    .max(100, "Vendor name must be 100 characters or less"),
+    .min(2, "Vendor name must be at least 2 characters")
+    .max(150, "Vendor name must be 150 characters or less"),
 
   type: z.enum([
     VENDOR_TYPE.CONTRACTOR,
@@ -21,9 +21,11 @@ export const vendorSchema = z.object({
   phone: z
     .string()
     .trim()
-    .max(20, "Phone number must be 20 characters or less")
-    .optional()
-    .or(z.literal("")),
+    .refine(
+      (val) => val === "" || (val.length >= 7 && val.length <= 30 && /^[+0-9()\-.\s]+$/.test(val)),
+      "Enter a valid phone number (7–30 characters)",
+    )
+    .optional(),
 
   email: z
     .string()

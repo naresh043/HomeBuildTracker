@@ -1,5 +1,10 @@
 import PaymentCard from "./PaymentCard";
-import type { Payment } from "@/features/payments/payment.types";
+import type {
+  Payment,
+  PaymentMethod,
+  PaymentType,
+  VerificationStatus,
+} from "@/features/payments/payment.types";
 import { MotionCardItem, MotionGrid } from "@/lib/motion";
 
 interface PaymentListProps {
@@ -13,6 +18,9 @@ interface PaymentListProps {
   onVerify: (payment: Payment) => void;
   onDelete: (payment: Payment) => void;
   onRestore: (payment: Payment) => void;
+  onFilterType?: (type: PaymentType) => void;
+  onFilterMethod?: (method: PaymentMethod) => void;
+  onFilterVerification?: (status: VerificationStatus) => void;
 }
 
 export default function PaymentList({
@@ -26,6 +34,9 @@ export default function PaymentList({
   onVerify,
   onDelete,
   onRestore,
+  onFilterType,
+  onFilterMethod,
+  onFilterVerification,
 }: PaymentListProps) {
   if (!payments.length) return null;
 
@@ -52,6 +63,9 @@ export default function PaymentList({
             onVerify={onVerify}
             onDelete={onDelete}
             onRestore={onRestore}
+            onFilterType={onFilterType}
+            onFilterMethod={onFilterMethod}
+            onFilterVerification={onFilterVerification}
           />
         </MotionCardItem>
       ))}

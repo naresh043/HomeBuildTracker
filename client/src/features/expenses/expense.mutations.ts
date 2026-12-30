@@ -11,6 +11,7 @@ import type {
 } from "./expense.types";
 import { expenseQueryKeys } from "./expense.queries";
 import { dashboardQueryKeys } from "@/features/dashboard/dashboard.queries";
+import { receiptQueryKeys } from "@/features/receipts/receipt.queries";
 
 export const useCreateExpenseMutation = () => {
   const queryClient = useQueryClient();
@@ -20,6 +21,7 @@ export const useCreateExpenseMutation = () => {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: expenseQueryKeys.all }),
         queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: receiptQueryKeys.all }),
       ]),
   });
 };
@@ -37,6 +39,7 @@ export const useUpdateExpenseMutation = () => {
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: expenseQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: receiptQueryKeys.all });
       void queryClient.invalidateQueries({
         queryKey: expenseQueryKeys.detail(variables.expenseId),
       });
@@ -51,6 +54,7 @@ export const useDeleteExpenseMutation = () => {
     onSuccess: (_data, expenseId) => {
       void queryClient.invalidateQueries({ queryKey: expenseQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: receiptQueryKeys.all });
       void queryClient.invalidateQueries({
         queryKey: expenseQueryKeys.detail(expenseId),
       });
@@ -65,6 +69,7 @@ export const useRestoreExpenseMutation = () => {
     onSuccess: (_data, expenseId) => {
       void queryClient.invalidateQueries({ queryKey: expenseQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: receiptQueryKeys.all });
       void queryClient.invalidateQueries({
         queryKey: expenseQueryKeys.detail(expenseId, true),
       });

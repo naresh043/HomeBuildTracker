@@ -58,6 +58,7 @@ export interface ReceiptQueryParams {
   fromDate?: string;
   toDate?: string;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
   page?: number;
   limit?: number;
 }

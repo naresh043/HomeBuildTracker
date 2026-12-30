@@ -561,7 +561,7 @@ const DEMO_PAYMENTS = [
     receiptId: DEMO_IDS.receipts.upiImage,
     notes: "Initial mobilization & foundation milestone disbursement.",
     verificationStatus: "VERIFIED" as const,
-    verifiedAt: "2026-02-11T09:00:00.000Z",
+    createdBy: DEMO_IDS.payers.primary,
     isDeleted: false,
     createdAt: "2026-02-10T11:20:00.000Z",
     updatedAt: "2026-02-11T09:00:00.000Z",
@@ -583,7 +583,7 @@ const DEMO_PAYMENTS = [
     receiptId: null,
     notes: "Advance deposit under steel & cement supply agreement.",
     verificationStatus: "VERIFIED" as const,
-    verifiedAt: "2026-02-23T10:15:00.000Z",
+    createdBy: DEMO_IDS.payers.primary,
     isDeleted: false,
     createdAt: "2026-02-22T14:00:00.000Z",
     updatedAt: "2026-02-23T10:15:00.000Z",
@@ -597,7 +597,7 @@ const DEMO_PAYMENTS = [
     paidToVendorId: DEMO_IDS.vendors.deccanSteel,
     paymentType: "MATERIAL_PAYMENT" as const,
     method: "UPI" as const,
-    upiApp: "GPAY" as const,
+    upiApp: "GOOGLE_PAY" as const,
     transactionReference: "UPI-DEMO-552104",
     relatedContractId: null,
     relatedSupplierAgreementId: DEMO_IDS.agreements.deccan,
@@ -605,7 +605,7 @@ const DEMO_PAYMENTS = [
     receiptId: DEMO_IDS.receipts.pdfInvoice,
     notes: "Additional batch of 12mm rebar & OPC cement for roof slab.",
     verificationStatus: "VERIFIED" as const,
-    verifiedAt: "2026-03-15T12:00:00.000Z",
+    createdBy: DEMO_IDS.payers.secondary,
     isDeleted: false,
     createdAt: "2026-03-14T09:40:00.000Z",
     updatedAt: "2026-03-15T12:00:00.000Z",
@@ -627,7 +627,7 @@ const DEMO_PAYMENTS = [
     receiptId: null,
     notes: "Ground and first-floor slab pouring completion stage tranche.",
     verificationStatus: "VERIFIED" as const,
-    verifiedAt: "2026-04-29T11:30:00.000Z",
+    createdBy: DEMO_IDS.payers.primary,
     isDeleted: false,
     createdAt: "2026-04-28T16:00:00.000Z",
     updatedAt: "2026-04-29T11:30:00.000Z",
@@ -649,7 +649,7 @@ const DEMO_PAYMENTS = [
     receiptId: null,
     notes: "Advance against AAC blocks & plastering sand loads.",
     verificationStatus: "NEEDS_VERIFICATION" as const,
-    verifiedAt: null,
+    createdBy: DEMO_IDS.payers.secondary,
     isDeleted: false,
     createdAt: "2026-05-24T13:10:00.000Z",
     updatedAt: "2026-05-24T13:10:00.000Z",
@@ -671,7 +671,7 @@ const DEMO_PAYMENTS = [
     receiptId: null,
     notes: "MEP working drawing revision & lighting layout consultation.",
     verificationStatus: "NEEDS_VERIFICATION" as const,
-    verifiedAt: null,
+    createdBy: DEMO_IDS.payers.primary,
     isDeleted: false,
     createdAt: "2026-06-05T15:25:00.000Z",
     updatedAt: "2026-06-05T15:25:00.000Z",
@@ -686,7 +686,7 @@ const DEMO_MATERIAL_RECEIPTS = [
     materialId: DEMO_IDS.materials.rebar,
     stageId: DEMO_IDS.stages.structure,
     agreementId: DEMO_IDS.agreements.deccan,
-    receiptId: DEMO_IDS.receipts.pdfInvoice,
+    receiptId: null,
     date: "2026-03-12T00:00:00.000Z",
     quantity: 6,
     unit: "TON" as const,
@@ -841,7 +841,11 @@ const parseDateParam = (value: unknown): Date | undefined => {
 const matchesDateRange = (isoDate: string, fromDate?: Date, toDate?: Date): boolean => {
   const time = new Date(isoDate).getTime();
   if (fromDate && time < fromDate.getTime()) return false;
-  if (toDate && time > toDate.getTime()) return false;
+  if (toDate) {
+    const endDate = new Date(toDate);
+    endDate.setHours(23, 59, 59, 999);
+    if (time > endDate.getTime()) return false;
+  }
   return true;
 };
 
@@ -880,10 +884,19 @@ const buildDemoDashboard = (fromDate?: Date, toDate?: Date) => {
   const totalSpending = totalPaid + totalOtherExpenses;
   const totalMaterialReceived = receipts.reduce((sum, mr) => sum + mr.totalAmount, 0);
 
-  const contractorBalances = DEMO_CONTRACTS.filter((c) => !c.isDeleted).map((contract) => {
+  const contractorBalances = DEMO_CONTRACTS.filter(
+    (c) =>
+      !c.isDeleted &&
+      (c.status as string) !== "DRAFT" &&
+      (c.status as string) !== "CANCELLED",
+  ).map((contract) => {
     const vendor = DEMO_VENDORS.find((v) => v._id === contract.vendorId);
     const paid = payments
-      .filter((p) => p.paymentType === "CONTRACT_PAYMENT" && p.relatedContractId === contract.id)
+      .filter(
+        (p) =>
+          (p.paymentType === "CONTRACT_PAYMENT" || p.paymentType === "ADVANCE") &&
+          p.relatedContractId === contract.id,
+      )
       .reduce((sum, p) => sum + p.amount, 0);
     const outstanding = Math.max(contract.estimatedAmount - paid, 0);
     return {
@@ -932,7 +945,11 @@ const buildDemoDashboard = (fromDate?: Date, toDate?: Date) => {
 
   const totalContractValue = contractorBalances.reduce((sum, item) => sum + item.contractValue, 0);
   const totalContractorPaid = payments
-    .filter((p) => p.paymentType === "CONTRACT_PAYMENT")
+    .filter(
+      (p) =>
+        (p.paymentType === "CONTRACT_PAYMENT" || p.paymentType === "ADVANCE") &&
+        Boolean(p.relatedContractId),
+    )
     .reduce((sum, p) => sum + p.amount, 0);
   const totalContractorOutstanding = contractorBalances.reduce((sum, item) => sum + item.outstanding, 0);
   const totalSupplierPaid = supplierBalances.reduce((sum, item) => sum + item.paid, 0);
@@ -953,13 +970,15 @@ const buildDemoDashboard = (fromDate?: Date, toDate?: Date) => {
   const minimumExceeded = totalSpending > budgetMinRupees;
   const maximumExceeded = totalSpending > budgetMaxRupees;
   const budgetHealth =
-    totalSpending > budgetMaxRupees
-      ? ("OVER_MAXIMUM" as const)
-      : totalSpending >= budgetMaxRupees * 0.9
-        ? ("NEAR_MAXIMUM" as const)
-        : totalSpending >= budgetMinRupees
-          ? ("WITHIN_TARGET" as const)
-          : ("BELOW_MINIMUM" as const);
+    budgetMinRupees <= 0 && budgetMaxRupees <= 0
+      ? ("NO_BUDGET" as const)
+      : totalSpending > budgetMaxRupees
+        ? ("OVER_MAXIMUM" as const)
+        : totalSpending >= Math.round(budgetMaxRupees * 0.8)
+          ? ("NEAR_MAXIMUM" as const)
+          : totalSpending >= budgetMinRupees
+            ? ("WITHIN_TARGET" as const)
+            : ("BELOW_MINIMUM" as const);
 
   const actionRequiredItems: Array<{
     type:
@@ -1021,7 +1040,10 @@ const buildDemoDashboard = (fromDate?: Date, toDate?: Date) => {
         }
       : null;
 
-  const currentStage = stages.find((s) => s._id === DEMO_HOUSE.currentStageId) ?? stages[0] ?? null;
+  const currentStage =
+    stages.find((s) => s._id === DEMO_HOUSE.currentStageId) ??
+    stages.find((s) => s.status === "IN_PROGRESS") ??
+    null;
   const lastCompletedStage = [...stages].reverse().find((s) => s.status === "COMPLETED") ?? null;
   const nextStage = stages.find((s) => s.status === "NOT_STARTED") ?? null;
 
@@ -1139,9 +1161,11 @@ const buildDemoDashboard = (fromDate?: Date, toDate?: Date) => {
       totalPaid,
       totalOutstanding: outstandingTotal,
       status:
-        unverifiedPayments.length > 0 || outstandingTotal > 0
-          ? ("ATTENTION_REQUIRED" as const)
-          : ("HEALTHY" as const),
+        budgetHealth === "OVER_MAXIMUM" || (outstandingTotal > 0 && unverifiedPayments.length > 0)
+          ? ("CRITICAL" as const)
+          : budgetHealth === "NEAR_MAXIMUM" || unverifiedPayments.length > 0 || outstandingTotal > 0
+            ? ("ATTENTION_REQUIRED" as const)
+            : ("HEALTHY" as const),
     },
     budget: {
       minimum: budgetMinRupees,
@@ -1251,9 +1275,12 @@ export const handleGuestGetRequest = async (
       }
       if (subPath === "") {
         const includeDeleted = parseBooleanParam(query.includeDeleted);
+        const deletedOnly = parseBooleanParam(query.deletedOnly);
         const status = typeof query.status === "string" ? query.status : "";
         const items = DEMO_STAGES.filter(
-          (s) => (includeDeleted ? true : !s.isDeleted) && (!status || s.status === status),
+          (s) =>
+            (deletedOnly ? s.isDeleted : includeDeleted ? true : !s.isDeleted) &&
+            (!status || s.status === status),
         ).sort((a, b) => a.order - b.order);
         return res.status(200).json(successResponse(items, "Construction stages fetched"));
       }
@@ -1266,26 +1293,38 @@ export const handleGuestGetRequest = async (
 
     case "vendors": {
       if (subPath === "/active") {
-        const active = DEMO_VENDORS.filter((v) => !v.isDeleted && v.status === "ACTIVE");
+        const type = typeof query.type === "string" ? query.type : "";
+        const active = DEMO_VENDORS.filter(
+          (v) => !v.isDeleted && v.status === "ACTIVE" && (!type || v.type === type),
+        );
         return res.status(200).json(successResponse(active, "Active vendors fetched"));
       }
       if (subPath === "") {
         const page = parsePositiveInt(query.page, 1);
         const limit = parsePositiveInt(query.limit, 10);
         const includeDeleted = parseBooleanParam(query.includeDeleted);
+        const deletedOnly = parseBooleanParam(query.deletedOnly);
         const q = typeof query.q === "string" ? query.q.trim().toLowerCase() : "";
         const type = typeof query.type === "string" ? query.type : "";
         const status = typeof query.status === "string" ? query.status : "";
+        const sortBy = typeof query.sortBy === "string" ? query.sortBy : "createdAt";
+        const sortOrder = query.sortOrder === "asc" ? 1 : -1;
         const filtered = DEMO_VENDORS.filter(
           (v) =>
-            (includeDeleted ? true : !v.isDeleted) &&
+            (deletedOnly ? v.isDeleted : includeDeleted ? true : !v.isDeleted) &&
             (!type || v.type === type) &&
             (!status || v.status === status) &&
             (!q ||
               v.name.toLowerCase().includes(q) ||
+              (v.phone ?? "").toLowerCase().includes(q) ||
               (v.email ?? "").toLowerCase().includes(q) ||
+              (v.address ?? "").toLowerCase().includes(q) ||
               (v.notes ?? "").toLowerCase().includes(q)),
-        );
+        ).sort((a, b) => {
+          const av = String((a as Record<string, unknown>)[sortBy] ?? "");
+          const bv = String((b as Record<string, unknown>)[sortBy] ?? "");
+          return av.localeCompare(bv) * sortOrder;
+        });
         const p = paginate(filtered, page, limit);
         return res.status(200).json(
           successResponse(
@@ -1316,11 +1355,12 @@ export const handleGuestGetRequest = async (
         const page = parsePositiveInt(query.page, 1);
         const limit = parsePositiveInt(query.limit, 10);
         const includeDeleted = parseBooleanParam(query.includeDeleted);
+        const deletedOnly = parseBooleanParam(query.deletedOnly);
         const q = typeof query.q === "string" ? query.q.trim().toLowerCase() : "";
         const category = typeof query.category === "string" ? query.category : "";
         const filtered = DEMO_MATERIALS.filter(
           (m) =>
-            (includeDeleted ? true : !m.isDeleted) &&
+            (deletedOnly ? m.isDeleted : includeDeleted ? true : !m.isDeleted) &&
             (!category || m.category.toLowerCase() === category.toLowerCase()) &&
             (!q || m.name.toLowerCase().includes(q) || m.category.toLowerCase().includes(q)),
         );
@@ -1354,21 +1394,27 @@ export const handleGuestGetRequest = async (
         const page = parsePositiveInt(query.page, 1);
         const limit = parsePositiveInt(query.limit, 20);
         const includeDeleted = parseBooleanParam(query.includeDeleted);
+        const deletedOnly = parseBooleanParam(query.deletedOnly);
         const q = typeof query.q === "string" ? query.q.trim().toLowerCase() : "";
         const vendorId = typeof query.vendorId === "string" ? query.vendorId : "";
         const materialId = typeof query.materialId === "string" ? query.materialId : "";
         const stageId = typeof query.stageId === "string" ? query.stageId : "";
+        const agreementId = typeof query.agreementId === "string" ? query.agreementId : "";
         const verificationStatus =
           typeof query.verificationStatus === "string" ? query.verificationStatus : "";
+        const hasReceipt =
+          query.hasReceipt === "true" ? true : query.hasReceipt === "false" ? false : undefined;
         const fromDate = parseDateParam(query.fromDate);
         const toDate = parseDateParam(query.toDate);
         const filtered = DEMO_MATERIAL_RECEIPTS.filter(
           (r) =>
-            (includeDeleted ? true : !r.isDeleted) &&
+            (deletedOnly ? r.isDeleted : includeDeleted ? true : !r.isDeleted) &&
             (!vendorId || r.vendorId === vendorId) &&
             (!materialId || r.materialId === materialId) &&
             (!stageId || r.stageId === stageId) &&
+            (!agreementId || r.agreementId === agreementId) &&
             (!verificationStatus || r.verificationStatus === verificationStatus) &&
+            (hasReceipt === undefined || (hasReceipt ? Boolean(r.receiptId) : !r.receiptId)) &&
             matchesDateRange(r.date, fromDate, toDate) &&
             (!q ||
               r.receiptNo.toLowerCase().includes(q) ||
@@ -1404,18 +1450,45 @@ export const handleGuestGetRequest = async (
         const page = parsePositiveInt(query.page, 1);
         const limit = parsePositiveInt(query.limit, 10);
         const includeDeleted = parseBooleanParam(query.includeDeleted);
+        const deletedOnly = parseBooleanParam(query.deletedOnly);
         const q = typeof query.q === "string" ? query.q.trim().toLowerCase() : "";
+        const vendorId = typeof query.vendorId === "string" ? query.vendorId : "";
+        const paidByUserId = typeof query.paidByUserId === "string" ? query.paidByUserId : "";
+        const stageId = typeof query.stageId === "string" ? query.stageId : "";
+        const relatedContractId =
+          typeof query.relatedContractId === "string" ? query.relatedContractId : "";
+        const relatedSupplierAgreementId =
+          typeof query.relatedSupplierAgreementId === "string"
+            ? query.relatedSupplierAgreementId
+            : "";
         const paymentType = typeof query.paymentType === "string" ? query.paymentType : "";
         const method = typeof query.method === "string" ? query.method : "";
         const verificationStatus =
           typeof query.verificationStatus === "string" ? query.verificationStatus : "";
+        const fromDate = parseDateParam(query.fromDate);
+        const toDate = parseDateParam(query.toDate);
+        const minAmount = query.minAmount !== undefined ? Number(query.minAmount) : undefined;
+        const maxAmount = query.maxAmount !== undefined ? Number(query.maxAmount) : undefined;
         const hasReceipt =
           query.hasReceipt === "true" ? true : query.hasReceipt === "false" ? false : undefined;
         const filtered = DEMO_PAYMENTS.filter((pay) => {
-          if (!includeDeleted && pay.isDeleted) return false;
+          if (deletedOnly ? !pay.isDeleted : !includeDeleted && pay.isDeleted) return false;
+          if (vendorId && pay.paidToVendorId !== vendorId) return false;
+          if (paidByUserId && pay.paidByUserId !== paidByUserId) return false;
+          if (stageId && pay.stageId !== stageId) return false;
+          if (relatedContractId && pay.relatedContractId !== relatedContractId) return false;
+          if (
+            relatedSupplierAgreementId &&
+            pay.relatedSupplierAgreementId !== relatedSupplierAgreementId
+          ) {
+            return false;
+          }
           if (paymentType && pay.paymentType !== paymentType) return false;
           if (method && pay.method !== method) return false;
           if (verificationStatus && pay.verificationStatus !== verificationStatus) return false;
+          if (!matchesDateRange(pay.date, fromDate, toDate)) return false;
+          if (minAmount !== undefined && Number.isFinite(minAmount) && pay.amount < minAmount) return false;
+          if (maxAmount !== undefined && Number.isFinite(maxAmount) && pay.amount > maxAmount) return false;
           if (hasReceipt === true && !pay.receiptId) return false;
           if (hasReceipt === false && pay.receiptId) return false;
           if (
@@ -1458,10 +1531,12 @@ export const handleGuestGetRequest = async (
         const page = parsePositiveInt(query.page, 1);
         const limit = parsePositiveInt(query.limit, 10);
         const includeDeleted = parseBooleanParam(query.includeDeleted);
+        const deletedOnly = parseBooleanParam(query.deletedOnly);
         const q = typeof query.q === "string" ? query.q.trim().toLowerCase() : "";
         const category = typeof query.category === "string" ? query.category : "";
         const method = typeof query.method === "string" ? query.method : "";
         const stageId = typeof query.stageId === "string" ? query.stageId : "";
+        const paidByUserId = typeof query.paidByUserId === "string" ? query.paidByUserId : "";
         const fromDate = parseDateParam(query.fromDate);
         const toDate = parseDateParam(query.toDate);
         const minAmount = query.minAmount !== undefined ? Number(query.minAmount) : undefined;
@@ -1469,10 +1544,11 @@ export const handleGuestGetRequest = async (
         const hasReceipt =
           query.hasReceipt === "true" ? true : query.hasReceipt === "false" ? false : undefined;
         const filtered = DEMO_EXPENSES.filter((exp) => {
-          if (!includeDeleted && exp.isDeleted) return false;
+          if (deletedOnly ? !exp.isDeleted : !includeDeleted && exp.isDeleted) return false;
           if (category && exp.category !== category) return false;
           if (method && exp.method !== method) return false;
           if (stageId && exp.stageId !== stageId) return false;
+          if (paidByUserId && exp.paidByUserId !== paidByUserId) return false;
           if (!matchesDateRange(exp.date, fromDate, toDate)) return false;
           if (minAmount !== undefined && Number.isFinite(minAmount) && exp.amount < minAmount) return false;
           if (maxAmount !== undefined && Number.isFinite(maxAmount) && exp.amount > maxAmount) return false;
@@ -1517,14 +1593,18 @@ export const handleGuestGetRequest = async (
         const page = parsePositiveInt(query.page, 1);
         const limit = parsePositiveInt(query.limit, 12);
         const includeDeleted = parseBooleanParam(query.includeDeleted);
+        const deletedOnly = parseBooleanParam(query.deletedOnly);
         const q = typeof query.q === "string" ? query.q.trim().toLowerCase() : "";
         const sourceType = typeof query.sourceType === "string" ? query.sourceType : "";
         const fileType = typeof query.fileType === "string" ? query.fileType : "";
+        const fromDate = parseDateParam(query.fromDate);
+        const toDate = parseDateParam(query.toDate);
         const filtered = DEMO_RECEIPTS.filter(
           (r) =>
-            (includeDeleted ? true : !r.isDeleted) &&
+            (deletedOnly ? r.isDeleted : includeDeleted ? true : !r.isDeleted) &&
             (!sourceType || r.sourceType === sourceType) &&
             (!fileType || r.fileType === fileType) &&
+            matchesDateRange(r.createdAt, fromDate, toDate) &&
             (!q || r.originalFileName.toLowerCase().includes(q)),
         );
         const p = paginate(filtered, page, limit);
@@ -1571,6 +1651,7 @@ export const handleGuestGetRequest = async (
         const page = parsePositiveInt(query.page, 1);
         const limit = parsePositiveInt(query.limit, 12);
         const includeDeleted = parseBooleanParam(query.includeDeleted);
+        const deletedOnly = parseBooleanParam(query.deletedOnly);
         const q = typeof query.q === "string" ? query.q.trim().toLowerCase() : "";
         const vendorId = typeof query.vendorId === "string" ? query.vendorId : "";
         const contractType = typeof query.contractType === "string" ? query.contractType : "";
@@ -1578,13 +1659,17 @@ export const handleGuestGetRequest = async (
         const status = typeof query.status === "string" ? query.status : "";
         const fromDate = parseDateParam(query.fromDate);
         const toDate = parseDateParam(query.toDate);
+        const minAmount = query.minAmount !== undefined ? Number(query.minAmount) : undefined;
+        const maxAmount = query.maxAmount !== undefined ? Number(query.maxAmount) : undefined;
         const filtered = DEMO_CONTRACTS.filter((c) => {
-          if (!includeDeleted && c.isDeleted) return false;
+          if (deletedOnly ? !c.isDeleted : !includeDeleted && c.isDeleted) return false;
           if (vendorId && c.vendorId !== vendorId) return false;
           if (contractType && c.contractType !== contractType) return false;
           if (rateUnit && c.rateUnit !== rateUnit) return false;
           if (status && c.status !== status) return false;
           if (!matchesDateRange(c.startDate, fromDate, toDate)) return false;
+          if (minAmount !== undefined && Number.isFinite(minAmount) && c.estimatedAmount < minAmount) return false;
+          if (maxAmount !== undefined && Number.isFinite(maxAmount) && c.estimatedAmount > maxAmount) return false;
           if (
             q &&
             !(c.notes ?? "").toLowerCase().includes(q) &&
@@ -1619,7 +1704,10 @@ export const handleGuestGetRequest = async (
         const contract = DEMO_CONTRACTS.find((c) => c.id === contractId && !c.isDeleted);
         if (!contract) throw new ApiError(404, "Contract not found", "CONTRACT_NOT_FOUND");
         const payments = DEMO_PAYMENTS.filter(
-          (p) => !p.isDeleted && p.paymentType === "CONTRACT_PAYMENT" && p.relatedContractId === contract.id,
+          (p) =>
+            !p.isDeleted &&
+            (p.paymentType === "CONTRACT_PAYMENT" || p.paymentType === "ADVANCE") &&
+            p.relatedContractId === contract.id,
         );
         const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
         const remainingBalance = Math.max(contract.estimatedAmount - totalPaid, 0);
@@ -1665,14 +1753,20 @@ export const handleGuestGetRequest = async (
         const page = parsePositiveInt(query.page, 1);
         const limit = parsePositiveInt(query.limit, 20);
         const includeDeleted = parseBooleanParam(query.includeDeleted);
+        const deletedOnly = parseBooleanParam(query.deletedOnly);
+        const q = typeof query.q === "string" ? query.q.trim().toLowerCase() : "";
         const vendorId = typeof query.vendorId === "string" ? query.vendorId : "";
         const status = typeof query.status === "string" ? query.status : "";
-        const filtered = DEMO_AGREEMENTS.filter(
-          (a) =>
-            (includeDeleted ? true : !a.isDeleted) &&
-            (!vendorId || a.vendorId === vendorId) &&
-            (!status || a.status === status),
-        );
+        const fromDate = parseDateParam(query.fromDate);
+        const toDate = parseDateParam(query.toDate);
+        const filtered = DEMO_AGREEMENTS.filter((a) => {
+          if (deletedOnly ? !a.isDeleted : !includeDeleted && a.isDeleted) return false;
+          if (vendorId && a.vendorId !== vendorId) return false;
+          if (status && a.status !== status) return false;
+          if (!matchesDateRange(a.startDate, fromDate, toDate)) return false;
+          if (q && !(a.notes ?? "").toLowerCase().includes(q)) return false;
+          return true;
+        });
         const p = paginate(filtered, page, limit);
         return res.status(200).json(
           successResponse(
@@ -1697,7 +1791,10 @@ export const handleGuestGetRequest = async (
           throw new ApiError(404, "Supplier agreement not found", "SUPPLIER_AGREEMENT_NOT_FOUND");
         }
         const linkedPayments = DEMO_PAYMENTS.filter(
-          (p) => !p.isDeleted && p.relatedSupplierAgreementId === agreement.id,
+          (p) =>
+            !p.isDeleted &&
+            (p.paymentType === "ADVANCE" || p.paymentType === "MATERIAL_PAYMENT") &&
+            p.relatedSupplierAgreementId === agreement.id,
         );
         const linkedReceipts = DEMO_MATERIAL_RECEIPTS.filter(
           (mr) => !mr.isDeleted && mr.agreementId === agreement.id,

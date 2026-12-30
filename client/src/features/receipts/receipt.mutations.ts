@@ -58,15 +58,14 @@ export const useDeleteReceiptMutation = () => {
     mutationFn: deleteReceipt,
 
     onSuccess: (response, receiptId) => {
-      qc.invalidateQueries({
-        queryKey: receiptQueryKeys.all,
-      });
+      void qc.invalidateQueries({ queryKey: receiptQueryKeys.all });
+      void qc.invalidateQueries({ queryKey: paymentQueryKeys.all });
+      void qc.invalidateQueries({ queryKey: materialReceiptQueryKeys.all });
+      void qc.invalidateQueries({ queryKey: expenseQueryKeys.all });
+      void qc.invalidateQueries({ queryKey: dashboardQueryKeys.all });
 
       if (response.data) {
-        qc.setQueryData(
-          receiptQueryKeys.detail(receiptId),
-          response,
-        );
+        qc.setQueryData(receiptQueryKeys.detail(receiptId), response);
       }
     },
   });
@@ -79,15 +78,14 @@ export const useRestoreReceiptMutation = () => {
     mutationFn: restoreReceipt,
 
     onSuccess: (response, receiptId) => {
-      qc.invalidateQueries({
-        queryKey: receiptQueryKeys.all,
-      });
+      void qc.invalidateQueries({ queryKey: receiptQueryKeys.all });
+      void qc.invalidateQueries({ queryKey: paymentQueryKeys.all });
+      void qc.invalidateQueries({ queryKey: materialReceiptQueryKeys.all });
+      void qc.invalidateQueries({ queryKey: expenseQueryKeys.all });
+      void qc.invalidateQueries({ queryKey: dashboardQueryKeys.all });
 
       if (response.data) {
-        qc.setQueryData(
-          receiptQueryKeys.detail(receiptId),
-          response,
-        );
+        qc.setQueryData(receiptQueryKeys.detail(receiptId), response);
       }
     },
   });
@@ -113,9 +111,7 @@ export const useLinkReceiptMutation = () => {
       qc.invalidateQueries({
         queryKey: relatedKeys(variables.payload),
       });
-      if ("paymentId" in variables.payload || "materialReceiptId" in variables.payload) {
-        qc.invalidateQueries({ queryKey: dashboardQueryKeys.all });
-      }
+      qc.invalidateQueries({ queryKey: dashboardQueryKeys.all });
 
       if (response.data) {
         qc.setQueryData(
@@ -147,9 +143,7 @@ export const useUnlinkReceiptMutation = () => {
       qc.invalidateQueries({
         queryKey: relatedKeys(variables.payload),
       });
-      if ("paymentId" in variables.payload || "materialReceiptId" in variables.payload) {
-        qc.invalidateQueries({ queryKey: dashboardQueryKeys.all });
-      }
+      qc.invalidateQueries({ queryKey: dashboardQueryKeys.all });
 
       if (response.data) {
         qc.setQueryData(

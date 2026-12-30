@@ -61,6 +61,7 @@ export default function StageForm({
     resolver: zodResolver(updateStageSchema),
     defaultValues: {
       name: stage?.name ?? "",
+      description: stage?.description ?? "",
       status: stage?.status ?? "NOT_STARTED",
       startDate: toDateInputValue(stage?.startDate),
       completionDate: toDateInputValue(stage?.completionDate),
@@ -84,6 +85,7 @@ export default function StageForm({
 
     updateForm.reset({
       name: stage.name,
+      description: stage.description ?? "",
       status: stage.status,
       startDate: toDateInputValue(stage.startDate),
       completionDate: toDateInputValue(stage.completionDate),
@@ -253,6 +255,21 @@ export default function StageForm({
           disabled={isSubmitting}
           className={fieldInputClass}
           {...updateForm.register("name")}
+        />
+      </FormField>
+
+      <FormField
+        label="Description"
+        htmlFor="edit-stage-description"
+        error={updateForm.formState.errors.description?.message}
+      >
+        <textarea
+          id="edit-stage-description"
+          rows={2}
+          placeholder="Describe the work included in this stage"
+          disabled={isSubmitting}
+          className={fieldTextareaClass}
+          {...updateForm.register("description")}
         />
       </FormField>
 

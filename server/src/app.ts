@@ -19,6 +19,7 @@ import supplierAgreementRoutes from "./routes/supplierAgreement.routes";
 import receiptRoutes from "./routes/receipt.routes";
 import dashboardRoutes from "./routes/dashboard.routes";
 
+import { ApiError } from "./utils/ApiError";
 import { errorHandler } from "./middleware/error.middleware";
 
 const app = express();
@@ -33,20 +34,24 @@ app.use(helmet());
 /**
  * CORS
  */
-const allowedOrigins = [
-  env.CLIENT_URL,
-  "http://localhost:4173",
-];
+const allowedOrigins = Array.from(
+  new Set(
+    [
+      env.CLIENT_URL,
+      ...(env.NODE_ENV !== "production" ? ["http://localhost:4173"] : []),
+    ].map((origin) => origin.replace(/\/+$/, "")),
+  ),
+);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ""))) {
         callback(null, true);
         return;
       }
 
-      callback(new Error("Not allowed by CORS"));
+      callback(new ApiError(403, "Not allowed by CORS", "CORS_FORBIDDEN"));
     },
     credentials: true,
   }),
@@ -91,6 +96,12 @@ app.use("/api/supplier-agreements", supplierAgreementRoutes);
 app.use("/api/receipts", receiptRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 
+/**
+ * 404 handler for unknown routes
+ */
+app.use((_req, _res, next) => {
+  next(new ApiError(404, "API route not found", "ROUTE_NOT_FOUND"));
+});
 
 /**
  * Error handler MUST be last.

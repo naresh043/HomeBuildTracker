@@ -22,7 +22,11 @@ interface ListMaterialsInput {
   q?: string;
   category?: string;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
 }
+
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const normalizeName = (name: string): string => {
   return name.trim().replace(/\s+/g, " ").toLowerCase();
@@ -58,17 +62,10 @@ export const createMaterial = async (
 
   const existingMaterial = await Material.findOne({
     normalizedName,
+    isDeleted: false,
   });
 
   if (existingMaterial) {
-    if (existingMaterial.isDeleted) {
-      throw new ApiError(
-        409,
-        "A deleted material with this name already exists. Restore it instead.",
-        "MATERIAL_ALREADY_EXISTS_DELETED",
-      );
-    }
-
     throw new ApiError(
       409,
       "A material with this name already exists",
@@ -108,26 +105,28 @@ export const listMaterials = async (
     q,
     category,
     includeDeleted = false,
+    deletedOnly = false,
   } = input;
 
   const filter: Record<string, unknown> = {
-    isDeleted: includeDeleted ? { $in: [true, false] } : false,
+    isDeleted: deletedOnly ? true : includeDeleted ? { $in: [true, false] } : false,
   };
 
   if (q) {
     const search = q.trim();
 
     if (search) {
+      const escaped = escapeRegex(search);
       filter.$or = [
         {
           name: {
-            $regex: search,
+            $regex: escaped,
             $options: "i",
           },
         },
         {
           category: {
-            $regex: search,
+            $regex: escaped,
             $options: "i",
           },
         },
@@ -203,20 +202,13 @@ export const updateMaterial = async (
     if (normalizedName !== material.normalizedName) {
       const duplicateMaterial = await Material.findOne({
         normalizedName,
+        isDeleted: false,
         _id: {
           $ne: material._id,
         },
       });
 
       if (duplicateMaterial) {
-        if (duplicateMaterial.isDeleted) {
-          throw new ApiError(
-            409,
-            "A deleted material with this name already exists. Restore it instead.",
-            "MATERIAL_ALREADY_EXISTS_DELETED",
-          );
-        }
-
         throw new ApiError(
           409,
           "A material with this name already exists",

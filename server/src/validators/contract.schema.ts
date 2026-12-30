@@ -130,6 +130,11 @@ export const listContractsSchema = z.object({
       .enum(["true", "false"])
       .transform((value) => value === "true")
       .default(false),
+
+    deletedOnly: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .default(false),
   }),
 });
 
@@ -140,7 +145,12 @@ export const getContractSchema = z.object({
     contractId: objectIdSchema,
   }),
 
-  query: z.object({}),
+  query: z.object({
+    includeDeleted: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .default(false),
+  }),
 });
 
 export const updateContractSchema = z.object({
@@ -193,8 +203,12 @@ export const updateContractSchema = z.object({
   query: z.object({}),
 });
 
-export const deleteContractSchema = getContractSchema;
+export const deleteContractSchema = z.object({
+  body: z.object({}),
+  params: z.object({ contractId: objectIdSchema }),
+  query: z.object({}),
+});
 
-export const restoreContractSchema = getContractSchema;
+export const restoreContractSchema = deleteContractSchema;
 
-export const contractSummarySchema = getContractSchema;
+export const contractSummarySchema = deleteContractSchema;

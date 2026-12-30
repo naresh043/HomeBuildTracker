@@ -1,6 +1,8 @@
 import axios from "axios";
+import { X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import ExpenseDeleteDialog from "@/components/expenses/ExpenseDeleteDialog";
@@ -14,6 +16,7 @@ import ExpenseList from "@/components/expenses/ExpenseList";
 import ExpenseLoadingState from "@/components/expenses/ExpenseLoadingState";
 import ExpensePagination from "@/components/expenses/ExpensePagination";
 import { UpdatingBanner } from "@/components/ui/states";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import {
   useCreateExpenseMutation,
   useDeleteExpenseMutation,
@@ -22,6 +25,7 @@ import {
 } from "@/features/expenses/expense.mutations";
 import {
   expenseQueryKeys,
+  useExpenseQuery,
   useExpensesQuery,
 } from "@/features/expenses/expense.queries";
 import type { ExpenseFormValues } from "@/features/expenses/expense.schema";
@@ -37,31 +41,20 @@ import { useAppSelector } from "@/store/hooks";
 
 const PAGE_SIZE = 10;
 
-type FilterState = {
-  search: string;
-  category: ExpenseCategory | "";
-  method: ExpenseMethod | "";
-  stageId: string;
-  fromDate: string;
-  toDate: string;
-  minAmount: string;
-  maxAmount: string;
-  hasReceipt: "" | "true" | "false";
-  includeDeleted: boolean;
-};
-
-const EMPTY_FILTERS: FilterState = {
-  search: "",
-  category: "",
-  method: "",
-  stageId: "",
-  fromDate: "",
-  toDate: "",
-  minAmount: "",
-  maxAmount: "",
-  hasReceipt: "",
-  includeDeleted: false,
-};
+const VALID_CATEGORIES = new Set<ExpenseCategory>([
+  "TRANSPORT",
+  "WATER",
+  "ELECTRICITY",
+  "TOOLS",
+  "MISC",
+]);
+const VALID_METHODS = new Set<ExpenseMethod>([
+  "CASH",
+  "UPI",
+  "BANK",
+  "CHEQUE",
+  "OTHER",
+]);
 
 const getErrorMessage = (error: unknown, fallback: string): string => {
   if (axios.isAxiosError<{ message?: string }>(error)) {
@@ -72,50 +65,99 @@ const getErrorMessage = (error: unknown, fallback: string): string => {
 
 export default function ExpensesPage() {
   const user = useAppSelector((state) => state.auth.user);
+  const isGuest = useIsGuest();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
+  const [minAmount, setMinAmount] = useState("");
+  const [maxAmount, setMaxAmount] = useState("");
   const [page, setPage] = useState(1);
 
-  const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
   const [deleting, setDeleting] = useState<Expense | null>(null);
-  const [details, setDetails] = useState<Expense | null>(null);
+
+  const search = searchParams.get("q") ?? "";
+  const rawCategory = searchParams.get("category") ?? "";
+  const category: ExpenseCategory | "" = VALID_CATEGORIES.has(
+    rawCategory as ExpenseCategory,
+  )
+    ? (rawCategory as ExpenseCategory)
+    : "";
+  const rawMethod = searchParams.get("method") ?? "";
+  const method: ExpenseMethod | "" = VALID_METHODS.has(
+    rawMethod as ExpenseMethod,
+  )
+    ? (rawMethod as ExpenseMethod)
+    : "";
+  const stageId = searchParams.get("stageId") ?? "";
+  const paidByUserId = searchParams.get("paidByUserId") ?? "";
+  const fromDate = searchParams.get("fromDate") ?? "";
+  const toDate = searchParams.get("toDate") ?? "";
+  const rawHasReceipt = searchParams.get("hasReceipt") ?? "";
+  const hasReceipt: "" | "true" | "false" =
+    rawHasReceipt === "true" || rawHasReceipt === "false" ? rawHasReceipt : "";
+  const includeDeleted = searchParams.get("deletedOnly") === "true";
+  const openId = searchParams.get("open") ?? "";
+  const actionNew = !isGuest && searchParams.get("action") === "new";
+  const formOpen = Boolean(editing) || actionNew;
+
+  const updateParams = (
+    updates: Record<string, string | null | undefined>,
+    resetPageFlag = true,
+  ) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(updates)) {
+          if (value === undefined || value === null || value === "") {
+            next.delete(key);
+          } else {
+            next.set(key, value);
+          }
+        }
+        return next;
+      },
+      { replace: true },
+    );
+    if (resetPageFlag) setPage(1);
+  };
 
   const stagesQuery = useStagesQuery(true);
 
   const params: ExpenseQueryParams = {
     page,
     limit: PAGE_SIZE,
-    q: filters.search.trim() || undefined,
-    category: filters.category || undefined,
-    method: filters.method || undefined,
-    stageId: filters.stageId || undefined,
-    fromDate: filters.fromDate || undefined,
-    toDate: filters.toDate || undefined,
-    minAmount: filters.minAmount === "" ? undefined : Number(filters.minAmount),
-    maxAmount: filters.maxAmount === "" ? undefined : Number(filters.maxAmount),
-    hasReceipt:
-      filters.hasReceipt === "" ? undefined : filters.hasReceipt === "true",
-    includeDeleted: filters.includeDeleted ? true : undefined,
+    q: search.trim() || undefined,
+    category: category || undefined,
+    method: method || undefined,
+    stageId: stageId || undefined,
+    paidByUserId: paidByUserId || undefined,
+    fromDate: fromDate || undefined,
+    toDate: toDate || undefined,
+    minAmount: minAmount === "" ? undefined : Number(minAmount),
+    maxAmount: maxAmount === "" ? undefined : Number(maxAmount),
+    hasReceipt: hasReceipt === "" ? undefined : hasReceipt === "true",
+    includeDeleted: includeDeleted || undefined,
+    deletedOnly: includeDeleted || undefined,
   };
 
   const hasValidAmountRange =
-    filters.minAmount === "" ||
-    filters.maxAmount === "" ||
-    Number(filters.minAmount) <= Number(filters.maxAmount);
+    minAmount === "" ||
+    maxAmount === "" ||
+    Number(minAmount) <= Number(maxAmount);
 
   const hasActiveFilters = Boolean(
-    filters.search.trim() ||
-      filters.category ||
-      filters.method ||
-      filters.stageId ||
-      filters.fromDate ||
-      filters.toDate ||
-      filters.minAmount ||
-      filters.maxAmount ||
-      filters.hasReceipt ||
-      filters.includeDeleted,
+    search.trim() ||
+      category ||
+      method ||
+      stageId ||
+      paidByUserId ||
+      fromDate ||
+      toDate ||
+      minAmount ||
+      maxAmount ||
+      hasReceipt ||
+      includeDeleted,
   );
 
   const expensesQuery = useExpensesQuery(params, hasValidAmountRange);
@@ -125,12 +167,23 @@ export default function ExpensesPage() {
   const deleteMutation = useDeleteExpenseMutation();
   const restoreMutation = useRestoreExpenseMutation();
 
-  const expenses = useMemo(() => {
-    const items = expensesQuery.data?.data.items ?? [];
-    return filters.includeDeleted
-      ? items.filter((expense) => expense.isDeleted)
-      : items.filter((expense) => !expense.isDeleted);
-  }, [expensesQuery.data?.data.items, filters.includeDeleted]);
+  const expenses = useMemo(
+    () => expensesQuery.data?.data.items ?? [],
+    [expensesQuery.data?.data.items],
+  );
+
+  const matchedDetails = useMemo(
+    () => (openId ? expenses.find((item) => item.id === openId) : undefined),
+    [expenses, openId],
+  );
+  const singleExpenseQuery = useExpenseQuery(
+    openId,
+    includeDeleted,
+    Boolean(openId && !matchedDetails),
+  );
+  const details = openId
+    ? (matchedDetails ?? singleExpenseQuery.data?.data ?? null)
+    : null;
 
   const pagination = expensesQuery.data?.data.pagination;
   const stages = useMemo(
@@ -165,30 +218,58 @@ export default function ExpensesPage() {
   }, [expensesQuery.isSuccess, page, pagination]);
 
   const changeFilter = (key: string, value: string | boolean) => {
-    setFilters((previous) => ({ ...previous, [key]: value }) as FilterState);
-    setPage(1);
+    if (key === "search") updateParams({ q: String(value) });
+    else if (key === "includeDeleted") {
+      updateParams({ deletedOnly: value ? "true" : null });
+    } else if (key === "minAmount") {
+      setMinAmount(String(value));
+      setPage(1);
+    } else if (key === "maxAmount") {
+      setMaxAmount(String(value));
+      setPage(1);
+    } else {
+      updateParams({ [key]: String(value) });
+    }
   };
 
   const clearFilters = () => {
-    setFilters(EMPTY_FILTERS);
-    setPage(1);
+    setMinAmount("");
+    setMaxAmount("");
+    updateParams({
+      q: null,
+      category: null,
+      method: null,
+      stageId: null,
+      paidByUserId: null,
+      fromDate: null,
+      toDate: null,
+      hasReceipt: null,
+      deletedOnly: null,
+    });
   };
 
   const openCreate = () => {
     setEditing(null);
-    setFormOpen(true);
+    updateParams({ action: "new" }, false);
+  };
+
+  const openDetails = (expense: Expense) => {
+    updateParams({ open: expense.id }, false);
+  };
+
+  const closeDetails = () => {
+    updateParams({ open: null }, false);
   };
 
   const openEdit = (expense: Expense) => {
-    setDetails(null);
+    closeDetails();
     setEditing(expense);
-    setFormOpen(true);
   };
 
   const closeForm = () => {
     if (!isSubmitting) {
-      setFormOpen(false);
       setEditing(null);
+      if (actionNew) updateParams({ action: null }, false);
     }
   };
 
@@ -200,7 +281,7 @@ export default function ExpensesPage() {
 
     try {
       if (editing) {
-        const response = await updateMutation.mutateAsync({
+        await updateMutation.mutateAsync({
           expenseId: editing.id,
           payload: {
             date: values.date,
@@ -213,9 +294,8 @@ export default function ExpensesPage() {
           },
         });
         toast.success("Expense updated");
-        setDetails(response.data);
       } else {
-        const response = await createMutation.mutateAsync({
+        await createMutation.mutateAsync({
           date: values.date,
           amount: values.amount,
           category: values.category,
@@ -226,10 +306,9 @@ export default function ExpensesPage() {
         });
         toast.success("Expense added");
         setPage(1);
-        setDetails(response.data);
       }
-      setFormOpen(false);
       setEditing(null);
+      if (actionNew) updateParams({ action: null }, false);
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to save expense"));
     }
@@ -237,9 +316,9 @@ export default function ExpensesPage() {
 
   const handleRestore = async (expense: Expense) => {
     try {
-      const response = await restoreMutation.mutateAsync(expense.id);
+      await restoreMutation.mutateAsync(expense.id);
       toast.success("Expense restored");
-      setDetails(response.data);
+      if (openId === expense.id) closeDetails();
       void queryClient.invalidateQueries({ queryKey: expenseQueryKeys.all });
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to restore expense"));
@@ -251,7 +330,7 @@ export default function ExpensesPage() {
     try {
       const response = await deleteMutation.mutateAsync(deleting.id);
       setDeleting(null);
-      setDetails(null);
+      if (openId === deleting.id) closeDetails();
       toast("Expense removed from the active list", {
         action: {
           label: "Restore",
@@ -271,39 +350,71 @@ export default function ExpensesPage() {
     : "";
 
   return (
-    <MotionPage className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+    <MotionPage className="mx-auto w-full max-w-7xl space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8">
       <ExpenseHeader
         count={pagination?.total ?? expenses.length}
         onAdd={openCreate}
       />
 
       <ExpenseFilters
-        {...filters}
+        search={search}
+        category={category}
+        method={method}
+        stageId={stageId}
+        fromDate={fromDate}
+        toDate={toDate}
+        minAmount={minAmount}
+        maxAmount={maxAmount}
+        hasReceipt={hasReceipt}
+        includeDeleted={includeDeleted}
         stages={stages}
         onChange={changeFilter}
         onClear={clearFilters}
       />
 
+      {paidByUserId && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => updateParams({ paidByUserId: null })}
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-brand/30 bg-brand-soft px-3 py-1 text-xs font-medium text-brand transition-opacity hover:opacity-85"
+            title="Remove filter"
+          >
+            <span>
+              {paidByUserId === user?.id
+                ? `Paid by: ${user.name}`
+                : `Paid by: Member (${paidByUserId.slice(-6)})`}
+            </span>
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {!hasValidAmountRange && (
-        <p
+        <div
           role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive-soft p-3 text-sm font-medium text-destructive"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive-soft p-3 text-sm font-medium text-destructive"
         >
-          Minimum amount cannot be greater than maximum amount.
-        </p>
+          <span>Minimum amount cannot be greater than maximum amount.</span>
+          <button
+            type="button"
+            onClick={() => {
+              setMinAmount("");
+              setMaxAmount("");
+              setPage(1);
+            }}
+            className="rounded-lg border border-destructive/30 bg-card px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-muted"
+          >
+            Clear amount range
+          </button>
+        </div>
       )}
 
       {expensesQuery.isFetching && !expensesQuery.isLoading && (
         <UpdatingBanner message="Updating expense results…" />
       )}
 
-      {!hasValidAmountRange ? (
-        <ExpenseEmptyState
-          hasExpenses
-          onAdd={openCreate}
-          onClear={clearFilters}
-        />
-      ) : expensesQuery.isError ? (
+      {!hasValidAmountRange ? null : expensesQuery.isError ? (
         <ExpenseErrorState
           message={getErrorMessage(
             expensesQuery.error,
@@ -327,10 +438,12 @@ export default function ExpensesPage() {
             restoringId={
               restoreMutation.isPending ? restoreMutation.variables : undefined
             }
-            onDetails={setDetails}
+            onDetails={openDetails}
             onEdit={openEdit}
             onDelete={setDeleting}
             onRestore={(item) => void handleRestore(item)}
+            onFilterCategory={(value) => updateParams({ category: value })}
+            onFilterMethod={(value) => updateParams({ method: value })}
           />
           {pagination && (
             <ExpensePagination pagination={pagination} onPageChange={setPage} />
@@ -367,8 +480,10 @@ export default function ExpensesPage() {
         expense={details}
         stageName={stagesForDetail}
         currentUserId={user?.id ?? ""}
-        isRestoring={restoreMutation.isPending}
-        onClose={() => setDetails(null)}
+        isRestoring={
+          restoreMutation.isPending && restoreMutation.variables === details?.id
+        }
+        onClose={closeDetails}
         onEdit={openEdit}
         onDelete={(expense) => setDeleting(expense)}
         onRestore={(expense) => void handleRestore(expense)}

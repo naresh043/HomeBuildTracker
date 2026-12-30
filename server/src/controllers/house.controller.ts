@@ -7,9 +7,12 @@ import {
   updateCurrentStage,
   updateHouse,
 } from "../services/house.service";
-import { ApiError } from "../utils/ApiError";
+import type { CreateHouseInput, UpdateHouseInput } from "../validators/house.schema";
 import { asyncHandler } from "../utils/asyncHandler";
 import { successResponse } from "../utils/response";
+
+const getValidated = (req: Request) =>
+  (req as Request & { validated?: { body?: unknown } }).validated;
 
 /*
 =====================================================
@@ -38,7 +41,8 @@ CREATE HOUSE
 
 export const createHouseController = asyncHandler(
   async (req: Request, res: Response) => {
-    const house = await createHouse(req.body);
+    const validated = getValidated(req);
+    const house = await createHouse((validated?.body ?? req.body) as CreateHouseInput);
 
     return res.status(201).json(
       successResponse(
@@ -77,7 +81,8 @@ UPDATE HOUSE
 
 export const updateHouseController = asyncHandler(
   async (req: Request, res: Response) => {
-    const house = await updateHouse(req.body);
+    const validated = getValidated(req);
+    const house = await updateHouse((validated?.body ?? req.body) as UpdateHouseInput);
 
     return res.status(200).json(
       successResponse(
@@ -97,56 +102,12 @@ UPDATE CURRENT CONSTRUCTION STAGE
 export const updateCurrentStageController =
   asyncHandler(
     async (req: Request, res: Response) => {
-      const { stageId } = req.body as {
-        stageId?: unknown;
+      const validated = getValidated(req);
+      const { stageId } = (validated?.body ?? req.body) as {
+        stageId: string | null;
       };
 
-      /*
-      -------------------------------------------------
-      VALIDATE stageId TYPE
-      -------------------------------------------------
-
-      stageId can be:
-
-      string  -> set current stage
-      null    -> clear current stage
-
-      undefined is also accepted here so that the
-      controller can provide a clear validation error.
-      */
-
-      if (
-        stageId !== null &&
-        stageId !== undefined &&
-        typeof stageId !== "string"
-      ) {
-        throw new ApiError(
-          400,
-          "stageId must be a string or null",
-        );
-      }
-
-      /*
-      -------------------------------------------------
-      HANDLE MISSING stageId
-      -------------------------------------------------
-
-      A missing stageId should not silently clear the
-      current stage.
-
-      Therefore, require the property to be present.
-      */
-
-      if (!Object.prototype.hasOwnProperty.call(req.body, "stageId")) {
-        throw new ApiError(
-          400,
-          "stageId is required",
-        );
-      }
-
-      const house = await updateCurrentStage(
-        stageId as string | null,
-      );
+      const house = await updateCurrentStage(stageId);
 
       return res.status(200).json(
         successResponse(

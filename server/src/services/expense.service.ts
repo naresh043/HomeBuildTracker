@@ -1,10 +1,13 @@
 import { Types } from "mongoose";
 import { Expense } from "../models/Expense";
+import { Payment } from "../models/Payment";
+import { MaterialReceipt } from "../models/MaterialReceipt";
+import { Receipt } from "../models/Receipt";
 import { User } from "../models/User";
 import { ConstructionStage } from "../models/ConstructionStage";
 import { ApiError } from "../utils/ApiError";
 import { type PaymentMethod } from "../constants/payment";
-import { EXPENSE_CATEGORY, type ExpenseCategory } from "../models/Expense";
+import { type ExpenseCategory } from "../models/Expense";
 
 interface CreateExpenseInput {
   date: Date;
@@ -31,6 +34,7 @@ interface ListExpensesInput {
   maxAmount?: number;
   hasReceipt?: boolean;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
 }
 
 interface UpdateExpenseInput {
@@ -77,6 +81,50 @@ const toObjectId = (value: string): Types.ObjectId => {
   return new Types.ObjectId(value);
 };
 
+const nonNegativeRupeesToPaise = (amount: number): number => {
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new ApiError(
+      422,
+      "Amount filter cannot be negative",
+      "INVALID_AMOUNT",
+    );
+  }
+  return Math.round(amount * 100);
+};
+
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const validateReceiptLink = async (
+  receiptId: string,
+  excludeExpenseId?: Types.ObjectId,
+): Promise<Types.ObjectId> => {
+  const objectId = toObjectId(receiptId);
+  const receipt = await Receipt.findOne({ _id: objectId, isDeleted: false }).select("_id").lean();
+  if (!receipt) {
+    throw new ApiError(404, "Receipt not found", "RECEIPT_NOT_FOUND");
+  }
+  const [existingPayment, existingMaterialReceipt, existingExpense] = await Promise.all([
+    Payment.findOne({ receiptId: objectId, isDeleted: false }).select("_id").lean(),
+    MaterialReceipt.findOne({ receiptId: objectId, isDeleted: false }).select("_id").lean(),
+    Expense.findOne({
+      receiptId: objectId,
+      isDeleted: false,
+      ...(excludeExpenseId ? { _id: { $ne: excludeExpenseId } } : {}),
+    })
+      .select("_id")
+      .lean(),
+  ]);
+  if (existingPayment || existingMaterialReceipt || existingExpense) {
+    throw new ApiError(
+      409,
+      "Receipt is already linked to another transaction",
+      "RECEIPT_ALREADY_LINKED",
+    );
+  }
+  return objectId;
+};
+
 const validateUser = async (userId: string): Promise<void> => {
   const objectId = toObjectId(userId);
 
@@ -107,23 +155,6 @@ const validateStage = async (stageId: string): Promise<void> => {
       404,
       "Construction stage was not found",
       "STAGE_NOT_FOUND",
-    );
-  }
-};
-
-const validateOptionalObjectId = (
-  value: string | null | undefined,
-  fieldName: string,
-): void => {
-  if (value === undefined || value === null) {
-    return;
-  }
-
-  if (!isValidObjectId(value)) {
-    throw new ApiError(
-      422,
-      `${fieldName} must be a valid MongoDB ObjectId`,
-      "INVALID_OBJECT_ID",
     );
   }
 };
@@ -171,7 +202,10 @@ export const createExpense = async (
     await validateStage(input.stageId);
   }
 
-  validateOptionalObjectId(input.receiptId, "Receipt");
+  let receiptObjectId: Types.ObjectId | undefined;
+  if (input.receiptId) {
+    receiptObjectId = await validateReceiptLink(input.receiptId);
+  }
 
   const expense = await Expense.create({
     date: input.date,
@@ -186,7 +220,7 @@ export const createExpense = async (
 
     stageId: input.stageId ? toObjectId(input.stageId) : undefined,
 
-    receiptId: input.receiptId ? toObjectId(input.receiptId) : undefined,
+    receiptId: receiptObjectId,
 
     notes: input.notes,
 
@@ -218,17 +252,20 @@ export const listExpenses = async (input: ListExpensesInput) => {
     maxAmount,
     hasReceipt,
     includeDeleted = false,
+    deletedOnly = false,
   } = input;
 
   const filter: Record<string, any> = {};
 
-  if (!includeDeleted) {
+  if (deletedOnly) {
+    filter.isDeleted = true;
+  } else if (!includeDeleted) {
     filter.isDeleted = false;
   }
 
   if (q?.trim()) {
     filter.notes = {
-      $regex: q.trim(),
+      $regex: escapeRegex(q.trim()),
       $options: "i",
     };
   }
@@ -241,7 +278,9 @@ export const listExpenses = async (input: ListExpensesInput) => {
     }
 
     if (toDate) {
-      filter.date.$lte = toDate;
+      const endDate = new Date(toDate);
+      endDate.setHours(23, 59, 59, 999);
+      filter.date.$lte = endDate;
     }
   }
 
@@ -265,11 +304,11 @@ export const listExpenses = async (input: ListExpensesInput) => {
     filter.amountPaise = {};
 
     if (minAmount !== undefined) {
-      filter.amountPaise.$gte = rupeesToPaise(minAmount);
+      filter.amountPaise.$gte = nonNegativeRupeesToPaise(minAmount);
     }
 
     if (maxAmount !== undefined) {
-      filter.amountPaise.$lte = rupeesToPaise(maxAmount);
+      filter.amountPaise.$lte = nonNegativeRupeesToPaise(maxAmount);
     }
   }
 
@@ -405,9 +444,7 @@ export const updateExpense = async (
     if (input.receiptId === null) {
       expense.receiptId = undefined;
     } else {
-      validateOptionalObjectId(input.receiptId, "Receipt");
-
-      expense.receiptId = toObjectId(input.receiptId);
+      expense.receiptId = await validateReceiptLink(input.receiptId, expense._id);
     }
   }
 

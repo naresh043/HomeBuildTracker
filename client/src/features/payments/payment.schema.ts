@@ -9,7 +9,8 @@ export const paymentSchema = z
         required_error: "Amount is required",
         invalid_type_error: "Amount must be a number",
       })
-      .positive("Amount must be greater than ₹0"),
+      .positive("Amount must be greater than ₹0")
+      .max(100_000_000, "Amount cannot exceed ₹10 crore"),
 
     paidByUserId: z.string().min(1, "Paid by user is required"),
 
@@ -66,22 +67,12 @@ export const paymentSchema = z
       ctx.addIssue({ code: "custom", path: ["paidToVendorId"], message: "Vendor is required for this payment type" });
     }
 
-    if (data.method !== "UPI") {
-      if (data.upiApp) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["upiApp"],
-          message: "UPI app is only allowed for UPI payments",
-        });
-      }
-
-      if (data.transactionReference) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["transactionReference"],
-          message: "Transaction reference is only allowed for UPI payments",
-        });
-      }
+    if (data.method !== "UPI" && data.upiApp) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["upiApp"],
+        message: "UPI app is only allowed for UPI payments",
+      });
     }
   });
 

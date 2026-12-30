@@ -1,5 +1,8 @@
 import MaterialReceiptCard from "./MaterialReceiptCard";
-import type { MaterialReceipt } from "@/features/material-receipts/material-receipt.types";
+import type {
+  MaterialReceipt,
+  MaterialReceiptVerificationStatus,
+} from "@/features/material-receipts/material-receipt.types";
 import { MotionCardItem, MotionGrid } from "@/lib/motion";
 
 interface MaterialReceiptListProps {
@@ -14,6 +17,7 @@ interface MaterialReceiptListProps {
   onVerify: (receipt: MaterialReceipt) => void;
   onDelete: (receipt: MaterialReceipt) => void;
   onRestore: (receipt: MaterialReceipt) => void;
+  onFilterVerification?: (status: MaterialReceiptVerificationStatus) => void;
 }
 
 export default function MaterialReceiptList(props: MaterialReceiptListProps) {
@@ -43,6 +47,7 @@ export default function MaterialReceiptList(props: MaterialReceiptListProps) {
             onVerify={props.onVerify}
             onDelete={props.onDelete}
             onRestore={props.onRestore}
+            onFilterVerification={props.onFilterVerification}
           />
         </MotionCardItem>
       ))}

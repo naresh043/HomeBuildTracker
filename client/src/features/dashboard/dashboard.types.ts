@@ -1,8 +1,7 @@
 export type HouseStatus =
   | "NOT_STARTED"
   | "IN_PROGRESS"
-  | "COMPLETED"
-  | "ON_HOLD";
+  | "COMPLETED";
 
 export type StageStatus =
   | "NOT_STARTED"
@@ -10,7 +9,7 @@ export type StageStatus =
   | "COMPLETED"
   | "ON_HOLD";
 
-export type BalanceType = "UNUSED_ADVANCE" | "AMOUNT_OWED";
+export type BalanceType = "UNUSED_ADVANCE" | "AMOUNT_OWED" | "SETTLED";
 export type BudgetHealth = "NO_BUDGET" | "BELOW_MINIMUM" | "WITHIN_TARGET" | "NEAR_MAXIMUM" | "OVER_MAXIMUM";
 export type FinancialHealthStatus = "HEALTHY" | "ATTENTION_REQUIRED" | "CRITICAL";
 export type DashboardActionType = "PAYMENT_VERIFICATION" | "CONTRACTOR_OUTSTANDING" | "SUPPLIER_AMOUNT_OWED" | "UNUSED_SUPPLIER_ADVANCE";
@@ -75,7 +74,6 @@ export interface ConstructionSummary {
   currentStage: CurrentStage | null;
   lastCompletedStage: DashboardStage | null;
   nextStage: DashboardStage | null;
-  totalStages: number;
   completedStages: number;
   inProgressStages: number;
   notStartedStages: number;

@@ -8,6 +8,7 @@ import {
   getStagesController,
   initializeDefaultStagesController,
   reorderStagesController,
+  restoreStageController,
   updateStageController,
 } from "../controllers/stage.controller";
 
@@ -126,6 +127,20 @@ router.get(
   "/:stageId",
   validate(stageIdParamSchema),
   getStageByIdController,
+);
+
+/*
+=====================================================
+RESTORE STAGE
+=====================================================
+
+PATCH /api/stages/:stageId/restore
+*/
+
+router.patch(
+  "/:stageId/restore",
+  validate(stageIdParamSchema),
+  restoreStageController,
 );
 
 /*

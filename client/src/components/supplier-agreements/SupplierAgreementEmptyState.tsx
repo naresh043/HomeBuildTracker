@@ -1,6 +1,7 @@
 import { FileSignature, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 
 interface Props {
   hasFilters: boolean;
@@ -15,6 +16,7 @@ export default function SupplierAgreementEmptyState({
   onAdd,
   onClear,
 }: Props) {
+  const isGuest = useIsGuest();
   const title = deletedOnly
     ? "No archived supplier agreements"
     : hasFilters
@@ -40,12 +42,12 @@ export default function SupplierAgreementEmptyState({
             <X className="h-4 w-4" aria-hidden="true" />
             {deletedOnly ? "View active agreements" : "Clear filters"}
           </Button>
-        ) : (
+        ) : !isGuest ? (
           <Button type="button" onClick={onAdd}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add Supplier Agreement
           </Button>
-        )
+        ) : undefined
       }
     />
   );

@@ -21,7 +21,7 @@ export type UpdateContractInput = Partial<ContractInput> & { measurement?: numbe
 export interface ContractListParams {
   page?: number; limit?: number; q?: string; vendorId?: string; contractType?: ContractType;
   rateUnit?: ContractRateUnit; status?: ContractStatus; fromDate?: string; toDate?: string;
-  includeDeleted?: boolean;
+  includeDeleted?: boolean; deletedOnly?: boolean;
 }
 export interface ContractPagination { page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPreviousPage: boolean }
 export interface ContractResponse { success: boolean; message: string; data: Contract }

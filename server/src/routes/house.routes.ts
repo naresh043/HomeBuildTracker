@@ -12,6 +12,7 @@ import { createGuestDomainGuard } from "../middleware/guest.middleware";
 import { validate } from "../middleware/validate.middleware";
 import {
   createHouseSchema,
+  updateCurrentStageSchema,
   updateHouseSchema,
 } from "../validators/house.schema";
 
@@ -74,6 +75,7 @@ UPDATE CURRENT CONSTRUCTION STAGE
 
 router.patch(
   "/current-stage",
+  validate(updateCurrentStageSchema),
   updateCurrentStageController,
 );
 

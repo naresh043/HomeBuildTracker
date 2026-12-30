@@ -8,6 +8,7 @@ import {
   ConstructionStage,
   type IConstructionStage,
 } from "../models/ConstructionStage";
+import { HouseConfiguration } from "../models/HouseConfiguration";
 import { ApiError } from "../utils/ApiError";
 import type {
   CreateStageInput,
@@ -88,23 +89,6 @@ const ensureUniqueStageName = async ({
       "DUPLICATE_STAGE_NAME",
     );
   }
-};
-
-/*
-=====================================================
-GET NEXT ORDER
-=====================================================
-*/
-
-const getNextStageOrder = async (): Promise<number> => {
-  const lastStage = await ConstructionStage.findOne({
-    isDeleted: false,
-  })
-    .sort({ order: -1 })
-    .select("order")
-    .lean();
-
-  return lastStage ? lastStage.order + 1 : 1;
 };
 
 /*
@@ -304,6 +288,7 @@ export const getStages = async (
   const filter: Record<string, unknown> = {};
 
   const includeDeleted = query?.includeDeleted ?? false;
+  const deletedOnly = query?.deletedOnly ?? false;
   const status = query?.status;
 
   /*
@@ -312,7 +297,9 @@ export const getStages = async (
   =====================================================
   */
 
-  if (!includeDeleted) {
+  if (deletedOnly) {
+    filter.isDeleted = true;
+  } else if (!includeDeleted) {
     filter.isDeleted = false;
   }
 
@@ -351,6 +338,7 @@ GET ACTIVE STAGES
 export const getActiveStages = async (): Promise<StageResponse[]> => {
   return getStages({
     includeDeleted: false,
+    deletedOnly: false,
   });
 };
 
@@ -615,6 +603,11 @@ export const deleteStage = async (stageId: string): Promise<void> => {
 
   await stage.save();
 
+  await HouseConfiguration.updateMany(
+    { currentStageId: objectId },
+    { $unset: { currentStageId: "" } },
+  );
+
   /*
   ---------------------------------------------------
   NORMALIZE REMAINING ORDERS
@@ -622,6 +615,64 @@ export const deleteStage = async (stageId: string): Promise<void> => {
   */
 
   await normalizeStageOrders();
+};
+
+/*
+=====================================================
+RESTORE STAGE
+=====================================================
+*/
+
+export const restoreStage = async (stageId: string): Promise<StageResponse> => {
+  if (!Types.ObjectId.isValid(stageId)) {
+    throw new ApiError(
+      400,
+      "Invalid construction stage ID",
+      "INVALID_STAGE_ID",
+    );
+  }
+
+  const objectId = new Types.ObjectId(stageId);
+
+  const stage = await ConstructionStage.findOne({
+    _id: objectId,
+    isDeleted: true,
+  });
+
+  if (!stage) {
+    throw new ApiError(
+      404,
+      "Deleted construction stage not found",
+      "STAGE_NOT_FOUND",
+    );
+  }
+
+  await ensureUniqueStageName({
+    name: stage.name,
+    excludeStageId: objectId,
+  });
+
+  const activeStageCount = await ConstructionStage.countDocuments({
+    isDeleted: false,
+  });
+
+  stage.isDeleted = false;
+  stage.order = activeStageCount + 1;
+
+  await stage.save();
+  await normalizeStageOrders();
+
+  const restoredStage = await ConstructionStage.findById(objectId);
+
+  if (!restoredStage) {
+    throw new ApiError(
+      500,
+      "Construction stage could not be retrieved after restore",
+      "STAGE_RESTORE_FAILED",
+    );
+  }
+
+  return toPlainStage(restoredStage);
 };
 
 /*

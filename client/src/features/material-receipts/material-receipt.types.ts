@@ -79,8 +79,11 @@ export interface MaterialReceiptListParams {
   vendorId?: string;
   materialId?: string;
   stageId?: string;
+  agreementId?: string;
   verificationStatus?: MaterialReceiptVerificationStatus;
   fromDate?: string;
   toDate?: string;
+  hasReceipt?: boolean;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
 }

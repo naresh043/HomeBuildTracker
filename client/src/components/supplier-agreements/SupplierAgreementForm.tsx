@@ -145,6 +145,7 @@ export default function SupplierAgreementForm({
 
         <FormField
           label="Start date"
+          labelId="agreement-start-date-label"
           required
           error={errors.startDate?.message}
         >
@@ -156,7 +157,7 @@ export default function SupplierAgreementForm({
                 shouldDirty: true,
               })
             }
-            ariaLabelledBy="supplier-agreement-form-title"
+            ariaLabelledBy="agreement-start-date-label"
           />
         </FormField>
 

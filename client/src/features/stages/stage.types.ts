@@ -46,10 +46,12 @@ export interface CreateStageRequest {
 
 export interface UpdateStageRequest {
   name?: string;
+  description?: string | null;
   status?: ConstructionStageStatus;
-  startDate?: string;
-  completionDate?: string;
-  notes?: string;
+  order?: number;
+  startDate?: string | null;
+  completionDate?: string | null;
+  notes?: string | null;
 }
 
 export interface ReorderStagesRequest {

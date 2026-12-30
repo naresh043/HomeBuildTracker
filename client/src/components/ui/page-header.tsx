@@ -63,21 +63,21 @@ export function PageHeader({
     >
       <div className="min-w-0">
         {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
-        <div className="flex items-start gap-3 sm:items-center">
+        <div className="flex min-w-0 items-start gap-2.5 sm:items-center sm:gap-3">
           {Icon && (
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border bg-card text-foreground shadow-card">
-              <Icon className="h-5 w-5" aria-hidden="true" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-card sm:h-11 sm:w-11 sm:rounded-2xl">
+              <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
             </div>
           )}
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="break-words text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="break-words text-xl font-bold leading-tight tracking-tight text-foreground min-[360px]:text-2xl sm:text-3xl">
                 {title}
               </h1>
               {countLabel && <Badge variant="neutral">{countLabel}</Badge>}
             </div>
             {description && (
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-[15px]">{description}</p>
+              <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground min-[360px]:text-sm sm:mt-1.5 sm:text-[15px]">{description}</p>
             )}
           </div>
         </div>

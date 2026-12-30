@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertTriangle, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,16 @@ const SIZE_CLASSES: Record<DialogSize, string> = {
   xl: "sm:max-w-xl",
   "2xl": "sm:max-w-2xl",
 };
+
+const FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "summary",
+  "[tabindex]:not([tabindex='-1'])",
+].join(",");
 
 interface DialogProps {
   open: boolean;
@@ -41,22 +51,67 @@ export function Dialog({
   children,
   footer,
 }: DialogProps) {
+  const panelRef = useRef<HTMLElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const descriptionId = description ? `${titleId}-description` : undefined;
+
   useEffect(() => {
     if (!open) return;
+
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
+    const focusTimer = window.setTimeout(() => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      if (panel.contains(document.activeElement)) return;
+      const firstFocusable = panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      (firstFocusable ?? panel).focus({ preventScroll: true });
+    }, 0);
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !preventClose) {
         onClose();
+        return;
+      }
+
+      if (event.key === "Tab" && panelRef.current) {
+        const focusable = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusable.length === 0) {
+          event.preventDefault();
+          return;
+        }
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+
+        if (event.shiftKey) {
+          if (active === first || !panelRef.current.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !panelRef.current.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
+      window.clearTimeout(focusTimer);
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", handleKeyDown);
+      previousFocusRef.current?.focus({ preventScroll: true });
     };
   }, [open, onClose, preventClose]);
 
@@ -80,6 +135,8 @@ export function Dialog({
           )}
         >
           <motion.section
+            ref={panelRef}
+            tabIndex={-1}
             variants={dialogPanelVariants}
             initial="hidden"
             animate="visible"
@@ -87,13 +144,14 @@ export function Dialog({
             role={role}
             aria-modal="true"
             aria-labelledby={titleId}
+            aria-describedby={descriptionId}
             className={cn(
-              "flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-border bg-card shadow-dialog sm:max-h-[90dvh] sm:rounded-2xl",
+              "flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-border bg-card shadow-dialog outline-none sm:max-h-[90dvh] sm:rounded-2xl",
               SIZE_CLASSES[size],
             )}
           >
-            <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:gap-4 sm:px-5 sm:py-4">
-              <div className="min-w-0">
+            <header className="flex shrink-0 items-start justify-between gap-2.5 border-b border-border px-3.5 py-3 sm:gap-4 sm:px-5 sm:py-4">
+              <div className="min-w-0 flex-1">
                 <h2
                   id={titleId}
                   className="break-words text-base font-semibold tracking-tight text-foreground sm:text-lg"
@@ -101,7 +159,10 @@ export function Dialog({
                   {title}
                 </h2>
                 {description && (
-                  <p className="mt-1 break-words text-xs leading-5 text-muted-foreground sm:text-sm">
+                  <p
+                    id={descriptionId}
+                    className="mt-1 break-words text-xs leading-5 text-muted-foreground sm:text-sm"
+                  >
                     {description}
                   </p>
                 )}
@@ -112,7 +173,7 @@ export function Dialog({
                 aria-label={`Close ${title}`}
                 disabled={preventClose}
                 onClick={onClose}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 sm:h-9 sm:w-9"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 sm:h-9 sm:w-9"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -120,7 +181,7 @@ export function Dialog({
 
             <div
               className={cn(
-                "min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5",
+                "min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-3.5 sm:px-5 sm:py-5",
                 !footer && "pb-[calc(1rem+var(--safe-area-bottom))] sm:pb-5",
               )}
             >
@@ -128,7 +189,7 @@ export function Dialog({
             </div>
 
             {footer && (
-              <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-border bg-muted/20 px-4 py-3 pb-[calc(0.875rem+var(--safe-area-bottom))] sm:flex-row sm:justify-end sm:px-5 sm:py-3.5 sm:pb-3.5">
+              <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-border bg-muted/20 px-3.5 py-3 pb-[calc(0.875rem+var(--safe-area-bottom))] sm:flex-row sm:flex-wrap sm:justify-end sm:px-5 sm:py-3.5 sm:pb-3.5">
                 {footer}
               </footer>
             )}

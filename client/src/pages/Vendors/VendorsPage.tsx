@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import axios from "axios";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { PaginationBar } from "@/components/ui/states";
@@ -12,13 +13,14 @@ import VendorFormDialog from "@/components/vendors/VendorFormDialog";
 import VendorHeader from "@/components/vendors/VendorHeader";
 import VendorList from "@/components/vendors/VendorList";
 import VendorLoadingState from "@/components/vendors/VendorLoadingState";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import {
   useCreateVendorMutation,
   useDeleteVendorMutation,
   useRestoreVendorMutation,
   useUpdateVendorMutation,
 } from "@/features/vendors/vendor.mutations";
-import { useVendorsQuery } from "@/features/vendors/vendor.queries";
+import { useVendorQuery, useVendorsQuery } from "@/features/vendors/vendor.queries";
 import type { CreateVendorFormValues } from "@/features/vendors/vendor.schema";
 import type {
   Vendor,
@@ -28,6 +30,8 @@ import type {
 import { MotionPage } from "@/lib/motion";
 
 export default function VendorsPage() {
+  const isGuest = useIsGuest();
+  const [searchParams, setSearchParams] = useSearchParams();
   const getErrorMessage = (error: unknown, fallback: string) =>
     axios.isAxiosError<{ message?: string }>(error)
       ? (error.response?.data?.message ?? fallback)
@@ -35,17 +39,42 @@ export default function VendorsPage() {
         ? error.message
         : fallback;
 
-  const [showDeleted, setShowDeleted] = useState(false);
-  const [search, setSearch] = useState("");
-  const [type, setType] = useState<VendorType | undefined>();
-  const [status, setStatus] = useState<VendorStatus | undefined>();
+  const [showDeleted, setShowDeleted] = useState(
+    () => searchParams.get("showDeleted") === "true",
+  );
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
+  const [type, setType] = useState<VendorType | undefined>(
+    () => (searchParams.get("type") as VendorType | null) || undefined,
+  );
+  const [status, setStatus] = useState<VendorStatus | undefined>(
+    () => (searchParams.get("status") as VendorStatus | null) || undefined,
+  );
   const [page, setPage] = useState(1);
 
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
-  const [detailsVendor, setDetailsVendor] = useState<Vendor | null>(null);
-  const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [vendorToDelete, setVendorToDelete] = useState<Vendor | null>(null);
+
+  const openId = searchParams.get("open") ?? "";
+  const actionNew = !isGuest && searchParams.get("action") === "new";
+  const isFormOpen = Boolean(selectedVendor) || actionNew;
+
+  const updateParams = (updates: Record<string, string | null | undefined>) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(updates)) {
+          if (value === undefined || value === null || value === "") {
+            next.delete(key);
+          } else {
+            next.set(key, value);
+          }
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const vendorsQuery = useVendorsQuery({
     page,
@@ -65,21 +94,38 @@ export default function VendorsPage() {
     () => vendorsQuery.data?.data.vendors ?? [],
     [vendorsQuery.data?.data.vendors],
   );
+  const matchedDetailsVendor = useMemo(
+    () => (openId ? vendors.find((v) => v._id === openId) : undefined),
+    [openId, vendors],
+  );
+  const openVendorQuery = useVendorQuery(
+    openId && !matchedDetailsVendor ? openId : "",
+  );
+  const detailsVendor = openId
+    ? (matchedDetailsVendor ?? openVendorQuery.data?.data ?? null)
+    : null;
+
+  const openDetails = (vendor: Vendor) => {
+    updateParams({ open: vendor._id });
+  };
+
+  const closeDetails = () => {
+    updateParams({ open: null });
+  };
 
   const openCreateForm = () => {
     setSelectedVendor(null);
-    setIsFormOpen(true);
+    updateParams({ action: "new" });
   };
 
   const openEditForm = (vendor: Vendor) => {
     setSelectedVendor(vendor);
-    setIsFormOpen(true);
   };
 
   const closeForm = () => {
     if (createVendorMutation.isPending || updateVendorMutation.isPending) return;
-    setIsFormOpen(false);
     setSelectedVendor(null);
+    if (actionNew) updateParams({ action: null });
   };
 
   const handleSubmit = async (values: CreateVendorFormValues) => {
@@ -87,15 +133,29 @@ export default function VendorsPage() {
       if (selectedVendor) {
         await updateVendorMutation.mutateAsync({
           vendorId: selectedVendor._id,
-          payload: values,
+          payload: {
+            name: values.name.trim(),
+            type: values.type,
+            phone: values.phone?.trim() ? values.phone.trim() : null,
+            email: values.email?.trim() ? values.email.trim() : null,
+            address: values.address?.trim() ? values.address.trim() : null,
+            notes: values.notes?.trim() ? values.notes.trim() : null,
+          },
         });
         toast.success("Vendor updated successfully");
       } else {
-        await createVendorMutation.mutateAsync(values);
+        await createVendorMutation.mutateAsync({
+          name: values.name.trim(),
+          type: values.type,
+          phone: values.phone?.trim() || undefined,
+          email: values.email?.trim() || undefined,
+          address: values.address?.trim() || undefined,
+          notes: values.notes?.trim() || undefined,
+        });
         toast.success("Vendor created successfully");
       }
-      setIsFormOpen(false);
       setSelectedVendor(null);
+      if (actionNew) updateParams({ action: null });
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to save vendor"));
     }
@@ -139,13 +199,15 @@ export default function VendorsPage() {
     setStatus(undefined);
     setShowDeleted(false);
     setPage(1);
+    setSearchParams({}, { replace: true });
   };
 
+  const hasFilters = Boolean(search.trim() || type || status || showDeleted);
   const isFormSubmitting =
     createVendorMutation.isPending || updateVendorMutation.isPending;
 
   return (
-    <MotionPage className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+    <MotionPage className="mx-auto w-full max-w-7xl space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8">
       <VendorHeader
         vendorCount={vendorsQuery.data?.data.pagination.total ?? vendors.length}
         onAddVendor={openCreateForm}
@@ -188,14 +250,19 @@ export default function VendorsPage() {
       )}
 
       {vendorsQuery.isSuccess && vendors.length === 0 && (
-        <VendorEmptyState showDeleted={showDeleted} onAddVendor={openCreateForm} />
+        <VendorEmptyState
+          showDeleted={showDeleted}
+          hasFilters={hasFilters}
+          onAddVendor={openCreateForm}
+          onClearFilters={clearFilters}
+        />
       )}
 
       {vendorsQuery.isSuccess && vendors.length > 0 && (
         <>
           <VendorList
             vendors={vendors}
-            onDetails={setDetailsVendor}
+            onDetails={openDetails}
             onEdit={openEditForm}
             onDelete={openDeleteDialog}
             onRestore={handleRestore}
@@ -223,7 +290,7 @@ export default function VendorsPage() {
 
       <VendorDetailsDialog
         vendor={detailsVendor}
-        onClose={() => setDetailsVendor(null)}
+        onClose={closeDetails}
         onEdit={openEditForm}
         onDelete={openDeleteDialog}
         onRestore={handleRestore}

@@ -21,6 +21,7 @@ export interface House {
   _id: string;
   singletonKey: string;
   name: string;
+  location?: string;
   startDate: string;
   status: HouseStatus;
   floors: HouseFloor[];
@@ -42,10 +43,14 @@ export type InitializeHouseRequest = Record<string, never>;
 
 export interface UpdateHouseRequest {
   name?: string;
+  location?: string;
   status?: HouseStatus;
   startDate?: string;
+  floors?: Array<{ name: string; rooms: Array<{ name: string }> }>;
   budgetMin?: number;
   budgetMax?: number;
+  workingBudget?: number | null;
+  currentStageId?: string | null;
 }
 
 export interface UpdateCurrentStageRequest {

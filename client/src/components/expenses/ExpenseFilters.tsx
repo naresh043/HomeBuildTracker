@@ -162,6 +162,7 @@ export default function ExpenseFilters(props: Props) {
             onChange={(value) => props.onChange("toDate", value)}
             minDate={from}
             clearable
+            align="right"
             ariaLabelledBy="expense-to-label"
             placeholder="End date"
           />

@@ -129,7 +129,7 @@ export function FilterBar({
   return (
     <section
       aria-label={ariaLabel}
-      className="w-full min-w-0 rounded-2xl border border-border bg-card p-4 shadow-card sm:p-5"
+      className="w-full min-w-0 rounded-2xl border border-border bg-card p-3.5 shadow-card sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">

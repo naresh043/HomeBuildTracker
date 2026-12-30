@@ -37,7 +37,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium leading-5 sm:whitespace-nowrap",
+        "inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-2xl border px-2.5 py-0.5 text-left text-[11px] font-medium leading-4 break-words sm:text-xs sm:leading-5",
         BADGE_STYLES[variant],
         className,
       )}

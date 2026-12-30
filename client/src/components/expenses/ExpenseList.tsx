@@ -1,5 +1,9 @@
 import ExpenseCard from "./ExpenseCard";
-import type { Expense } from "@/features/expenses/expense.types";
+import type {
+  Expense,
+  ExpenseCategory,
+  ExpenseMethod,
+} from "@/features/expenses/expense.types";
 import { MotionCardItem, MotionGrid } from "@/lib/motion";
 
 export default function ExpenseList({
@@ -10,6 +14,8 @@ export default function ExpenseList({
   onEdit,
   onDelete,
   onRestore,
+  onFilterCategory,
+  onFilterMethod,
 }: {
   expenses: Expense[];
   stageNames: Map<string, string>;
@@ -18,6 +24,8 @@ export default function ExpenseList({
   onEdit: (expense: Expense) => void;
   onDelete: (expense: Expense) => void;
   onRestore: (expense: Expense) => void;
+  onFilterCategory?: (category: ExpenseCategory) => void;
+  onFilterMethod?: (method: ExpenseMethod) => void;
 }) {
   if (!expenses.length) return null;
 
@@ -37,6 +45,8 @@ export default function ExpenseList({
             onEdit={onEdit}
             onDelete={onDelete}
             onRestore={onRestore}
+            onFilterCategory={onFilterCategory}
+            onFilterMethod={onFilterMethod}
           />
         </MotionCardItem>
       ))}

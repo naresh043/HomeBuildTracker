@@ -8,7 +8,10 @@ const materialUnitSchema = z.enum(
 );
 
 const materialIdSchema = z.object({
-  materialId: z.string().trim().min(1, "Material ID is required"),
+  materialId: z
+    .string()
+    .trim()
+    .regex(/^[a-f\d]{24}$/i, "Invalid material ID"),
 });
 
 const emptyQuerySchema = z.preprocess((value) => value ?? {}, z.object({}));
@@ -23,6 +26,17 @@ const paginationSchema = z.object({
   category: z.string().trim().max(100).optional(),
 
   includeDeleted: z
+    .preprocess((value) => {
+      if (value === undefined) return undefined;
+
+      if (value === "true") return true;
+      if (value === "false") return false;
+
+      return value;
+    }, z.boolean())
+    .default(false),
+
+  deletedOnly: z
     .preprocess((value) => {
       if (value === undefined) return undefined;
 

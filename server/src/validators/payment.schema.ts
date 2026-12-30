@@ -16,11 +16,13 @@ const emptySchema = z.preprocess(
   z.object({}),
 );
 
+const objectIdRegex = /^[a-f\d]{24}$/i;
+
 const paymentIdSchema = z.object({
   paymentId: z
     .string()
     .trim()
-    .min(1, "Payment ID is required"),
+    .regex(objectIdRegex, "Invalid payment ID"),
 });
 
 /* =========================================================
@@ -64,7 +66,7 @@ const objectIdSchema = (
   z
     .string()
     .trim()
-    .min(1, `${fieldName} is required`);
+    .regex(objectIdRegex, `${fieldName} must be a valid MongoDB ObjectId`);
 
 const moneyInRupeesSchema = z
   .number()
@@ -283,135 +285,121 @@ export const listPaymentsSchema =
 
     params: emptySchema,
 
-    query: z.object({
-      page: z
-        .coerce
-        .number()
-        .int()
-        .min(1)
-        .default(1),
+    query: z
+      .object({
+        page: z
+          .coerce
+          .number()
+          .int()
+          .min(1)
+          .default(1),
 
-      limit: z
-        .coerce
-        .number()
-        .int()
-        .min(1)
-        .max(100)
-        .default(20),
+        limit: z
+          .coerce
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .default(20),
 
-      q: z
-        .string()
-        .trim()
-        .max(100)
-        .optional(),
-
-      fromDate: z
-        .string()
-        .trim()
-        .optional(),
-
-      toDate: z
-        .string()
-        .trim()
-        .optional(),
-
-      vendorId: z
-        .string()
-        .trim()
-        .min(1)
-        .optional(),
-
-      paidByUserId: z
-        .string()
-        .trim()
-        .min(1)
-        .optional(),
-
-      stageId: z
-        .string()
-        .trim()
-        .min(1)
-        .optional(),
-
-      paymentType:
-        paymentTypeSchema.optional(),
-
-      method:
-        paymentMethodSchema.optional(),
-
-      verificationStatus:
-        verificationStatusSchema.optional(),
-
-      minAmount: z
-        .coerce
-        .number()
-        .finite()
-        .min(0)
-        .optional(),
-
-      maxAmount: z
-        .coerce
-        .number()
-        .finite()
-        .min(0)
-        .optional(),
-
-      hasReceipt:
-        z
-          .preprocess(
-            (value) => {
-              if (
-                value === undefined
-              ) {
-                return undefined;
-              }
-
-              if (
-                value === "true"
-              ) {
-                return true;
-              }
-
-              if (
-                value === "false"
-              ) {
-                return false;
-              }
-
-              return value;
-            },
-            z.boolean(),
-          )
+        q: z
+          .string()
+          .trim()
+          .max(100)
           .optional(),
 
-      includeDeleted:
-        z
-          .preprocess(
-            (value) => {
-              if (
-                value === undefined
-              ) {
-                return undefined;
-              }
+        fromDate: dateSchema.optional(),
 
-              if (
-                value === "true"
-              ) {
-                return true;
-              }
+        toDate: dateSchema.optional(),
 
-              if (
-                value === "false"
-              ) {
-                return false;
-              }
+        vendorId: z
+          .string()
+          .trim()
+          .regex(objectIdRegex, "Invalid vendor ID")
+          .optional(),
 
-              return value;
-            },
-            z.boolean(),
-          )
-          .default(false),
-    }),
+        paidByUserId: z
+          .string()
+          .trim()
+          .regex(objectIdRegex, "Invalid user ID")
+          .optional(),
+
+        stageId: z
+          .string()
+          .trim()
+          .regex(objectIdRegex, "Invalid stage ID")
+          .optional(),
+
+        relatedContractId: z
+          .string()
+          .trim()
+          .regex(objectIdRegex, "Invalid contract ID")
+          .optional(),
+
+        relatedSupplierAgreementId: z
+          .string()
+          .trim()
+          .regex(objectIdRegex, "Invalid supplier agreement ID")
+          .optional(),
+
+        paymentType:
+          paymentTypeSchema.optional(),
+
+        method:
+          paymentMethodSchema.optional(),
+
+        verificationStatus:
+          verificationStatusSchema.optional(),
+
+        minAmount: z
+          .coerce
+          .number()
+          .finite()
+          .min(0)
+          .optional(),
+
+        maxAmount: z
+          .coerce
+          .number()
+          .finite()
+          .min(0)
+          .optional(),
+
+        hasReceipt:
+          z
+            .enum(["true", "false"])
+            .transform((value) => value === "true")
+            .optional(),
+
+        includeDeleted:
+          z
+            .enum(["true", "false"])
+            .transform((value) => value === "true")
+            .default(false),
+
+        deletedOnly:
+          z
+            .enum(["true", "false"])
+            .transform((value) => value === "true")
+            .default(false),
+      })
+      .refine(
+        (data) => !data.fromDate || !data.toDate || data.fromDate <= data.toDate,
+        {
+          message: "fromDate cannot be later than toDate",
+          path: ["fromDate"],
+        },
+      )
+      .refine(
+        (data) =>
+          data.minAmount === undefined ||
+          data.maxAmount === undefined ||
+          data.minAmount <= data.maxAmount,
+        {
+          message: "minAmount cannot be greater than maxAmount",
+          path: ["minAmount"],
+        },
+      ),
   });
 
 /* =========================================================

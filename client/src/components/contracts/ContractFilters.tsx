@@ -149,29 +149,32 @@ export default function ContractFilters({
           </select>
         </FormField>
 
-        <FormField label="Start date from">
+        <FormField label="Start date from" labelId="contract-from-date-label">
           <DatePicker
             value={values.fromDate}
             onChange={(v) => onChange("fromDate", v)}
             maxDate={to}
             clearable
+            ariaLabelledBy="contract-from-date-label"
             placeholder="Select start date"
           />
         </FormField>
 
-        <FormField label="Start date to">
+        <FormField label="Start date to" labelId="contract-to-date-label">
           <DatePicker
             value={values.toDate}
             onChange={(v) => onChange("toDate", v)}
             minDate={from}
             clearable
+            align="right"
+            ariaLabelledBy="contract-to-date-label"
             placeholder="Select end date"
           />
         </FormField>
       </div>
 
       <div className="mt-4 border-t border-border pt-3">
-        <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-foreground">
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-foreground">
           <input
             type="checkbox"
             checked={includeDeleted}

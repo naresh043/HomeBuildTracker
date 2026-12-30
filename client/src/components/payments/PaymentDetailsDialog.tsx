@@ -1,5 +1,16 @@
-import { Check, Loader2, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Link2,
+  Loader2,
+  Pencil,
+  RotateCcw,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Dialog } from "@/components/ui/dialog";
 import { useIsGuest } from "@/features/auth/useIsGuest";
 import type { Payment } from "@/features/payments/payment.types";
@@ -29,13 +40,37 @@ interface Props {
   onRestore: (payment: Payment) => void;
 }
 
-function Detail({ label, value }: { label: string; value?: string | null }) {
+function Detail({
+  label,
+  value,
+  to,
+  onNavigate,
+  copyable,
+}: {
+  label: string;
+  value?: string | null;
+  to?: string;
+  onNavigate?: () => void;
+  copyable?: boolean;
+}) {
   if (!value) return null;
   return (
     <div className="min-w-0 rounded-xl bg-muted/40 p-3">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 break-words text-sm font-medium text-foreground">
-        {value}
+      <dd className="mt-1 flex min-w-0 items-center gap-1.5 break-all text-sm font-medium text-foreground">
+        {to ? (
+          <Link
+            to={to}
+            onClick={onNavigate}
+            className="inline-flex min-w-0 items-center gap-1 text-brand hover:underline"
+          >
+            <span className="break-words">{value}</span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </Link>
+        ) : (
+          <span className="min-w-0 break-words">{value}</span>
+        )}
+        {copyable && <CopyButton value={value} label={label.toLowerCase()} />}
       </dd>
     </div>
   );
@@ -151,33 +186,93 @@ export default function PaymentDetailsDialog({
               {getVerificationStatusLabel(payment.verificationStatus)}
             </Badge>
             {payment.isDeleted && <Badge variant="danger">Deleted</Badge>}
-            {payment.receiptId && <Badge variant="brand">Receipt linked</Badge>}
+            {payment.receiptId ? (
+              <Link
+                to={`/receipts?open=${encodeURIComponent(payment.receiptId)}`}
+                onClick={onClose}
+                className="transition-opacity hover:opacity-80"
+              >
+                <Badge
+                  variant="brand"
+                  icon={<Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                >
+                  Receipt linked
+                </Badge>
+              </Link>
+            ) : (
+              !isGuest &&
+              !payment.isDeleted && (
+                <Link
+                  to="/receipts?action=new"
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:border-brand/50 hover:text-brand"
+                >
+                  <Upload className="h-3 w-3" aria-hidden="true" />
+                  Upload / Link receipt
+                </Link>
+              )
+            )}
           </div>
 
-          <p className="tabular-nums text-2xl font-bold tracking-tight text-foreground">
-            {formatPaymentAmount(payment.amount)}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="tabular-nums text-2xl font-bold tracking-tight text-foreground">
+              {formatPaymentAmount(payment.amount)}
+            </p>
+            <span className="inline-flex items-center gap-1 rounded-lg bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground">
+              {payment.paymentNo}
+              <CopyButton value={payment.paymentNo} label="payment number" />
+            </span>
+          </div>
 
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Detail label="Date" value={formatPaymentDate(payment.date)} />
             <Detail label="Payment type" value={getPaymentTypeLabel(payment.paymentType)} />
             <Detail label="Method" value={getPaymentMethodLabel(payment.method)} />
             <Detail label="Paid by" value={paidBy} />
-            <Detail label="Vendor" value={payment.paidToVendorId ? vendorName : undefined} />
-            <Detail label="Construction stage" value={payment.stageId ? stageName : undefined} />
+            <Detail
+              label="Vendor"
+              value={payment.paidToVendorId ? vendorName : undefined}
+              to={
+                payment.paidToVendorId
+                  ? `/vendors?open=${encodeURIComponent(payment.paidToVendorId)}`
+                  : undefined
+              }
+              onNavigate={onClose}
+            />
+            <Detail
+              label="Construction stage"
+              value={payment.stageId ? stageName : undefined}
+              to={
+                payment.stageId
+                  ? `/construction?open=${encodeURIComponent(payment.stageId)}`
+                  : undefined
+              }
+              onNavigate={onClose}
+            />
             {payment.method === "UPI" && payment.upiApp && (
               <Detail label="UPI app" value={getUpiAppLabel(payment.upiApp)} />
             )}
-            {payment.method === "UPI" && (
-              <Detail label="Transaction reference" value={payment.transactionReference} />
+            {payment.method !== "CASH" && payment.transactionReference && (
+              <Detail
+                label="Transaction reference"
+                value={payment.transactionReference}
+                copyable
+              />
             )}
             {payment.relatedContractId && (
-              <Detail label="Contract" value={contractLabel || "Contract linked"} />
+              <Detail
+                label="Contract"
+                value={contractLabel || "Contract linked"}
+                to={`/contracts?open=${encodeURIComponent(payment.relatedContractId)}`}
+                onNavigate={onClose}
+              />
             )}
             {payment.relatedSupplierAgreementId && (
               <Detail
                 label="Supplier agreement"
                 value={agreementLabel || "Supplier agreement linked"}
+                to={`/supplier-agreements?open=${encodeURIComponent(payment.relatedSupplierAgreementId)}`}
+                onNavigate={onClose}
               />
             )}
           </dl>
@@ -193,7 +288,7 @@ export default function PaymentDetailsDialog({
             </div>
           )}
 
-          <dl className="grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-2">
             <Detail label="Created by" value={createdBy} />
             <Detail
               label="Created"

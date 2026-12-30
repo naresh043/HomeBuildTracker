@@ -31,6 +31,7 @@ interface ListReceiptsInput {
   fromDate?: Date;
   toDate?: Date;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
 }
 
 interface LinkReceiptInput {
@@ -74,6 +75,36 @@ const getFileType = (mimeType: string) => {
   );
 };
 
+const hasValidMagicBytes = (buffer: Buffer, mimeType: string): boolean => {
+  if (mimeType === "application/pdf") {
+    return buffer.length >= 5 && buffer.subarray(0, 5).toString("ascii") === "%PDF-";
+  }
+  if (mimeType === "image/jpeg") {
+    return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (mimeType === "image/png") {
+    return (
+      buffer.length >= 8 &&
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47 &&
+      buffer[4] === 0x0d &&
+      buffer[5] === 0x0a &&
+      buffer[6] === 0x1a &&
+      buffer[7] === 0x0a
+    );
+  }
+  if (mimeType === "image/webp") {
+    return (
+      buffer.length >= 12 &&
+      buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+      buffer.subarray(8, 12).toString("ascii") === "WEBP"
+    );
+  }
+  return false;
+};
+
 const validateFile = (
   buffer: Buffer,
   mimeType: string,
@@ -92,6 +123,14 @@ const validateFile = (
   }
 
   getFileType(mimeType);
+
+  if (!hasValidMagicBytes(buffer, mimeType)) {
+    throw new ApiError(
+      422,
+      "File content does not match its declared file type",
+      "INVALID_FILE_SIGNATURE",
+    );
+  }
 };
 
 const getCloudinaryResourceType = (mimeType: string) => {
@@ -419,11 +458,14 @@ export const listReceipts = async (input: ListReceiptsInput) => {
     fromDate,
     toDate,
     includeDeleted = false,
+    deletedOnly = false,
   } = input;
 
   const filter: Record<string, unknown> = {};
 
-  if (!includeDeleted) {
+  if (deletedOnly) {
+    filter.isDeleted = true;
+  } else if (!includeDeleted) {
     filter.isDeleted = false;
   }
 
@@ -517,6 +559,15 @@ export const getReceiptById = async (receiptId: string) => {
     );
   }
 
+  const existingLink = await findLinkedTransaction(receipt._id);
+  if (existingLink) {
+    throw new ApiError(
+      409,
+      "Receipt is already linked to another transaction. Unlink it first.",
+      "RECEIPT_ALREADY_LINKED",
+    );
+  }
+
   return serializeReceipt(receipt);
 };
 
@@ -526,7 +577,7 @@ export const getReceiptPdfPreview = async (receiptId: string) => {
   }
 
   const receipt = await Receipt.findOne({ _id: receiptId, isDeleted: false })
-    .select("fileUrl fileType mimeType originalFileName");
+    .select("fileUrl publicId fileType mimeType originalFileName");
   if (!receipt) {
     throw new ApiError(404, "Receipt not found", "RECEIPT_NOT_FOUND");
   }
@@ -534,26 +585,29 @@ export const getReceiptPdfPreview = async (receiptId: string) => {
     throw new ApiError(400, "Receipt is not a PDF", "RECEIPT_NOT_PDF");
   }
 
-  let fileUrl: URL;
-  try {
-    fileUrl = new URL(receipt.fileUrl);
-  } catch {
-    throw new ApiError(502, "Receipt file is unavailable", "RECEIPT_STORAGE_ERROR");
-  }
-  if (
-    fileUrl.protocol !== "https:" ||
-    fileUrl.hostname !== "res.cloudinary.com" ||
-    fileUrl.username || fileUrl.password ||
-    !fileUrl.pathname.startsWith(`/${env.CLOUDINARY_CLOUD_NAME}/raw/upload/`)
-  ) {
-    throw new ApiError(502, "Receipt file is unavailable", "RECEIPT_STORAGE_ERROR");
-  }
+  let publicId = receipt.publicId;
+  if (!publicId || publicId.includes("..")) {
+    let fileUrl: URL;
+    try {
+      fileUrl = new URL(receipt.fileUrl);
+    } catch {
+      throw new ApiError(502, "Receipt file is unavailable", "RECEIPT_STORAGE_ERROR");
+    }
+    if (
+      fileUrl.protocol !== "https:" ||
+      fileUrl.hostname !== "res.cloudinary.com" ||
+      fileUrl.username || fileUrl.password ||
+      !fileUrl.pathname.startsWith(`/${env.CLOUDINARY_CLOUD_NAME}/raw/upload/`)
+    ) {
+      throw new ApiError(502, "Receipt file is unavailable", "RECEIPT_STORAGE_ERROR");
+    }
 
-  const publicId = fileUrl.pathname
-    .slice(`/${env.CLOUDINARY_CLOUD_NAME}/raw/upload/`.length)
-    .replace(/^s--[^/]+--\//, "")
-    .replace(/^v\d+\//, "")
-    .replace(/\.pdf$/i, "");
+    publicId = fileUrl.pathname
+      .slice(`/${env.CLOUDINARY_CLOUD_NAME}/raw/upload/`.length)
+      .replace(/^s--[^/]+--\//, "")
+      .replace(/^v\d+\//, "")
+      .replace(/\.pdf$/i, "");
+  }
   if (!publicId || publicId.includes("..")) {
     throw new ApiError(502, "Receipt file is unavailable", "RECEIPT_STORAGE_ERROR");
   }
@@ -606,6 +660,15 @@ export const linkReceipt = async (input: LinkReceiptInput) => {
       404,
       "Receipt not found",
       "RECEIPT_NOT_FOUND",
+    );
+  }
+
+  const existingLink = await findLinkedTransaction(receipt._id);
+  if (existingLink) {
+    throw new ApiError(
+      409,
+      "Receipt is already linked to another transaction. Unlink it first.",
+      "RECEIPT_ALREADY_LINKED",
     );
   }
 
@@ -735,6 +798,15 @@ export const unlinkReceipt = async (input: LinkReceiptInput) => {
       404,
       "Receipt not found",
       "RECEIPT_NOT_FOUND",
+    );
+  }
+
+  const existingLink = await findLinkedTransaction(receipt._id);
+  if (existingLink) {
+    throw new ApiError(
+      409,
+      "Receipt is already linked to another transaction. Unlink it first.",
+      "RECEIPT_ALREADY_LINKED",
     );
   }
 
@@ -882,6 +954,15 @@ const getReceiptDocumentById = async (receiptId: string) => {
       404,
       "Receipt not found",
       "RECEIPT_NOT_FOUND",
+    );
+  }
+
+  const existingLink = await findLinkedTransaction(receipt._id);
+  if (existingLink) {
+    throw new ApiError(
+      409,
+      "Receipt is already linked to another transaction. Unlink it first.",
+      "RECEIPT_ALREADY_LINKED",
     );
   }
 

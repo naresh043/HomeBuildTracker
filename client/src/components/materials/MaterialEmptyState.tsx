@@ -1,5 +1,6 @@
 import { Package, Plus } from "lucide-react";
 import { EmptyState } from "@/components/ui/states";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 
 interface MaterialEmptyStateProps {
   hasFilters?: boolean;
@@ -12,6 +13,8 @@ export default function MaterialEmptyState({
   onAdd,
   onClearFilters,
 }: MaterialEmptyStateProps) {
+  const isGuest = useIsGuest();
+
   return (
     <EmptyState
       icon={Package}
@@ -30,7 +33,7 @@ export default function MaterialEmptyState({
           >
             Clear filters
           </button>
-        ) : onAdd ? (
+        ) : !isGuest && onAdd ? (
           <button
             type="button"
             onClick={onAdd}

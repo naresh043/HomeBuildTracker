@@ -60,6 +60,7 @@ export interface ExpenseFilters {
   maxAmount?: number;
   hasReceipt?: boolean;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
 }
 
 export interface ExpenseQueryParams extends ExpenseFilters {

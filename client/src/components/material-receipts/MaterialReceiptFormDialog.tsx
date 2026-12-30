@@ -10,6 +10,7 @@ import MaterialReceiptForm from "./MaterialReceiptForm";
 interface MaterialReceiptFormDialogProps {
   open: boolean;
   receipt?: MaterialReceipt | null;
+  prefill?: Partial<MaterialReceiptFormValues>;
   vendors: Vendor[];
   materials: Material[];
   stages: ConstructionStage[];
@@ -24,6 +25,7 @@ interface MaterialReceiptFormDialogProps {
 export default function MaterialReceiptFormDialog({
   open,
   receipt = null,
+  prefill,
   vendors,
   materials,
   stages,
@@ -46,6 +48,7 @@ export default function MaterialReceiptFormDialog({
     >
       <MaterialReceiptForm
         receipt={receipt}
+        prefill={prefill}
         vendors={vendors}
         materials={materials}
         stages={stages}

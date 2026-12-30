@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { LoaderCircle, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowRight, LoaderCircle, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { getMaterialReceipts } from "@/api/material-receipts.api";
 import { getPayments } from "@/api/payments.api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useIsGuest } from "@/features/auth/useIsGuest";
+import { materialReceiptQueryKeys } from "@/features/material-receipts/material-receipt.queries";
+import { paymentQueryKeys } from "@/features/payments/payment.queries";
 import type { Material } from "@/features/materials/material.types";
 import {
   formatReceiptCurrency,
@@ -85,24 +88,33 @@ export default function SupplierAgreementDetailsDialog({
   const item = detail.data?.data ?? agreement;
 
   const paymentsQuery = useQuery({
-    queryKey: ["supplier-agreement-payments", item?.id],
+    queryKey: paymentQueryKeys.list({
+      page: 1,
+      limit: 100,
+      relatedSupplierAgreementId: item?.id,
+    }),
     queryFn: () =>
       getPayments({
         page: 1,
         limit: 100,
+        relatedSupplierAgreementId: item!.id,
       }),
     enabled: Boolean(item && !item.isDeleted),
   });
 
   const receiptsQuery = useQuery({
-    queryKey: ["supplier-agreement-receipts", item?.id, item?.vendorId],
+    queryKey: materialReceiptQueryKeys.list({
+      page: 1,
+      limit: 100,
+      agreementId: item?.id,
+    }),
     queryFn: () =>
       getMaterialReceipts({
         page: 1,
         limit: 100,
-        vendorId: item!.vendorId,
+        agreementId: item!.id,
       }),
-    enabled: Boolean(item && !item.isDeleted && item.vendorId),
+    enabled: Boolean(item && !item.isDeleted),
   });
 
   const vendorName = item
@@ -110,25 +122,8 @@ export default function SupplierAgreementDetailsDialog({
       "Vendor no longer active"
     : "";
 
-  const materialNames = item
-    ? item.materialIds.map(
-        (id) =>
-          materials.find((material) => material._id === id)?.name ??
-          "Material no longer active",
-      )
-    : [];
-
-  const linkedPayments = item
-    ? (paymentsQuery.data?.data.items ?? []).filter(
-        (p) => !p.isDeleted && p.relatedSupplierAgreementId === item.id,
-      )
-    : [];
-
-  const linkedReceipts = item
-    ? (receiptsQuery.data?.data.items ?? []).filter(
-        (r) => !r.isDeleted && r.agreementId === item.id,
-      )
-    : [];
+  const linkedPayments = paymentsQuery.data?.data.items ?? [];
+  const linkedReceipts = receiptsQuery.data?.data.items ?? [];
 
   return (
     <Dialog
@@ -141,7 +136,7 @@ export default function SupplierAgreementDetailsDialog({
           : "Supplier agreement terms, financial summary, and linked activity"
       }
       titleId="supplier-agreement-details-title"
-      size="xl"
+      size="2xl"
     >
       {item && (
         <div className="space-y-5">
@@ -198,16 +193,35 @@ export default function SupplierAgreementDetailsDialog({
               </div>
 
               <div className="rounded-xl border border-border/70 bg-card p-3.5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Covered materials ({materialNames.length})
-                </h3>
-                {materialNames.length > 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Covered materials ({item.materialIds.length})
+                  </h3>
+                  <Link
+                    to={`/vendors?open=${encodeURIComponent(item.vendorId)}`}
+                    onClick={onClose}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                  >
+                    View supplier
+                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                </div>
+                {item.materialIds.length > 0 ? (
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    {materialNames.map((name, idx) => (
-                      <Badge key={`${name}-${idx}`} variant="outline">
-                        {name}
-                      </Badge>
-                    ))}
+                    {item.materialIds.map((materialId) => {
+                      const matName =
+                        materials.find((material) => material._id === materialId)?.name ??
+                        "Material no longer active";
+                      return (
+                        <Link
+                          key={materialId}
+                          to={`/materials?open=${encodeURIComponent(materialId)}`}
+                          onClick={onClose}
+                        >
+                          <Badge variant="outline">{matName}</Badge>
+                        </Link>
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="mt-1.5 text-sm text-muted-foreground">None</p>
@@ -275,7 +289,7 @@ export default function SupplierAgreementDetailsDialog({
                       </div>
                     ) : (
                       summary.data && (
-                        <div className="mt-3 grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:grid-cols-3">
+                        <div className="mt-3 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3">
                           <InfoTile
                             label="Agreement advance"
                             value={formatSupplierAgreementCurrency(
@@ -317,27 +331,41 @@ export default function SupplierAgreementDetailsDialog({
                     )}
                   </section>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4">
                     <section className="rounded-2xl border border-border bg-card p-4">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-sm font-semibold text-foreground">
                           Payment history ({linkedPayments.length})
                         </h3>
-                        {paymentsQuery.isFetching && (
-                          <LoaderCircle
-                            className="h-3.5 w-3.5 animate-spin text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                        )}
+                        <div className="flex items-center gap-2">
+                          {paymentsQuery.isFetching && (
+                            <LoaderCircle
+                              className="h-3.5 w-3.5 animate-spin text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {!isGuest && (
+                            <Link
+                              to={`/payments?action=new&paymentType=ADVANCE&vendorId=${encodeURIComponent(item.vendorId)}&relatedSupplierAgreementId=${encodeURIComponent(item.id)}`}
+                              onClick={onClose}
+                              className="inline-flex min-h-7 items-center gap-1 rounded-lg bg-brand-soft px-2 text-xs font-semibold text-brand hover:opacity-85"
+                            >
+                              <Plus className="h-3 w-3" aria-hidden="true" />
+                              Add
+                            </Link>
+                          )}
+                        </div>
                       </div>
                       <div className="mt-3 max-h-52 space-y-2 overflow-y-auto pr-0.5">
                         {linkedPayments.map((payment) => (
-                          <div
+                          <Link
                             key={payment.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-xs sm:flex-nowrap sm:text-sm"
+                            to={`/payments?open=${encodeURIComponent(payment.id)}`}
+                            onClick={onClose}
+                            className="group flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-xs transition-colors hover:border-brand/40 sm:text-sm"
                           >
-                            <div className="min-w-0">
-                              <p className="truncate font-medium text-foreground">
+                            <div className="min-w-0 flex-1">
+                              <p className="break-words font-medium text-foreground group-hover:text-brand group-hover:underline">
                                 {payment.paymentNo} ·{" "}
                                 {formatPaymentDate(payment.date)}
                               </p>
@@ -361,7 +389,7 @@ export default function SupplierAgreementDetailsDialog({
                                 {formatPaymentAmount(payment.amount)}
                               </span>
                             </div>
-                          </div>
+                          </Link>
                         ))}
                         {!paymentsQuery.isLoading &&
                           linkedPayments.length === 0 && (
@@ -373,16 +401,28 @@ export default function SupplierAgreementDetailsDialog({
                     </section>
 
                     <section className="rounded-2xl border border-border bg-card p-4">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-sm font-semibold text-foreground">
                           Material receipt history ({linkedReceipts.length})
                         </h3>
-                        {receiptsQuery.isFetching && (
-                          <LoaderCircle
-                            className="h-3.5 w-3.5 animate-spin text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                        )}
+                        <div className="flex items-center gap-2">
+                          {receiptsQuery.isFetching && (
+                            <LoaderCircle
+                              className="h-3.5 w-3.5 animate-spin text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {!isGuest && (
+                            <Link
+                              to={`/material-receipts?action=new&vendorId=${encodeURIComponent(item.vendorId)}&agreementId=${encodeURIComponent(item.id)}`}
+                              onClick={onClose}
+                              className="inline-flex min-h-7 items-center gap-1 rounded-lg bg-brand-soft px-2 text-xs font-semibold text-brand hover:opacity-85"
+                            >
+                              <Plus className="h-3 w-3" aria-hidden="true" />
+                              Add
+                            </Link>
+                          )}
+                        </div>
                       </div>
                       <div className="mt-3 max-h-52 space-y-2 overflow-y-auto pr-0.5">
                         {linkedReceipts.map((receipt) => {
@@ -390,12 +430,14 @@ export default function SupplierAgreementDetailsDialog({
                             materials.find((m) => m._id === receipt.materialId)
                               ?.name ?? "Material";
                           return (
-                            <div
+                            <Link
                               key={receipt.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-xs sm:flex-nowrap sm:text-sm"
+                              to={`/material-receipts?open=${encodeURIComponent(receipt.id)}`}
+                              onClick={onClose}
+                              className="group flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-xs transition-colors hover:border-brand/40 sm:text-sm"
                             >
-                              <div className="min-w-0">
-                                <p className="truncate font-medium text-foreground">
+                              <div className="min-w-0 flex-1">
+                                <p className="break-words font-medium text-foreground group-hover:text-brand group-hover:underline">
                                   {receipt.receiptNo} · {matName}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
@@ -418,7 +460,7 @@ export default function SupplierAgreementDetailsDialog({
                                   {formatReceiptCurrency(receipt.totalAmount)}
                                 </span>
                               </div>
-                            </div>
+                            </Link>
                           );
                         })}
                         {!receiptsQuery.isLoading &&

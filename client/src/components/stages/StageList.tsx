@@ -55,7 +55,7 @@ export default function StageList({
       <MotionGrid className="space-y-3">
         {stages.map((stage) => (
           <MotionCardItem key={stage._id} className="relative">
-            <StageCard stage={stage} onClick={isGuest ? undefined : onStageClick} />
+            <StageCard stage={stage} hasActions={!isGuest} onClick={onStageClick} />
             {!isGuest && (
               <div className="absolute right-3 top-3">
                 <StageActions

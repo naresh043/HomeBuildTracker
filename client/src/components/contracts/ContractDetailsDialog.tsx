@@ -1,4 +1,5 @@
-import { LoaderCircle, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowRight, LoaderCircle, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -102,7 +103,7 @@ export default function ContractDetailsDialog({
           : undefined
       }
       titleId="contract-details-title"
-      size="xl"
+      size="2xl"
     >
       {item && (
         <div className="space-y-5">
@@ -187,16 +188,28 @@ export default function ContractDetailsDialog({
 
               {!item.isDeleted && (
                 <section className="rounded-2xl border border-border bg-muted/20 p-4">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-foreground">
                       Financial summary & payment history
                     </h3>
-                    {summary.isFetching && (
-                      <LoaderCircle
-                        className="h-4 w-4 animate-spin text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    )}
+                    <div className="flex items-center gap-2">
+                      {summary.isFetching && (
+                        <LoaderCircle
+                          className="h-4 w-4 animate-spin text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {!isGuest && (
+                        <Link
+                          to={`/payments?action=new&paymentType=CONTRACT_PAYMENT&vendorId=${encodeURIComponent(item.vendorId)}&relatedContractId=${encodeURIComponent(item.id)}`}
+                          onClick={onClose}
+                          className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-brand-soft px-2.5 text-xs font-semibold text-brand hover:opacity-85"
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          Record payment
+                        </Link>
+                      )}
+                    </div>
                   </div>
 
                   {summary.isLoading ? (
@@ -227,7 +240,7 @@ export default function ContractDetailsDialog({
                   ) : (
                     summary.data && (
                       <>
-                        <div className="mt-3 grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:grid-cols-4">
+                        <div className="mt-3 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
                           <InfoTile
                             label="Total paid"
                             value={formatContractCurrency(
@@ -253,7 +266,16 @@ export default function ContractDetailsDialog({
                         </div>
 
                         <div className="mt-3">
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                          <div
+                            className="h-2 w-full overflow-hidden rounded-full bg-muted"
+                            role="progressbar"
+                            aria-label="Contract payment progress"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={Math.round(
+                              Math.min(100, Math.max(0, summary.data.data.financials.paymentPercentage)),
+                            )}
+                          >
                             <div
                               className="h-full rounded-full bg-brand transition-all duration-300"
                               style={{
@@ -274,10 +296,14 @@ export default function ContractDetailsDialog({
                           {summary.data.data.payments.map((payment) => (
                             <div
                               key={payment.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-card px-3 py-2.5 text-sm"
+                              className="group flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-card px-3 py-2.5 text-sm transition-colors hover:border-brand/40"
                             >
-                              <div className="min-w-0">
-                                <p className="font-medium text-foreground">
+                              <Link
+                                to={`/payments?open=${encodeURIComponent(payment.id)}`}
+                                onClick={onClose}
+                                className="min-w-0 flex-1"
+                              >
+                                <p className="font-medium text-foreground group-hover:text-brand group-hover:underline">
                                   {payment.paymentNo} ·{" "}
                                   {formatContractDate(payment.date)}
                                 </p>
@@ -285,8 +311,16 @@ export default function ContractDetailsDialog({
                                   {payment.method}
                                   {payment.notes ? ` · ${payment.notes}` : ""}
                                 </p>
-                              </div>
-                              <div className="flex items-center gap-2">
+                              </Link>
+                              <div className="flex flex-wrap items-center gap-2">
+                                {payment.receiptId && (
+                                  <Link
+                                    to={`/receipts?open=${encodeURIComponent(payment.receiptId)}`}
+                                    onClick={onClose}
+                                  >
+                                    <Badge variant="outline">Receipt</Badge>
+                                  </Link>
+                                )}
                                 <Badge
                                   variant={
                                     payment.verificationStatus === "VERIFIED"
@@ -316,7 +350,26 @@ export default function ContractDetailsDialog({
                 </section>
               )}
 
-              {!isGuest && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Link
+                    to={`/vendors?open=${encodeURIComponent(item.vendorId)}`}
+                    onClick={onClose}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-brand hover:bg-muted"
+                  >
+                    View vendor profile
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    to={`/payments?relatedContractId=${encodeURIComponent(item.id)}`}
+                    onClick={onClose}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted"
+                  >
+                    Open in Payments
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+
+                {!isGuest && (
                 <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
                   {item.isDeleted ? (
                     <Button

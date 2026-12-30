@@ -193,6 +193,7 @@ describe("Guest Authentication, Read-Only RBAC, and Data Isolation", () => {
       { method: "post", path: "/api/stages/initialize" },
       { method: "patch", path: "/api/stages/reorder", body: { stageIds: [] } },
       { method: "patch", path: "/api/stages/69d0e0000000000000000101", body: { name: "X" } },
+      { method: "patch", path: "/api/stages/69d0e0000000000000000101/restore" },
       { method: "delete", path: "/api/stages/69d0e0000000000000000101" },
     ];
 
@@ -202,6 +203,106 @@ describe("Guest Authentication, Read-Only RBAC, and Data Isolation", () => {
       const res = await req;
       expect(res.status, `${item.method.toUpperCase()} ${item.path} must return 403`).toBe(403);
       expect(res.body.code).toBe("GUEST_READ_ONLY");
+    }
+  });
+
+  it("maintains demo data invariants and query filters in guest mode", async () => {
+    const paymentsRes = await request(app)
+      .get("/api/payments")
+      .set("Cookie", guestCookie);
+    expect(paymentsRes.status).toBe(200);
+    const payments = paymentsRes.body.data.items as Array<{
+      id: string;
+      upiApp: string | null;
+      receiptId: string | null;
+      relatedContractId: string | null;
+      relatedSupplierAgreementId: string | null;
+    }>;
+    const p3 = payments.find((p) => p.id === "69d0e0000000000000000703");
+    expect(p3?.upiApp).toBe("GOOGLE_PAY");
+
+    const deliveriesRes = await request(app)
+      .get("/api/material-receipts")
+      .set("Cookie", guestCookie);
+    expect(deliveriesRes.status).toBe(200);
+    const deliveries = deliveriesRes.body.data.items as Array<{
+      id: string;
+      receiptId: string | null;
+      agreementId: string | null;
+    }>;
+
+    // Ensure no receipt is double-linked across payments and material receipts
+    const paymentReceiptIds = new Set(
+      payments.map((p) => p.receiptId).filter((id): id is string => Boolean(id)),
+    );
+    const deliveryReceiptIds = deliveries
+      .map((d) => d.receiptId)
+      .filter((id): id is string => Boolean(id));
+    for (const rid of deliveryReceiptIds) {
+      expect(paymentReceiptIds.has(rid), `duplicate receiptId ${rid}`).toBe(false);
+    }
+
+    // Ensure deletedOnly=true returns empty lists when demo records are active
+    const deletedEndpoints = [
+      { path: "/api/stages?deletedOnly=true", pick: (b: { data: unknown[] }) => b.data },
+      { path: "/api/vendors?deletedOnly=true", pick: (b: { data: { vendors: unknown[] } }) => b.data.vendors },
+      { path: "/api/materials?deletedOnly=true", pick: (b: { data: { materials: unknown[] } }) => b.data.materials },
+      { path: "/api/material-receipts?deletedOnly=true", pick: (b: { data: { items: unknown[] } }) => b.data.items },
+      { path: "/api/payments?deletedOnly=true", pick: (b: { data: { items: unknown[] } }) => b.data.items },
+      { path: "/api/expenses?deletedOnly=true", pick: (b: { data: { items: unknown[] } }) => b.data.items },
+      { path: "/api/receipts?deletedOnly=true", pick: (b: { data: { items: unknown[] } }) => b.data.items },
+      { path: "/api/contracts?deletedOnly=true", pick: (b: { data: { items: unknown[] } }) => b.data.items },
+      { path: "/api/supplier-agreements?deletedOnly=true", pick: (b: { data: { items: unknown[] } }) => b.data.items },
+    ];
+    for (const ep of deletedEndpoints) {
+      const res = await request(app).get(ep.path).set("Cookie", guestCookie);
+      expect(res.status, `GET ${ep.path}`).toBe(200);
+      expect(ep.pick(res.body), `GET ${ep.path} should be empty`).toHaveLength(0);
+    }
+
+    // Filter by relatedContractId and relatedSupplierAgreementId
+    const contractPayRes = await request(app)
+      .get("/api/payments?relatedContractId=69d0e0000000000000000401")
+      .set("Cookie", guestCookie);
+    expect(contractPayRes.status).toBe(200);
+    for (const item of contractPayRes.body.data.items as Array<{ relatedContractId: string | null }>) {
+      expect(item.relatedContractId).toBe("69d0e0000000000000000401");
+    }
+
+    const agreementPayRes = await request(app)
+      .get("/api/payments?relatedSupplierAgreementId=69d0e0000000000000000501")
+      .set("Cookie", guestCookie);
+    expect(agreementPayRes.status).toBe(200);
+    for (const item of agreementPayRes.body.data.items as Array<{ relatedSupplierAgreementId: string | null }>) {
+      expect(item.relatedSupplierAgreementId).toBe("69d0e0000000000000000501");
+    }
+
+    // Filter material receipts by agreementId and hasReceipt
+    const agreementDeliveryRes = await request(app)
+      .get("/api/material-receipts?agreementId=69d0e0000000000000000501")
+      .set("Cookie", guestCookie);
+    expect(agreementDeliveryRes.status).toBe(200);
+    for (const item of agreementDeliveryRes.body.data.items as Array<{ agreementId: string | null }>) {
+      expect(item.agreementId).toBe("69d0e0000000000000000501");
+    }
+
+    const unlinkedDeliveryRes = await request(app)
+      .get("/api/material-receipts?hasReceipt=false")
+      .set("Cookie", guestCookie);
+    expect(unlinkedDeliveryRes.status).toBe(200);
+    for (const item of unlinkedDeliveryRes.body.data.items as Array<{ receiptId: string | null }>) {
+      expect(item.receiptId).toBeNull();
+    }
+
+    // Filter active vendors by type
+    const activeContractorsRes = await request(app)
+      .get("/api/vendors/active?type=CONTRACTOR")
+      .set("Cookie", guestCookie);
+    expect(activeContractorsRes.status).toBe(200);
+    expect(activeContractorsRes.body.data.length).toBeGreaterThan(0);
+    for (const vendor of activeContractorsRes.body.data as Array<{ type: string; status: string }>) {
+      expect(vendor.type).toBe("CONTRACTOR");
+      expect(vendor.status).toBe("ACTIVE");
     }
   });
 

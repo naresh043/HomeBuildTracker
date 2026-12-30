@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import axios from "axios";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import MaterialDeleteDialog from "@/components/materials/MaterialDeleteDialog";
+import MaterialDetailsDialog from "@/components/materials/MaterialDetailsDialog";
 import MaterialEmptyState from "@/components/materials/MaterialEmptyState";
 import MaterialErrorState from "@/components/materials/MaterialErrorState";
 import MaterialFilters from "@/components/materials/MaterialFilters";
@@ -17,6 +19,7 @@ import {
   useRestoreMaterialMutation,
   useUpdateMaterialMutation,
 } from "@/features/materials/material.mutations";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 import { useMaterialsQuery } from "@/features/materials/material.queries";
 import type { CreateMaterialFormValues } from "@/features/materials/material.schema";
 import type { Material } from "@/features/materials/material.types";
@@ -24,14 +27,38 @@ import { getMaterialCategories } from "@/features/materials/material.utils";
 import { MotionPage } from "@/lib/motion";
 
 export default function MaterialsPage() {
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
-  const [showDeleted, setShowDeleted] = useState(false);
+  const isGuest = useIsGuest();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
+  const [showDeleted, setShowDeleted] = useState(
+    () => searchParams.get("showDeleted") === "true",
+  );
   const [page, setPage] = useState(1);
 
-  const [formOpen, setFormOpen] = useState(false);
   const [editingMaterial, setEditingMaterial] = useState<Material | null>(null);
   const [deletingMaterial, setDeletingMaterial] = useState<Material | null>(null);
+
+  const category = searchParams.get("category") ?? "";
+  const openParam = searchParams.get("open") ?? "";
+  const actionNew = !isGuest && searchParams.get("action") === "new";
+  const formOpen = Boolean(editingMaterial) || actionNew;
+
+  const updateParams = (updates: Record<string, string | null | undefined>) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(updates)) {
+          if (value === undefined || value === null || value === "") {
+            next.delete(key);
+          } else {
+            next.set(key, value);
+          }
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const getErrorMessage = (error: unknown, fallback: string) =>
     axios.isAxiosError<{ message?: string }>(error)
@@ -48,6 +75,13 @@ export default function MaterialsPage() {
     includeDeleted: showDeleted,
   });
 
+  // Unfiltered catalog lookup so category filter dropdown stays complete across pages
+  const categoryLookupQuery = useMaterialsQuery({
+    page: 1,
+    limit: 100,
+    includeDeleted: false,
+  });
+
   const createMutation = useCreateMaterialMutation();
   const updateMutation = useUpdateMaterialMutation();
   const deleteMutation = useDeleteMaterialMutation();
@@ -59,27 +93,50 @@ export default function MaterialsPage() {
   );
 
   const categories = useMemo(
-    () => getMaterialCategories(materials.map((material) => material.category)),
-    [materials],
+    () =>
+      getMaterialCategories(
+        (categoryLookupQuery.data?.data.materials ?? materials).map(
+          (material) => material.category,
+        ),
+      ),
+    [categoryLookupQuery.data?.data.materials, materials],
   );
+
+  const detailMaterial = openParam
+    ? (materials.find((m) => m._id === openParam) ??
+      categoryLookupQuery.data?.data.materials.find((m) => m._id === openParam) ??
+      null)
+    : null;
+
+  const openDetail = (material: Material) => {
+    updateParams({ open: material._id });
+  };
+
+  const closeDetail = () => {
+    updateParams({ open: null });
+  };
 
   const hasFilters = search.trim() !== "" || category !== "" || showDeleted;
   const isFormSubmitting = createMutation.isPending || updateMutation.isPending;
 
   const handleOpenCreate = () => {
     setEditingMaterial(null);
-    setFormOpen(true);
+    updateParams({ action: "new" });
   };
 
   const handleOpenEdit = (material: Material) => {
     setEditingMaterial(material);
-    setFormOpen(true);
   };
 
   const handleCloseForm = () => {
     if (isFormSubmitting) return;
-    setFormOpen(false);
     setEditingMaterial(null);
+    if (actionNew) updateParams({ action: null });
+  };
+
+  const handleCategoryChange = (value: string) => {
+    setPage(1);
+    updateParams({ category: value || null });
   };
 
   const handleSubmit = async (values: CreateMaterialFormValues) => {
@@ -94,8 +151,8 @@ export default function MaterialsPage() {
         await createMutation.mutateAsync(values);
         toast.success("Material created successfully");
       }
-      setFormOpen(false);
       setEditingMaterial(null);
+      if (actionNew) updateParams({ action: null });
     } catch (error) {
       toast.error(
         getErrorMessage(
@@ -130,13 +187,13 @@ export default function MaterialsPage() {
 
   const handleClearFilters = () => {
     setSearch("");
-    setCategory("");
     setShowDeleted(false);
     setPage(1);
+    setSearchParams({}, { replace: true });
   };
 
   return (
-    <MotionPage className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+    <MotionPage className="mx-auto w-full max-w-7xl space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8">
       <MaterialHeader
         totalCount={materialsQuery.data?.data.pagination.total}
         onAdd={handleOpenCreate}
@@ -151,10 +208,7 @@ export default function MaterialsPage() {
           setSearch(value);
           setPage(1);
         }}
-        onCategoryChange={(value) => {
-          setCategory(value);
-          setPage(1);
-        }}
+        onCategoryChange={handleCategoryChange}
         onShowDeletedChange={(value) => {
           setShowDeleted(value);
           setPage(1);
@@ -190,6 +244,8 @@ export default function MaterialsPage() {
           <>
             <MaterialList
               materials={materials}
+              onSelect={openDetail}
+              onCategoryClick={handleCategoryChange}
               onEdit={handleOpenEdit}
               onDelete={setDeletingMaterial}
               onRestore={handleRestore}
@@ -208,6 +264,14 @@ export default function MaterialsPage() {
             />
           </>
         )}
+
+      <MaterialDetailsDialog
+        material={detailMaterial}
+        onClose={closeDetail}
+        onEdit={handleOpenEdit}
+        onDelete={setDeletingMaterial}
+        onRestore={handleRestore}
+      />
 
       <MaterialFormDialog
         open={formOpen}

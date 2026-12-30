@@ -10,11 +10,15 @@ import {
 import { materialReceiptQueryKeys } from "./material-receipt.queries";
 import type { CreateMaterialReceiptRequest, UpdateMaterialReceiptRequest } from "./material-receipt.types";
 import { dashboardQueryKeys } from "@/features/dashboard/dashboard.queries";
+import { supplierAgreementQueryKeys } from "@/features/supplier-agreements/supplier-agreement.queries";
+import { receiptQueryKeys } from "@/features/receipts/receipt.queries";
 
 const invalidateReceiptQueries = (queryClient: ReturnType<typeof useQueryClient>) =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: materialReceiptQueryKeys.all }),
     queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),
+    queryClient.invalidateQueries({ queryKey: supplierAgreementQueryKeys.all }),
+    queryClient.invalidateQueries({ queryKey: receiptQueryKeys.all }),
   ]);
 
 export const useCreateMaterialReceiptMutation = () => {

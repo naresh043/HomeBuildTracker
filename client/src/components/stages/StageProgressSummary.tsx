@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 
 interface StageProgressSummaryProps {
   stages: ConstructionStage[];
+  activeStatus?: ConstructionStageStatus | "ALL";
+  onStatusSelect?: (status: ConstructionStageStatus | "ALL") => void;
 }
 
 const STATUS_SUMMARY: ReadonlyArray<{
@@ -20,7 +22,11 @@ const STATUS_SUMMARY: ReadonlyArray<{
   { status: "ON_HOLD", label: "On Hold", icon: PauseCircle, toneClass: "bg-warning-soft/70 text-warning-foreground border-amber-200/70" },
 ];
 
-export default function StageProgressSummary({ stages }: StageProgressSummaryProps) {
+export default function StageProgressSummary({
+  stages,
+  activeStatus = "ALL",
+  onStatusSelect,
+}: StageProgressSummaryProps) {
   const activeStages = getActiveConstructionStages(stages);
   const progress = getConstructionStageProgress(stages);
   const totalStages = activeStages.length;
@@ -71,11 +77,35 @@ export default function StageProgressSummary({ stages }: StageProgressSummaryPro
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 min-[340px]:grid-cols-2 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 sm:grid-cols-4">
           {STATUS_SUMMARY.map(({ status, label, icon: Icon, toneClass }) => {
             const count = activeStages.filter((s) => s.status === status).length;
+            const isSelected = activeStatus === status;
+            if (!onStatusSelect) {
+              return (
+                <div key={status} className={cn("rounded-xl border p-3", toneClass)}>
+                  <div className="flex items-center gap-1.5">
+                    <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate text-xs font-medium">{label}</span>
+                  </div>
+                  <p className="tabular-nums mt-2 text-xl font-bold leading-none text-foreground">
+                    {count}
+                  </p>
+                </div>
+              );
+            }
             return (
-              <div key={status} className={cn("rounded-xl border p-3", toneClass)}>
+              <button
+                key={status}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => onStatusSelect(isSelected ? "ALL" : status)}
+                className={cn(
+                  "rounded-xl border p-3 text-left transition-all hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  toneClass,
+                  isSelected && "ring-2 ring-brand ring-offset-1",
+                )}
+              >
                 <div className="flex items-center gap-1.5">
                   <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate text-xs font-medium">{label}</span>
@@ -83,7 +113,7 @@ export default function StageProgressSummary({ stages }: StageProgressSummaryPro
                 <p className="tabular-nums mt-2 text-xl font-bold leading-none text-foreground">
                   {count}
                 </p>
-              </div>
+              </button>
             );
           })}
         </div>

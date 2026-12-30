@@ -1,5 +1,6 @@
 import { Plus, Truck } from "lucide-react";
 import { EmptyState } from "@/components/ui/states";
+import { useIsGuest } from "@/features/auth/useIsGuest";
 
 export default function MaterialReceiptEmptyState({
   hasFilters,
@@ -10,6 +11,8 @@ export default function MaterialReceiptEmptyState({
   onAdd: () => void;
   onClear: () => void;
 }) {
+  const isGuest = useIsGuest();
+
   return (
     <EmptyState
       icon={Truck}
@@ -28,7 +31,7 @@ export default function MaterialReceiptEmptyState({
           >
             Clear filters
           </button>
-        ) : (
+        ) : !isGuest ? (
           <button
             type="button"
             onClick={onAdd}
@@ -37,7 +40,7 @@ export default function MaterialReceiptEmptyState({
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add first receipt
           </button>
-        )
+        ) : undefined
       }
     />
   );

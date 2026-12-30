@@ -12,6 +12,7 @@ import {
   HouseConfiguration,
   type IHouseConfiguration,
 } from "../models/HouseConfiguration";
+import { ConstructionStage } from "../models/ConstructionStage";
 import {
   type CreateHouseInput,
   type UpdateHouseInput,
@@ -90,6 +91,29 @@ const validateBudget = ({
   }
 };
 
+const assertActiveStageId = async (stageId: string): Promise<Types.ObjectId> => {
+  if (!/^[a-f\d]{24}$/i.test(stageId)) {
+    throw new ApiError(400, "Stage ID must be a valid MongoDB ObjectId");
+  }
+
+  const stage = await ConstructionStage.findOne({
+    _id: stageId,
+    isDeleted: false,
+  })
+    .select("_id")
+    .lean();
+
+  if (!stage) {
+    throw new ApiError(
+      404,
+      "Active construction stage not found",
+      "STAGE_NOT_FOUND",
+    );
+  }
+
+  return new Types.ObjectId(stageId);
+};
+
 /*
 =====================================================
 GET HOUSE
@@ -142,13 +166,9 @@ export const createHouse = async (
     workingBudget: input.workingBudget,
   });
 
+  let currentStageObjectId: Types.ObjectId | undefined;
   if (input.currentStageId) {
-    if (!Types.ObjectId.isValid(input.currentStageId)) {
-      throw new ApiError(
-        400,
-        "Current stage ID must be a valid MongoDB ObjectId",
-      );
-    }
+    currentStageObjectId = await assertActiveStageId(input.currentStageId);
   }
 
   const house = await HouseConfiguration.create({
@@ -161,9 +181,7 @@ export const createHouse = async (
     budgetMin: input.budgetMin,
     budgetMax: input.budgetMax,
     workingBudget: input.workingBudget,
-    currentStageId: input.currentStageId
-      ? new Types.ObjectId(input.currentStageId)
-      : undefined,
+    currentStageId: currentStageObjectId,
   });
 
   return toPlainHouse(house);
@@ -264,13 +282,11 @@ export const updateHouse = async (
     workingBudget: nextWorkingBudget,
   });
 
-  if (input.currentStageId) {
-    if (!Types.ObjectId.isValid(input.currentStageId)) {
-      throw new ApiError(
-        400,
-        "Current stage ID must be a valid MongoDB ObjectId",
-      );
-    }
+  let nextCurrentStageId: Types.ObjectId | undefined | null = undefined;
+  if (input.currentStageId !== undefined) {
+    nextCurrentStageId = input.currentStageId
+      ? await assertActiveStageId(input.currentStageId)
+      : null;
   }
 
   if (input.name !== undefined) {
@@ -305,10 +321,8 @@ export const updateHouse = async (
     house.workingBudget = input.workingBudget ?? undefined;
   }
 
-  if (input.currentStageId !== undefined) {
-    house.currentStageId = input.currentStageId
-      ? new Types.ObjectId(input.currentStageId)
-      : undefined;
+  if (nextCurrentStageId !== undefined) {
+    house.currentStageId = nextCurrentStageId ?? undefined;
   }
 
   await house.save();
@@ -341,11 +355,7 @@ export const updateCurrentStage = async (
   }
 
   if (stageId !== null) {
-    if (!Types.ObjectId.isValid(stageId)) {
-      throw new ApiError(400, "Stage ID must be a valid MongoDB ObjectId");
-    }
-
-    house.currentStageId = new Types.ObjectId(stageId);
+    house.currentStageId = await assertActiveStageId(stageId);
   } else {
     house.currentStageId = undefined;
   }
