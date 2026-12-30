@@ -37,6 +37,7 @@ const ExpensesPage = lazy(() => import("@/pages/Expenses/ExpensesPage"));
 const ContractsPage = lazy(() => import("@/pages/Contracts/ContractsPage"));
 const SupplierAgreementsPage = lazy(() => import("@/pages/SupplierAgreements/SupplierAgreementsPage"));
 const BudgetsPage = lazy(() => import("@/pages/Budgets/BudgetsPage"));
+const ReportsPage = lazy(() => import("@/pages/Reports/ReportsPage"));
 const SettingsPage = lazy(() => import("@/pages/Settings/SettingsPage"));
 
 function LazyPage({ children }: { children: ReactNode }) {
@@ -201,6 +202,15 @@ export default function AppRoutes() {
             element={
               <LazyPage>
                 <BudgetsPage />
+              </LazyPage>
+            }
+          />
+
+          <Route
+            path="/reports"
+            element={
+              <LazyPage>
+                <ReportsPage />
               </LazyPage>
             }
           />

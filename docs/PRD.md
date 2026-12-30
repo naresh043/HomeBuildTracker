@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD) — HomeBuild Tracker (Sanjeev's HomeTracker)
 
-**Document Version:** 1.4  
+**Document Version:** 1.5  
 **Last Updated:** 2026-12-30  
 **Product Name:** HomeBuild Tracker (Sanjeev's HomeTracker)  
 **Addenda:** [PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md](./PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md) (Production PWA, New App Icon & GitHub CI Specification)  
@@ -14,10 +14,10 @@ HomeBuild Tracker (branded in the UI as **Sanjeev's HomeTracker**) is a full-sta
 ### Implementation Distinction Summary
 - **Implemented Functionality (Full-Stack Verified):** Authentication (`POST /api/auth/login`, `logout`, `me`), Dashboard (`GET /api/dashboard`), House Configuration (`/api/house`), Construction Stages (`/api/stages`), Vendors (`/api/vendors`), Materials (`/api/materials`), Material Receipts (`/api/material-receipts`), Payments (`/api/payments`), Expenses (`/api/expenses`), Receipts with Cloudinary image/PDF storage & authenticated streaming (`/api/receipts`), Contracts (`/api/contracts`), Supplier Agreements (`/api/supplier-agreements`), Health Check (`/api/health`).
 - **UI/UX Redesign Improvements (Completed in Client):** Modern SaaS design system with CSS tokens & Inter typography, collapsible desktop sidebar + responsive mobile drawer/bottom nav (`AppShell`), animated `motion/react` transitions, scoped Lenis smooth scrolling, redesigned Dashboard KPIs/charts/summaries, unified `Dialog`/`ConfirmDialog`/`FilterBar`/`SearchInput`/`Badge`/`PaginationBar`/`EmptyState`/`ErrorState` components, redesigned forms and detail dialogs across all domain modules, structured `SettingsPage`, and resolution of verified frontend bugs (House budget paise/rupee display, duplicate Construction Stage modal, Contract/Supplier Agreement selectors in Payments, Supplier Agreement selector in Material Receipts, empty-catalog material categories, login rate limiting).
-- **Incomplete Functionality (Verified Backend Gaps):**
-  - `Report` module exists as 0-byte empty placeholder files (`server/src/controllers/report.controller.ts`, `report.routes.ts`, `report.service.ts`) and is not mounted in `server/src/app.ts`.
-  - Automated backend integration and unit tests (`server/tests/guestAuth.test.ts`, `server/tests/budgetCalculations.test.ts`) and client PWA invariant tests (`client/tests/pwa.test.mjs` + `client/scripts/validate-pwa.mjs`) are implemented; Playwright E2E and full domain unit-test suites remain planned.
-- **Planned Functionality (Not Yet Implemented):** Exportable financial/audit reports (PDF/CSV), full Playwright E2E tests, and offline mutation sync (intentionally deferred).
+- **Incomplete Functionality (Verified Gaps):**
+  - All core backend modules (including `Budgets` and `Reports`) are now implemented and mounted.
+  - Automated backend integration and unit tests (`guestAuth.test.ts`, `budgetCalculations.test.ts`, `reportCalculations.test.ts`) and client PWA invariant tests (`pwa.test.mjs` + `validate-pwa.mjs`) are implemented; Playwright E2E and broader UI/unit suites remain planned.
+- **Planned Functionality (Not Yet Implemented):** Full Playwright E2E tests, server-side reference lookup search beyond `limit: 100`, and offline mutation sync (intentionally deferred).
 
 ---
 
@@ -84,9 +84,8 @@ Homeowners building residential houses in India commonly coordinate dozens of co
 - Settings page (account/session summary, local UI/motion/scroll preferences, live setup & `/api/health` diagnostics, PWA mode check).
 
 ### Out of Scope / Deferred
-- Dedicated `Reports` module (unmounted 0-byte backend placeholders; intentionally omitted from UI).
 - Multi-tenant organization management or multi-house switching (single-house configuration model `HouseConfiguration`).
-- External accounting exports or GST invoice generation.
+- GST invoice generation or external accounting software sync.
 
 ---
 
@@ -347,8 +346,7 @@ Each feature module preserves its backend API integration and extends the UI wit
 
 ## 32. Known Limitations
 
-1. **Unimplemented Backend Report Module:** `report.controller.ts`, `report.routes.ts`, and `report.service.ts` are 0-byte empty placeholders and unmounted in `server/src/app.ts`.
-2. **Pagination Cap on Reference Lookups:** Dropdown selectors for contracts, supplier agreements, materials, and vendors on secondary forms fetch up to `limit: 100`. Projects exceeding 100 active contracts or agreements would require server-side search endpoints later.
+1. **Pagination Cap on Reference Lookups:** Dropdown selectors for contracts, supplier agreements, materials, and vendors on secondary forms fetch up to `limit: 100`. Projects exceeding 100 active contracts or agreements would require server-side search endpoints later.
 4. **No Offline Mutation Queue:** Offline support is intentionally read-shell + connectivity notice only; payments, expenses, and receipt uploads require an active network connection.
 5. **Real-Device PWA Install & Full-Stack E2E Pending:** Physical iOS Safari / Android Chrome installation tests and live MongoDB/Cloudinary authenticated browser walkthroughs remain pending.
 
@@ -416,3 +414,11 @@ Full viewport verification matrix, root-cause log, and regression results are re
   - **Persistence & Rules:** `Budget` model enforces one active allocation per `ConstructionStage` via partial unique index `{ stageId: 1 }` (`isDeleted: false`), stores `plannedAmountPaise` in safe integer paise, and supports soft delete/restore.
   - **Reconciliation:** Actual spend per stage sums non-deleted `Payment.amountPaise + Expense.amountPaise` (matching Dashboard logic); unassigned (no `stageId`) and unbudgeted-stage spending are surfaced explicitly so totals reconcile honestly.
   - **Alerts & Guest Isolation:** Uses `80%` (`NEAR_LIMIT`) and `>100%` (`OVER_BUDGET`) thresholds across stage cards, summary KPIs, and Recharts Planned vs. Actual bar chart; guest `GET` requests serve isolated demo allocations in `guestDemoService.ts` while all mutations return `403 GUEST_READ_ONLY`.
+
+---
+
+## 38. Milestone v1.5 — Reports & Exports Module (2026-12-30)
+
+- **Backend (`/api/reports`):** Replaced the last empty placeholder files (`report.service.ts`, `report.controller.ts`, `report.routes.ts`) with date-range financial summaries (`GET /summary`) and formula-safe UTF-8 BOM CSV downloads (`GET /export?type=ledger|stages|vendors|contributors|audit`), protected by `authenticate` and `createGuestDomainGuard("reports")` (`Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`).
+- **Frontend (`/reports`):** Added tabbed report interface (`Overview`, `Stages & Budget`, `Vendors & Agreements`, `Contributors`, `Audit`, `Ledger`), preset/custom clearable date filters, CSV download triggers, and clean `@media print` PDF export layout with letterhead.
+- **Reconciliation Note:** Period-scoped metrics respect `fromDate`/`toDate`, while active contract remaining balances and supplier agreement net balances explicitly display all-time totals so partial date ranges never misstate open liabilities.

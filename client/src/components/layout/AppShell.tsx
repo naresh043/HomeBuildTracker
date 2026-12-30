@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Compass,
   CreditCard,
+  FileBarChart2,
   FileSignature,
   FileText,
   Handshake,
@@ -51,6 +52,7 @@ interface NavItemConfig {
 const navigationItems: NavItemConfig[] = [
   { label: "Dashboard", shortLabel: "Home", path: "/dashboard", icon: Home, group: "Primary" },
   { label: "Budgets", path: "/budgets", icon: Wallet, group: "Primary", showInMobileBar: false },
+  { label: "Reports", path: "/reports", icon: FileBarChart2, group: "Primary", showInMobileBar: false },
   { label: "Payments", path: "/payments", icon: CreditCard, group: "Primary" },
   { label: "Receipts", path: "/receipts", icon: FileText, group: "Primary" },
   { label: "Expenses", path: "/expenses", icon: ReceiptText, group: "Primary" },
@@ -101,6 +103,9 @@ function getPageContext(pathname: string): {
   }
   if (pathname.startsWith("/budgets")) {
     return { title: "Budgets", subtitle: "Stage-wise spending targets and variance tracking", section: "Finance", sectionPath: "/budgets" };
+  }
+  if (pathname.startsWith("/reports")) {
+    return { title: "Reports & Exports", subtitle: "Financial statements, audits, and CSV/PDF exports", section: "Finance", sectionPath: "/reports" };
   }
   if (pathname.startsWith("/payments")) {
     return { title: "Payments", subtitle: "Track payments to contractors, suppliers, and services", section: "Finance", sectionPath: "/payments" };

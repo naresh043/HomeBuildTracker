@@ -3,6 +3,7 @@ import {
   Building2,
   CreditCard,
   FileSignature,
+  FileBarChart2,
   FileText,
   Handshake,
   Home,
@@ -28,6 +29,7 @@ export interface CommandItem {
 export const NAV_COMMANDS: CommandItem[] = [
   { id: "nav-dashboard", label: "Dashboard", description: "Overview & KPIs", path: "/dashboard", group: "Navigate", icon: Home, keywords: "home summary" },
   { id: "nav-budgets", label: "Budgets", description: "Stage-wise limits & variance tracking", path: "/budgets", group: "Navigate", icon: Wallet, keywords: "planned allocation limit overrun" },
+  { id: "nav-reports", label: "Reports & Exports", description: "Statements, audits, CSV & printable PDF", path: "/reports", group: "Navigate", icon: FileBarChart2, keywords: "export csv pdf print audit ledger summary" },
   { id: "nav-payments", label: "Payments", description: "Contractor, supplier & service payments", path: "/payments", group: "Navigate", icon: CreditCard, keywords: "money upi bank cash" },
   { id: "nav-expenses", label: "Expenses", description: "Transport, water, power & misc", path: "/expenses", group: "Navigate", icon: ReceiptText, keywords: "costs bills" },
   { id: "nav-receipts", label: "Receipts", description: "Uploaded bills & invoices", path: "/receipts", group: "Navigate", icon: FileText, keywords: "pdf image attachments" },
