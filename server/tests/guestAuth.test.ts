@@ -134,6 +134,9 @@ describe("Guest Authentication, Read-Only RBAC, and Data Isolation", () => {
       "/api/contracts/69d0e0000000000000000401/summary",
       "/api/supplier-agreements",
       "/api/supplier-agreements/69d0e0000000000000000501/summary",
+      "/api/budgets",
+      "/api/budgets/summary",
+      "/api/budgets/69d0e0000000000000001001",
     ];
 
     for (const path of endpoints) {
@@ -195,6 +198,10 @@ describe("Guest Authentication, Read-Only RBAC, and Data Isolation", () => {
       { method: "patch", path: "/api/stages/69d0e0000000000000000101", body: { name: "X" } },
       { method: "patch", path: "/api/stages/69d0e0000000000000000101/restore" },
       { method: "delete", path: "/api/stages/69d0e0000000000000000101" },
+      { method: "post", path: "/api/budgets", body: { stageId: "69d0e0000000000000000101", plannedAmount: 500000 } },
+      { method: "patch", path: "/api/budgets/69d0e0000000000000001001", body: { plannedAmount: 600000 } },
+      { method: "patch", path: "/api/budgets/69d0e0000000000000001001/restore" },
+      { method: "delete", path: "/api/budgets/69d0e0000000000000001001" },
     ];
 
     for (const item of mutations) {
@@ -253,6 +260,7 @@ describe("Guest Authentication, Read-Only RBAC, and Data Isolation", () => {
       { path: "/api/receipts?deletedOnly=true", pick: (b: { data: { items: unknown[] } }) => b.data.items },
       { path: "/api/contracts?deletedOnly=true", pick: (b: { data: { items: unknown[] } }) => b.data.items },
       { path: "/api/supplier-agreements?deletedOnly=true", pick: (b: { data: { items: unknown[] } }) => b.data.items },
+      { path: "/api/budgets?deletedOnly=true", pick: (b: { data: { items: unknown[] } }) => b.data.items },
     ];
     for (const ep of deletedEndpoints) {
       const res = await request(app).get(ep.path).set("Cookie", guestCookie);
@@ -304,6 +312,38 @@ describe("Guest Authentication, Read-Only RBAC, and Data Isolation", () => {
       expect(vendor.type).toBe("CONTRACTOR");
       expect(vendor.status).toBe("ACTIVE");
     }
+
+    // Verify guest budget summary reconciliation and status distribution
+    const budgetSummaryRes = await request(app)
+      .get("/api/budgets/summary")
+      .set("Cookie", guestCookie);
+    expect(budgetSummaryRes.status).toBe(200);
+    const summaryData = budgetSummaryRes.body.data as {
+      totals: {
+        totalAllocated: number;
+        totalSpent: number;
+        totalBudgetedSpent: number;
+        totalUnassignedSpent: number;
+        overBudgetCount: number;
+        nearLimitCount: number;
+        unbudgetedStageCount: number;
+        health: string;
+      };
+      items: Array<{ stageId: string; status: string; actualAmount: number }>;
+    };
+    expect(summaryData.totals.totalAllocated).toBe(4_200_000);
+    expect(summaryData.totals.totalSpent).toBe(summaryData.totals.totalBudgetedSpent);
+    expect(summaryData.totals.totalUnassignedSpent).toBe(0);
+    expect(summaryData.totals.overBudgetCount).toBe(1);
+    expect(summaryData.totals.nearLimitCount).toBe(1);
+    expect(summaryData.totals.unbudgetedStageCount).toBe(3);
+    expect(summaryData.totals.health).toBe("OVER_BUDGET");
+    expect(
+      summaryData.items.find((i) => i.stageId === "69d0e0000000000000000102")?.status,
+    ).toBe("NEAR_LIMIT");
+    expect(
+      summaryData.items.find((i) => i.stageId === "69d0e0000000000000000103")?.status,
+    ).toBe("OVER_BUDGET");
   });
 
   it("allows guest logout and keeps normal owner login functional", async () => {

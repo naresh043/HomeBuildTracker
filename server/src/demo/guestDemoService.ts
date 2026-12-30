@@ -1,5 +1,14 @@
 import type { Request, Response } from "express";
 import { Types } from "mongoose";
+import {
+  BUDGET_STATUS,
+  type BudgetStatus,
+} from "../constants/budget";
+import {
+  computeBudgetHealth,
+  computeBudgetStatus,
+  computeUtilizationPercent,
+} from "../services/budget.service";
 import { ApiError } from "../utils/ApiError";
 import { successResponse } from "../utils/response";
 
@@ -14,7 +23,8 @@ export type GuestDomain =
   | "expenses"
   | "receipts"
   | "contracts"
-  | "supplier-agreements";
+  | "supplier-agreements"
+  | "budgets";
 
 // Deterministic fictional ObjectId-shaped strings isolated from private family data
 export const DEMO_IDS = {
@@ -79,6 +89,12 @@ export const DEMO_IDS = {
     e2: "69d0e0000000000000000902",
     e3: "69d0e0000000000000000903",
     e4: "69d0e0000000000000000904",
+  },
+  budgets: {
+    b1: "69d0e0000000000000001001",
+    b2: "69d0e0000000000000001002",
+    b3: "69d0e0000000000000001003",
+    b4: "69d0e0000000000000001004",
   },
 } as const;
 
@@ -823,6 +839,235 @@ const DEMO_EXPENSES = [
     updatedAt: "2026-06-03T16:40:00.000Z",
   },
 ];
+
+const DEMO_BUDGETS = [
+  {
+    id: DEMO_IDS.budgets.b1,
+    stageId: DEMO_IDS.stages.foundation,
+    plannedAmount: 1_050_000,
+    notes: "Footing excavation backfill, PCC, plinth beam, and anti-termite treatment.",
+    createdBy: DEMO_IDS.payers.primary,
+    isDeleted: false,
+    createdAt: "2026-01-20T09:00:00.000Z",
+    updatedAt: "2026-02-23T11:00:00.000Z",
+  },
+  {
+    id: DEMO_IDS.budgets.b2,
+    stageId: DEMO_IDS.stages.structure,
+    plannedAmount: 1_600_000,
+    notes: "RCC columns, beams, slab shuttering, curing, and rebar steel allocation.",
+    createdBy: DEMO_IDS.payers.primary,
+    isDeleted: false,
+    createdAt: "2026-02-01T09:00:00.000Z",
+    updatedAt: "2026-05-02T12:00:00.000Z",
+  },
+  {
+    id: DEMO_IDS.budgets.b3,
+    stageId: DEMO_IDS.stages.masonry,
+    plannedAmount: 900_000,
+    notes: "AAC blockwork, lintels, mortar sand, and internal/external plastering.",
+    createdBy: DEMO_IDS.payers.primary,
+    isDeleted: false,
+    createdAt: "2026-04-10T09:00:00.000Z",
+    updatedAt: "2026-05-24T14:00:00.000Z",
+  },
+  {
+    id: DEMO_IDS.budgets.b4,
+    stageId: DEMO_IDS.stages.mep,
+    plannedAmount: 650_000,
+    notes: "Concealed electrical conduits, plumbing lines, switchgear, and pressure testing.",
+    createdBy: DEMO_IDS.payers.primary,
+    isDeleted: false,
+    createdAt: "2026-05-01T09:00:00.000Z",
+    updatedAt: "2026-06-05T16:00:00.000Z",
+  },
+];
+
+const computeDemoStageSpend = () => {
+  const byStage = new Map<
+    string,
+    { paid: number; expense: number; paymentCount: number; expenseCount: number }
+  >();
+  const unassigned = { paid: 0, expense: 0, paymentCount: 0, expenseCount: 0 };
+
+  const ensure = (stageId: string) => {
+    const existing = byStage.get(stageId);
+    if (existing) return existing;
+    const created = { paid: 0, expense: 0, paymentCount: 0, expenseCount: 0 };
+    byStage.set(stageId, created);
+    return created;
+  };
+
+  for (const p of DEMO_PAYMENTS) {
+    if (p.isDeleted) continue;
+    const stageId: string | null = p.stageId;
+    const amount: number = p.amount;
+    if (!stageId) {
+      unassigned.paid += amount;
+      unassigned.paymentCount += 1;
+    } else {
+      const target = ensure(stageId);
+      target.paid += amount;
+      target.paymentCount += 1;
+    }
+  }
+
+  for (const e of DEMO_EXPENSES) {
+    if (e.isDeleted) continue;
+    const stageId: string | null = e.stageId;
+    const amount: number = e.amount;
+    if (!stageId) {
+      unassigned.expense += amount;
+      unassigned.expenseCount += 1;
+    } else {
+      const target = ensure(stageId);
+      target.expense += amount;
+      target.expenseCount += 1;
+    }
+  }
+
+  return { byStage, unassigned };
+};
+
+const serializeDemoBudget = (
+  budget: (typeof DEMO_BUDGETS)[number],
+  byStage: ReturnType<typeof computeDemoStageSpend>["byStage"],
+) => {
+  const stage = DEMO_STAGES.find((s) => s._id === budget.stageId) ?? null;
+  const spend = byStage.get(budget.stageId) ?? {
+    paid: 0,
+    expense: 0,
+    paymentCount: 0,
+    expenseCount: 0,
+  };
+  const actualAmount = spend.paid + spend.expense;
+  const plannedPaise = Math.round(budget.plannedAmount * 100);
+  const actualPaise = Math.round(actualAmount * 100);
+  const status: BudgetStatus = computeBudgetStatus(plannedPaise, actualPaise);
+  return {
+    id: budget.id,
+    stageId: budget.stageId,
+    stage: stage
+      ? {
+          id: stage._id,
+          name: stage.name,
+          order: stage.order,
+          status: stage.status,
+          isDeleted: stage.isDeleted,
+        }
+      : null,
+    plannedAmount: budget.plannedAmount,
+    paidAmount: spend.paid,
+    expenseAmount: spend.expense,
+    actualAmount,
+    remainingAmount: Math.max(budget.plannedAmount - actualAmount, 0),
+    overAmount: Math.max(actualAmount - budget.plannedAmount, 0),
+    utilizationPercent: computeUtilizationPercent(actualPaise, plannedPaise),
+    status,
+    paymentCount: spend.paymentCount,
+    expenseCount: spend.expenseCount,
+    notes: budget.notes,
+    createdBy: budget.createdBy,
+    isDeleted: budget.isDeleted,
+    createdAt: budget.createdAt,
+    updatedAt: budget.updatedAt,
+  };
+};
+
+const buildDemoBudgetSummary = () => {
+  const { byStage, unassigned } = computeDemoStageSpend();
+  const activeBudgets = DEMO_BUDGETS.filter((b) => !b.isDeleted);
+  const budgetedStageIds = new Set<string>(activeBudgets.map((b) => b.stageId));
+
+  const items = activeBudgets
+    .map((b) => serializeDemoBudget(b, byStage))
+    .sort((a, b) => (a.stage?.order ?? 999) - (b.stage?.order ?? 999));
+
+  const totalAllocated = items.reduce((sum, item) => sum + item.plannedAmount, 0);
+  const totalBudgetedSpent = items.reduce((sum, item) => sum + item.actualAmount, 0);
+  const overBudgetCount = items.filter((item) => item.status === BUDGET_STATUS.OVER_BUDGET).length;
+  const nearLimitCount = items.filter((item) => item.status === BUDGET_STATUS.NEAR_LIMIT).length;
+
+  const unbudgetedStages = DEMO_STAGES.filter(
+    (s) => !s.isDeleted && !budgetedStageIds.has(s._id),
+  )
+    .sort((a, b) => a.order - b.order)
+    .map((stage) => {
+      const spend = byStage.get(stage._id) ?? {
+        paid: 0,
+        expense: 0,
+        paymentCount: 0,
+        expenseCount: 0,
+      };
+      return {
+        stageId: stage._id,
+        name: stage.name,
+        order: stage.order,
+        status: stage.status,
+        paidAmount: spend.paid,
+        expenseAmount: spend.expense,
+        actualAmount: spend.paid + spend.expense,
+        paymentCount: spend.paymentCount,
+        expenseCount: spend.expenseCount,
+      };
+    });
+
+  const totalUnbudgetedSpent = unbudgetedStages.reduce((sum, s) => sum + s.actualAmount, 0);
+  const totalUnassignedSpent = unassigned.paid + unassigned.expense;
+  const totalSpent = totalBudgetedSpent + totalUnbudgetedSpent + totalUnassignedSpent;
+
+  const budgetMin = DEMO_HOUSE.budgetMin / 100;
+  const budgetMax = DEMO_HOUSE.budgetMax / 100;
+  const workingBudget = DEMO_HOUSE.workingBudget / 100;
+
+  return {
+    houseBudget: {
+      minimum: budgetMin,
+      maximum: budgetMax,
+      workingBudget,
+    },
+    totals: {
+      totalAllocated,
+      totalSpent,
+      totalBudgetedSpent,
+      totalUnbudgetedSpent,
+      totalUnassignedSpent,
+      remaining: Math.max(totalAllocated - totalBudgetedSpent, 0),
+      overBudgetAmount: Math.max(totalBudgetedSpent - totalAllocated, 0),
+      utilizationPercent: computeUtilizationPercent(
+        Math.round(totalBudgetedSpent * 100),
+        Math.round(totalAllocated * 100),
+      ),
+      allocatedVsMaxPercent: computeUtilizationPercent(
+        Math.round(totalAllocated * 100),
+        Math.round(budgetMax * 100),
+      ),
+      allocatedVsWorkingPercent: computeUtilizationPercent(
+        Math.round(totalAllocated * 100),
+        Math.round(workingBudget * 100),
+      ),
+      budgetCount: items.length,
+      overBudgetCount,
+      nearLimitCount,
+      unbudgetedStageCount: unbudgetedStages.length,
+      health: computeBudgetHealth({
+        totalPlannedPaise: Math.round(totalAllocated * 100),
+        totalBudgetedSpentPaise: Math.round(totalBudgetedSpent * 100),
+        overBudgetCount,
+        nearLimitCount,
+      }),
+    },
+    items,
+    unbudgetedStages,
+    unassigned: {
+      paidAmount: unassigned.paid,
+      expenseAmount: unassigned.expense,
+      actualAmount: totalUnassignedSpent,
+      paymentCount: unassigned.paymentCount,
+      expenseCount: unassigned.expenseCount,
+    },
+  };
+};
 
 const parseBooleanParam = (value: unknown): boolean => value === "true" || value === true;
 
@@ -1834,6 +2079,49 @@ export const handleGuestGetRequest = async (
         throw new ApiError(404, "Supplier agreement not found", "SUPPLIER_AGREEMENT_NOT_FOUND");
       }
       return res.status(200).json(successResponse(agreement, "Supplier agreement fetched"));
+    }
+
+    case "budgets": {
+      if (subPath === "/summary") {
+        return res
+          .status(200)
+          .json(successResponse(buildDemoBudgetSummary(), "Budget summary fetched"));
+      }
+      if (subPath === "") {
+        const includeDeleted = parseBooleanParam(query.includeDeleted);
+        const deletedOnly = parseBooleanParam(query.deletedOnly);
+        const stageId = typeof query.stageId === "string" ? query.stageId : "";
+        const status = typeof query.status === "string" ? query.status : "";
+        const q = typeof query.q === "string" ? query.q.trim().toLowerCase() : "";
+        const { byStage } = computeDemoStageSpend();
+        const items = DEMO_BUDGETS.filter((b) =>
+          deletedOnly ? b.isDeleted : includeDeleted ? true : !b.isDeleted,
+        )
+          .filter((b) => !stageId || b.stageId === stageId)
+          .map((b) => serializeDemoBudget(b, byStage))
+          .filter((item) => {
+            if (status && item.status !== status) return false;
+            if (q) {
+              const hay = `${item.stage?.name ?? ""} ${item.notes ?? ""}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => (a.stage?.order ?? 999) - (b.stage?.order ?? 999));
+        return res
+          .status(200)
+          .json(successResponse({ items }, "Budget allocations fetched"));
+      }
+      const budgetId = subPath.slice(1);
+      assertValidId(budgetId);
+      const budget = DEMO_BUDGETS.find((b) => b.id === budgetId);
+      if (!budget) {
+        throw new ApiError(404, "Budget allocation not found", "BUDGET_NOT_FOUND");
+      }
+      const { byStage } = computeDemoStageSpend();
+      return res
+        .status(200)
+        .json(successResponse(serializeDemoBudget(budget, byStage), "Budget allocation fetched"));
     }
   }
 };

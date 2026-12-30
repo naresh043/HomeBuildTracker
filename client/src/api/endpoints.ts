@@ -88,5 +88,12 @@ export const API_ENDPOINTS = {
     restore: (receiptId: string) => `/receipts/${receiptId}/restore`,
   },
 
+  budgets: {
+    base: "/budgets",
+    summary: "/budgets/summary",
+    byId: (budgetId: string) => `/budgets/${budgetId}`,
+    restore: (budgetId: string) => `/budgets/${budgetId}/restore`,
+  },
+
   dashboard: "/dashboard",
 } as const;
