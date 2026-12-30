@@ -9,6 +9,15 @@ import {
   computeBudgetStatus,
   computeUtilizationPercent,
 } from "../services/budget.service";
+import {
+  computeContributorShares,
+  formatReportExportCsv,
+  type ReportSummaryResult,
+} from "../services/report.service";
+import {
+  REPORT_EXPORT_TYPES,
+  type ReportExportType,
+} from "../validators/report.schema";
 import { ApiError } from "../utils/ApiError";
 import { successResponse } from "../utils/response";
 
@@ -24,7 +33,8 @@ export type GuestDomain =
   | "receipts"
   | "contracts"
   | "supplier-agreements"
-  | "budgets";
+  | "budgets"
+  | "reports";
 
 // Deterministic fictional ObjectId-shaped strings isolated from private family data
 export const DEMO_IDS = {
@@ -2122,6 +2132,412 @@ export const handleGuestGetRequest = async (
       return res
         .status(200)
         .json(successResponse(serializeDemoBudget(budget, byStage), "Budget allocation fetched"));
+    }
+
+    case "reports": {
+      const fromDate = parseDateParam(query.fromDate);
+      const toDate = parseDateParam(query.toDate);
+      if (fromDate && toDate && fromDate > toDate) {
+        throw new ApiError(422, "fromDate cannot be later than toDate", "INVALID_DATE_RANGE");
+      }
+
+      const stageMap = new Map<string, (typeof DEMO_STAGES)[number]>(
+        DEMO_STAGES.map((s) => [s._id, s]),
+      );
+      const vendorMap = new Map<string, (typeof DEMO_VENDORS)[number]>(
+        DEMO_VENDORS.map((v) => [v._id, v]),
+      );
+      const materialMap = new Map<string, (typeof DEMO_MATERIALS)[number]>(
+        DEMO_MATERIALS.map((m) => [m._id, m]),
+      );
+      const userMap = new Map<string, (typeof DEMO_USERS)[number]>(
+        DEMO_USERS.map((u) => [u.id, u]),
+      );
+      const budgetMap = new Map<string, number>(
+        DEMO_BUDGETS.filter((b) => !b.isDeleted).map((b) => [b.stageId, b.plannedAmount]),
+      );
+
+      const payments = DEMO_PAYMENTS.filter(
+        (p) => !p.isDeleted && matchesDateRange(p.date, fromDate, toDate),
+      );
+      const expenses = DEMO_EXPENSES.filter(
+        (e) => !e.isDeleted && matchesDateRange(e.date, fromDate, toDate),
+      );
+      const materialReceipts = DEMO_MATERIAL_RECEIPTS.filter(
+        (mr) => !mr.isDeleted && matchesDateRange(mr.date, fromDate, toDate),
+      );
+
+      const stageAgg = new Map<
+        string,
+        { paid: number; expense: number; paymentCount: number; expenseCount: number }
+      >();
+      const vendorAgg = new Map<
+        string,
+        { paid: number; delivered: number; paymentCount: number; deliveryCount: number }
+      >();
+      const contribAgg = new Map<
+        string,
+        { paid: number; expense: number; paymentCount: number; expenseCount: number }
+      >();
+
+      const ensureStage = (id: string) => {
+        let entry = stageAgg.get(id);
+        if (!entry) {
+          entry = { paid: 0, expense: 0, paymentCount: 0, expenseCount: 0 };
+          stageAgg.set(id, entry);
+        }
+        return entry;
+      };
+      const ensureVendor = (id: string) => {
+        let entry = vendorAgg.get(id);
+        if (!entry) {
+          entry = { paid: 0, delivered: 0, paymentCount: 0, deliveryCount: 0 };
+          vendorAgg.set(id, entry);
+        }
+        return entry;
+      };
+      const ensureContrib = (id: string) => {
+        let entry = contribAgg.get(id);
+        if (!entry) {
+          entry = { paid: 0, expense: 0, paymentCount: 0, expenseCount: 0 };
+          contribAgg.set(id, entry);
+        }
+        return entry;
+      };
+
+      const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
+      const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
+      const totalMaterialDelivered = materialReceipts.reduce((sum, mr) => sum + mr.totalAmount, 0);
+
+      for (const p of payments) {
+        const s = ensureStage(p.stageId);
+        s.paid += p.amount;
+        s.paymentCount += 1;
+        const v = ensureVendor(p.paidToVendorId);
+        v.paid += p.amount;
+        v.paymentCount += 1;
+        const c = ensureContrib(p.paidByUserId);
+        c.paid += p.amount;
+        c.paymentCount += 1;
+      }
+
+      for (const e of expenses) {
+        const s = ensureStage(e.stageId);
+        s.expense += e.amount;
+        s.expenseCount += 1;
+        const c = ensureContrib(e.paidByUserId);
+        c.expense += e.amount;
+        c.expenseCount += 1;
+      }
+
+      for (const mr of materialReceipts) {
+        const v = ensureVendor(mr.vendorId);
+        v.delivered += mr.totalAmount;
+        v.deliveryCount += 1;
+      }
+
+      const stageBreakdown = [...DEMO_STAGES]
+        .filter((s) => !s.isDeleted)
+        .sort((a, b) => a.order - b.order)
+        .map((s) => {
+          const agg = stageAgg.get(s._id) ?? {
+            paid: 0,
+            expense: 0,
+            paymentCount: 0,
+            expenseCount: 0,
+          };
+          const actual = agg.paid + agg.expense;
+          const planned = budgetMap.get(s._id);
+          return {
+            stageId: s._id,
+            order: s.order,
+            name: s.name,
+            stageStatus: s.status,
+            plannedAmount: planned ?? null,
+            paidAmount: agg.paid,
+            expenseAmount: agg.expense,
+            actualAmount: actual,
+            variance: planned !== undefined ? planned - actual : null,
+            utilizationPercent:
+              planned !== undefined
+                ? computeUtilizationPercent(Math.round(actual * 100), Math.round(planned * 100))
+                : null,
+            budgetStatus:
+              planned !== undefined
+                ? computeBudgetStatus(Math.round(planned * 100), Math.round(actual * 100))
+                : "UNBUDGETED",
+            paymentCount: agg.paymentCount,
+            expenseCount: agg.expenseCount,
+          };
+        });
+
+      const vendorLedger = DEMO_VENDORS.filter((v) => !v.isDeleted)
+        .map((v) => {
+          const agg = vendorAgg.get(v._id) ?? {
+            paid: 0,
+            delivered: 0,
+            paymentCount: 0,
+            deliveryCount: 0,
+          };
+          return {
+            vendorId: v._id,
+            name: v.name,
+            type: v.type,
+            status: v.status,
+            phone: v.phone ?? null,
+            totalPaid: agg.paid,
+            materialDelivered: agg.delivered,
+            netBalance: agg.paid - agg.delivered,
+            paymentCount: agg.paymentCount,
+            deliveryCount: agg.deliveryCount,
+          };
+        })
+        .sort((a, b) => b.totalPaid + b.materialDelivered - (a.totalPaid + a.materialDelivered));
+
+      let totalContractorRemainingAllTime = 0;
+      const contracts = DEMO_CONTRACTS.filter((c) => !c.isDeleted).map((c) => {
+        const paidAll = DEMO_PAYMENTS.filter((p) => {
+          const paymentType: string = p.paymentType;
+          return (
+            !p.isDeleted &&
+            p.relatedContractId === c.id &&
+            (paymentType === "ADVANCE" || paymentType === "CONTRACT_PAYMENT")
+          );
+        }).reduce((sum, p) => sum + p.amount, 0);
+        const paidInRange = payments
+          .filter((p) => {
+            const paymentType: string = p.paymentType;
+            return (
+              p.relatedContractId === c.id &&
+              (paymentType === "ADVANCE" || paymentType === "CONTRACT_PAYMENT")
+            );
+          })
+          .reduce((sum, p) => sum + p.amount, 0);
+        const remaining = Math.max(c.estimatedAmount - paidAll, 0);
+        totalContractorRemainingAllTime += remaining;
+        return {
+          contractId: c.id,
+          vendorName: vendorMap.get(c.vendorId)?.name ?? "Unknown Vendor",
+          contractType: c.contractType,
+          status: c.status,
+          estimatedAmount: c.estimatedAmount,
+          paidInRange,
+          paidAllTime: paidAll,
+          remainingBalanceAllTime: remaining,
+        };
+      });
+
+      let totalSupplierOwedAllTime = 0;
+      let totalSupplierUnusedAdvanceAllTime = 0;
+      const supplierAgreements = DEMO_AGREEMENTS.filter((a) => !a.isDeleted).map((a) => {
+        const paidAll = DEMO_PAYMENTS.filter(
+          (p) =>
+            !p.isDeleted &&
+            p.relatedSupplierAgreementId === a.id &&
+            (p.paymentType === "ADVANCE" || p.paymentType === "MATERIAL_PAYMENT"),
+        ).reduce((sum, p) => sum + p.amount, 0);
+        const deliveredAll = DEMO_MATERIAL_RECEIPTS.filter(
+          (mr) => !mr.isDeleted && mr.agreementId === a.id,
+        ).reduce((sum, mr) => sum + mr.totalAmount, 0);
+        const net = paidAll - deliveredAll;
+        const balanceType: "UNUSED_ADVANCE" | "AMOUNT_OWED" | "SETTLED" =
+          net > 0 ? "UNUSED_ADVANCE" : net < 0 ? "AMOUNT_OWED" : "SETTLED";
+        if (net > 0) totalSupplierUnusedAdvanceAllTime += net;
+        if (net < 0) totalSupplierOwedAllTime += Math.abs(net);
+        return {
+          agreementId: a.id,
+          vendorName: vendorMap.get(a.vendorId)?.name ?? "Unknown Vendor",
+          status: a.status,
+          advanceAmount: a.advanceAmount,
+          paidAllTime: paidAll,
+          materialReceivedAllTime: deliveredAll,
+          netBalanceAllTime: net,
+          balanceType,
+        };
+      });
+
+      const familyContributors = computeContributorShares(
+        Array.from(contribAgg.entries())
+          .map(([userId, agg]) => ({
+            userId,
+            name: userMap.get(userId)?.name ?? "Demo User",
+            email: userMap.get(userId)?.email ?? null,
+            paidAmount: agg.paid,
+            expenseAmount: agg.expense,
+            totalAmount: agg.paid + agg.expense,
+            paymentCount: agg.paymentCount,
+            expenseCount: agg.expenseCount,
+          }))
+          .sort((a, b) => b.totalAmount - a.totalAmount),
+      );
+
+      const unverifiedPayments = payments
+        .filter((p) => p.verificationStatus !== "VERIFIED")
+        .map((p) => ({
+          id: p.id,
+          paymentNo: p.paymentNo,
+          date: p.date,
+          amount: p.amount,
+          paymentType: p.paymentType,
+          method: p.method,
+          vendorName: vendorMap.get(p.paidToVendorId)?.name ?? null,
+          stageName: stageMap.get(p.stageId)?.name ?? null,
+          hasReceipt: Boolean(p.receiptId),
+        }));
+
+      const unverifiedMaterialReceipts = materialReceipts
+        .filter((mr) => mr.verificationStatus !== "VERIFIED")
+        .map((mr) => ({
+          id: mr.id,
+          receiptNo: mr.receiptNo,
+          date: mr.date,
+          totalAmount: mr.totalAmount,
+          quantity: mr.quantity,
+          unit: mr.unit,
+          vendorName: vendorMap.get(mr.vendorId)?.name ?? null,
+          materialName: materialMap.get(mr.materialId)?.name ?? null,
+          stageName: stageMap.get(mr.stageId)?.name ?? null,
+          hasReceipt: Boolean(mr.receiptId),
+        }));
+
+      const missingReceiptPayments = payments
+        .filter((p) => !p.receiptId)
+        .map((p) => ({
+          id: p.id,
+          paymentNo: p.paymentNo,
+          date: p.date,
+          amount: p.amount,
+          paymentType: p.paymentType,
+          method: p.method,
+          vendorName: vendorMap.get(p.paidToVendorId)?.name ?? null,
+          stageName: stageMap.get(p.stageId)?.name ?? null,
+          verificationStatus: p.verificationStatus,
+        }));
+
+      const missingReceiptExpenses = expenses
+        .filter((e) => !e.receiptId)
+        .map((e) => ({
+          id: e.id,
+          date: e.date,
+          amount: e.amount,
+          category: e.category,
+          method: e.method,
+          stageName: stageMap.get(e.stageId)?.name ?? null,
+          notes: e.notes ?? null,
+        }));
+
+      const ledger = [
+        ...payments.map((p) => ({
+          id: p.id,
+          type: "PAYMENT" as const,
+          reference: p.paymentNo,
+          date: p.date,
+          category: p.paymentType,
+          method: p.method,
+          vendorName: vendorMap.get(p.paidToVendorId)?.name ?? null,
+          stageName: stageMap.get(p.stageId)?.name ?? null,
+          paidByName: userMap.get(p.paidByUserId)?.name ?? "Demo User",
+          amount: p.amount,
+          verificationStatus: p.verificationStatus,
+          hasReceipt: Boolean(p.receiptId),
+          notes: p.notes ?? null,
+        })),
+        ...expenses.map((e) => ({
+          id: e.id,
+          type: "EXPENSE" as const,
+          reference: "EXPENSE",
+          date: e.date,
+          category: e.category,
+          method: e.method,
+          vendorName: null,
+          stageName: stageMap.get(e.stageId)?.name ?? null,
+          paidByName: userMap.get(e.paidByUserId)?.name ?? "Demo User",
+          amount: e.amount,
+          verificationStatus: null,
+          hasReceipt: Boolean(e.receiptId),
+          notes: e.notes ?? null,
+        })),
+      ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+      const summary: ReportSummaryResult = {
+        range: {
+          fromDate: fromDate ? fromDate.toISOString().slice(0, 10) : null,
+          toDate: toDate ? toDate.toISOString().slice(0, 10) : null,
+          generatedAt: new Date().toISOString(),
+        },
+        house: {
+          name: DEMO_HOUSE.name,
+          location: DEMO_HOUSE.location,
+          status: DEMO_HOUSE.status,
+          budgetMin: DEMO_HOUSE.budgetMin / 100,
+          budgetMax: DEMO_HOUSE.budgetMax / 100,
+          workingBudget: DEMO_HOUSE.workingBudget / 100,
+        },
+        overview: {
+          totalPaid,
+          totalExpenses,
+          totalSpent: totalPaid + totalExpenses,
+          totalMaterialDelivered,
+          totalAllocatedBudget: DEMO_BUDGETS.filter((b) => !b.isDeleted).reduce(
+            (sum, b) => sum + b.plannedAmount,
+            0,
+          ),
+          paymentCount: payments.length,
+          expenseCount: expenses.length,
+          materialReceiptCount: materialReceipts.length,
+          unverifiedPaymentCount: unverifiedPayments.length,
+          unverifiedPaymentAmount: unverifiedPayments.reduce((s, p) => s + p.amount, 0),
+          unverifiedMaterialReceiptCount: unverifiedMaterialReceipts.length,
+          unverifiedMaterialReceiptAmount: unverifiedMaterialReceipts.reduce(
+            (s, mr) => s + mr.totalAmount,
+            0,
+          ),
+          missingReceiptPaymentCount: missingReceiptPayments.length,
+          missingReceiptExpenseCount: missingReceiptExpenses.length,
+          totalContractorRemainingAllTime,
+          totalSupplierOwedAllTime,
+          totalSupplierUnusedAdvanceAllTime,
+        },
+        stageBreakdown,
+        vendorLedger,
+        contracts,
+        supplierAgreements,
+        familyContributors,
+        audit: {
+          unverifiedPayments,
+          unverifiedMaterialReceipts,
+          missingReceiptPayments,
+          missingReceiptExpenses,
+        },
+        ledger,
+        totalLedgerCount: ledger.length,
+        ledgerTruncated: false,
+      };
+
+      if (subPath === "/summary") {
+        return res
+          .status(200)
+          .json(successResponse(summary, "Report summary fetched (guest demo)"));
+      }
+
+      if (subPath === "/export") {
+        const rawType = typeof query.type === "string" ? query.type : "ledger";
+        const exportType: ReportExportType = (REPORT_EXPORT_TYPES as readonly string[]).includes(
+          rawType,
+        )
+          ? (rawType as ReportExportType)
+          : "ledger";
+        const { filename, content } = formatReportExportCsv(summary, exportType);
+        res.set({
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="${filename}"`,
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        });
+        return res.status(200).send(content);
+      }
+
+      throw new ApiError(404, "Report endpoint not found", "ROUTE_NOT_FOUND");
     }
   }
 };

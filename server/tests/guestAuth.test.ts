@@ -137,6 +137,9 @@ describe("Guest Authentication, Read-Only RBAC, and Data Isolation", () => {
       "/api/budgets",
       "/api/budgets/summary",
       "/api/budgets/69d0e0000000000000001001",
+      "/api/reports/summary",
+      "/api/reports/export?type=ledger",
+      "/api/reports/export?type=stages",
     ];
 
     for (const path of endpoints) {
@@ -202,6 +205,7 @@ describe("Guest Authentication, Read-Only RBAC, and Data Isolation", () => {
       { method: "patch", path: "/api/budgets/69d0e0000000000000001001", body: { plannedAmount: 600000 } },
       { method: "patch", path: "/api/budgets/69d0e0000000000000001001/restore" },
       { method: "delete", path: "/api/budgets/69d0e0000000000000001001" },
+      { method: "post", path: "/api/reports/summary", body: {} },
     ];
 
     for (const item of mutations) {
@@ -344,6 +348,16 @@ describe("Guest Authentication, Read-Only RBAC, and Data Isolation", () => {
     expect(
       summaryData.items.find((i) => i.stageId === "69d0e0000000000000000103")?.status,
     ).toBe("OVER_BUDGET");
+
+    // Verify guest report CSV export headers & content
+    const csvRes = await request(app)
+      .get("/api/reports/export?type=stages")
+      .set("Cookie", guestCookie);
+    expect(csvRes.status).toBe(200);
+    expect(csvRes.headers["content-type"]).toContain("text/csv");
+    expect(csvRes.headers["cache-control"]).toContain("no-store");
+    expect(csvRes.text).toContain("Foundation");
+    expect(csvRes.text).toContain("OVER_BUDGET");
   });
 
   it("allows guest logout and keeps normal owner login functional", async () => {
