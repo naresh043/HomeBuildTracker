@@ -12,6 +12,7 @@ import {
   Settings,
   Truck,
   UsersRound,
+  Wallet,
 } from "lucide-react";
 
 export interface CommandItem {
@@ -26,6 +27,7 @@ export interface CommandItem {
 
 export const NAV_COMMANDS: CommandItem[] = [
   { id: "nav-dashboard", label: "Dashboard", description: "Overview & KPIs", path: "/dashboard", group: "Navigate", icon: Home, keywords: "home summary" },
+  { id: "nav-budgets", label: "Budgets", description: "Stage-wise limits & variance tracking", path: "/budgets", group: "Navigate", icon: Wallet, keywords: "planned allocation limit overrun" },
   { id: "nav-payments", label: "Payments", description: "Contractor, supplier & service payments", path: "/payments", group: "Navigate", icon: CreditCard, keywords: "money upi bank cash" },
   { id: "nav-expenses", label: "Expenses", description: "Transport, water, power & misc", path: "/expenses", group: "Navigate", icon: ReceiptText, keywords: "costs bills" },
   { id: "nav-receipts", label: "Receipts", description: "Uploaded bills & invoices", path: "/receipts", group: "Navigate", icon: FileText, keywords: "pdf image attachments" },
@@ -49,4 +51,5 @@ export const QUICK_ADD_ACTIONS: CommandItem[] = [
   { id: "add-contract", label: "Add contract", description: "Create contractor agreement", path: "/contracts?action=new", group: "Quick actions", icon: Plus, keywords: "new create" },
   { id: "add-agreement", label: "New supplier agreement", description: "Track supplier advance terms", path: "/supplier-agreements?action=new", group: "Quick actions", icon: Plus, keywords: "new create" },
   { id: "add-stage", label: "Add construction stage", description: "Insert a build milestone", path: "/construction?action=new", group: "Quick actions", icon: Plus, keywords: "new create milestone" },
+  { id: "add-budget", label: "Set stage budget", description: "Plan spending limit for a stage", path: "/budgets?action=new", group: "Quick actions", icon: Plus, keywords: "new create allocation limit" },
 ];

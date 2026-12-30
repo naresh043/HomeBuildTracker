@@ -12,6 +12,7 @@ import type {
 import { expenseQueryKeys } from "./expense.queries";
 import { dashboardQueryKeys } from "@/features/dashboard/dashboard.queries";
 import { receiptQueryKeys } from "@/features/receipts/receipt.queries";
+import { budgetQueryKeys } from "@/features/budgets/budget.queries";
 
 export const useCreateExpenseMutation = () => {
   const queryClient = useQueryClient();
@@ -22,6 +23,7 @@ export const useCreateExpenseMutation = () => {
         queryClient.invalidateQueries({ queryKey: expenseQueryKeys.all }),
         queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all }),
         queryClient.invalidateQueries({ queryKey: receiptQueryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: budgetQueryKeys.all }),
       ]),
   });
 };
@@ -40,6 +42,7 @@ export const useUpdateExpenseMutation = () => {
       void queryClient.invalidateQueries({ queryKey: expenseQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: receiptQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: budgetQueryKeys.all });
       void queryClient.invalidateQueries({
         queryKey: expenseQueryKeys.detail(variables.expenseId),
       });
@@ -55,6 +58,7 @@ export const useDeleteExpenseMutation = () => {
       void queryClient.invalidateQueries({ queryKey: expenseQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: receiptQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: budgetQueryKeys.all });
       void queryClient.invalidateQueries({
         queryKey: expenseQueryKeys.detail(expenseId),
       });
@@ -70,6 +74,7 @@ export const useRestoreExpenseMutation = () => {
       void queryClient.invalidateQueries({ queryKey: expenseQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: receiptQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: budgetQueryKeys.all });
       void queryClient.invalidateQueries({
         queryKey: expenseQueryKeys.detail(expenseId, true),
       });

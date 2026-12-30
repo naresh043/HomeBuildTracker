@@ -12,6 +12,7 @@ import {
 import { stageQueryKeys } from "./stage.queries";
 import { dashboardQueryKeys } from "@/features/dashboard/dashboard.queries";
 import { houseQueryKeys } from "@/features/house/house.queries";
+import { budgetQueryKeys } from "@/features/budgets/budget.queries";
 
 import type {
   CreateStageRequest,
@@ -30,6 +31,7 @@ export const useInitializeStagesMutation = () => {
         queryKey: stageQueryKeys.all,
       });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: budgetQueryKeys.all });
     },
   });
 };
@@ -45,6 +47,7 @@ export const useCreateStageMutation = () => {
         queryKey: stageQueryKeys.all,
       });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: budgetQueryKeys.all });
     },
   });
 };
@@ -71,6 +74,7 @@ export const useUpdateStageMutation = () => {
       });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: houseQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: budgetQueryKeys.all });
     },
   });
 };
@@ -86,6 +90,7 @@ export const useReorderStagesMutation = () => {
         queryKey: stageQueryKeys.all,
       });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: budgetQueryKeys.all });
     },
   });
 };
@@ -106,6 +111,7 @@ export const useDeleteStageMutation = () => {
       });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: houseQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: budgetQueryKeys.all });
     },
   });
 };
@@ -126,6 +132,7 @@ export const useRestoreStageMutation = () => {
       });
       void queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: houseQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: budgetQueryKeys.all });
     },
   });
 };

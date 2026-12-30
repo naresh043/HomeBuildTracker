@@ -18,6 +18,7 @@ import { dashboardQueryKeys } from "@/features/dashboard/dashboard.queries";
 import { contractQueryKeys } from "@/features/contracts/contract.queries";
 import { supplierAgreementQueryKeys } from "@/features/supplier-agreements/supplier-agreement.queries";
 import { receiptQueryKeys } from "@/features/receipts/receipt.queries";
+import { budgetQueryKeys } from "@/features/budgets/budget.queries";
 
 const invalidateRelatedPaymentCaches = (
   queryClient: ReturnType<typeof useQueryClient>,
@@ -31,6 +32,7 @@ const invalidateRelatedPaymentCaches = (
   void queryClient.invalidateQueries({ queryKey: contractQueryKeys.all });
   void queryClient.invalidateQueries({ queryKey: supplierAgreementQueryKeys.all });
   void queryClient.invalidateQueries({ queryKey: receiptQueryKeys.all });
+  void queryClient.invalidateQueries({ queryKey: budgetQueryKeys.all });
 };
 
 export const useCreatePaymentMutation = () => {

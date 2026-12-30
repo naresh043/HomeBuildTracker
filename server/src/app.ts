@@ -17,6 +17,7 @@ import expenseRoutes from "./routes/expense.routes";
 import contractRoutes from "./routes/contract.routes";
 import supplierAgreementRoutes from "./routes/supplierAgreement.routes";
 import receiptRoutes from "./routes/receipt.routes";
+import budgetRoutes from "./routes/budget.routes";
 import dashboardRoutes from "./routes/dashboard.routes";
 
 import { ApiError } from "./utils/ApiError";
@@ -94,6 +95,7 @@ app.use("/api/expenses", expenseRoutes);
 app.use("/api/contracts", contractRoutes);
 app.use("/api/supplier-agreements", supplierAgreementRoutes);
 app.use("/api/receipts", receiptRoutes);
+app.use("/api/budgets", budgetRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 
 /**

@@ -1,9 +1,9 @@
 # HomeBuild Tracker — Project Status
 
-**Last Updated:** 2026-12-21  
+**Last Updated:** 2026-12-30  
 **Project Name:** HomeBuild Tracker (`Sanjeev's HomeTracker`)  
-**Current Development Status:** `COMPLETED` (Phase 1 Production PWA/Icon/CI & Phase 2 Mobile-First Responsive Design Implemented and Verified via Static Checks, Automated Tests & 18-Viewport Headless Chrome CDP Matrix; Physical Redmi Note 10 Pro / Real-Device Testing, Remote CI Run & Live MongoDB E2E Pending)  
-**Canonical PRD:** [PRD.md](./PRD.md) (v1.3) · **PWA/CI Addendum:** [PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md](./PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md)  
+**Current Development Status:** `COMPLETED` (Core Modules, Stage Restore, Command Palette, Budgets Module, Production PWA/Icon/CI & Responsive Hardening Implemented and Verified; Reports Module, Physical Real-Device Testing & Live MongoDB E2E Pending)  
+**Canonical PRD:** [PRD.md](./PRD.md) (v1.4) · **PWA/CI Addendum:** [PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md](./PRD-PWA-GITHUB-ENGINEERING-ADDENDUM.md)  
 
 ---
 
@@ -20,11 +20,11 @@
 | Backend Module | Status | Notes |
 | :--- | :--- | :--- |
 | **Auth (`/api/auth`)** | `COMPLETED` | Login, guest demo login (`/api/auth/guest`), logout, current user (`/me` returning `role` & `isGuest`), login/guest rate limiters, and `seed:guest` script. |
-| **Guest Read-Only & Isolation Middleware** | `COMPLETED` | `createGuestDomainGuard` enforces HTTP `403` on all guest mutations across 11 routers and isolates guest `GET` traffic onto `guestDemoService`. |
+| **Guest Read-Only & Isolation Middleware** | `COMPLETED` | `createGuestDomainGuard` enforces HTTP `403` on all guest mutations across 12 routers and isolates guest `GET` traffic onto `guestDemoService`. |
 | **Health (`/api/health`)** | `COMPLETED` | Simple server liveness probe returning `{ success: true, message: "Server Healthy" }`. |
 | **Dashboard (`/api/dashboard`)** | `COMPLETED` | Aggregated KPIs, stage progress, budget utilization, monthly spending, category breakdown, pending actions, vendor/family summaries, recent transactions. |
 | **House (`/api/house`)** | `COMPLETED` | Initialize, fetch, update (`budgetMin`/`budgetMax` persisted in integer paise), and update current active construction stage. |
-| **Construction Stages (`/api/stages`)** | `COMPLETED` | CRUD, initialize default stages, reorder stages, soft delete. (`PATCH /:stageId/restore` remains unimplemented on server.) |
+| **Construction Stages (`/api/stages`)** | `COMPLETED` | CRUD, initialize default stages, reorder stages, soft delete, and restore (`PATCH /:stageId/restore`). |
 | **Vendors (`/api/vendors`)** | `COMPLETED` | CRUD, active-list endpoint, search/type/status filters, soft delete & restore, pagination. |
 | **Materials (`/api/materials`)** | `COMPLETED` | CRUD, category filtering, soft delete & restore, pagination. |
 | **Material Receipts (`/api/material-receipts`)** | `COMPLETED` | CRUD, verification, optional `agreementId` linkage, total calculation, soft delete & restore, pagination. |
@@ -33,7 +33,7 @@
 | **Receipts (`/api/receipts`)** | `COMPLETED` | Image/PDF upload via Multer + Cloudinary, authenticated download/stream preview, link/unlink to Payments & Expenses, soft delete & restore. |
 | **Contracts (`/api/contracts`)** | `COMPLETED` | CRUD, included/excluded scope, rate calculation, `/summary` financial progress, soft delete & restore, pagination. |
 | **Supplier Agreements (`/api/supplier-agreements`)** | `COMPLETED` | CRUD, multi-material linkage, `/summary` financial reconciliation, soft delete & restore, pagination. |
-| **Budget Module** | `BLOCKED` | 0-byte empty placeholder files (`Budget.ts`, `budget.controller.ts`, `budget.routes.ts`); not mounted in `server/src/app.ts`. |
+| **Budgets (`/api/budgets`)** | `COMPLETED` | Stage-wise planned budget CRUD, soft delete & restore, unique active-stage index, live actual-spend reconciliation (`Payment` + `Expense`), house-budget alignment summary (`/summary`), unassigned/unbudgeted spend reporting, and isolated guest demo data. |
 | **Reports Module** | `BLOCKED` | 0-byte empty placeholder files (`report.controller.ts`, `report.service.ts`, `report.routes.ts`); not mounted in `server/src/app.ts`. |
 
 ---
@@ -57,7 +57,8 @@
 | **Contracts (`/contracts`)** | `COMPLETED` | `COMPLETED` | Redesigned filter bar, scope included/excluded builders, financial progress bar & payment history in `ContractDetailsDialog`. |
 | **Supplier Agreements (`/supplier-agreements`)** | `COMPLETED` | `COMPLETED` | Redesigned cards, multi-material checklist, financial summary & live linked Payment and Material Receipt histories in `SupplierAgreementDetailsDialog`. |
 | **Settings (`/settings`)** | `COMPLETED` | `COMPLETED` | Replaced `FeaturePlaceholderPage` with real Account/Session card, local UI/Motion/Lenis/Sidebar preferences, House & Stage setup status, live `/api/health` + PWA diagnostics. |
-| **Budget & Reports** | `PENDING` | `PENDING` | Intentionally omitted from active routes — awaiting backend endpoints (`BLOCKED` on server). |
+| **Budgets (`/budgets`)** | `COMPLETED` | `COMPLETED` | Stage-wise budget KPIs, house-budget alignment bars, Planned vs. Actual Recharts grouped bar chart, stage cards with status/warning badges & archive/restore, unbudgeted-stage quick setup, unassigned spend callout, and `CommandPalette` shortcuts. |
+| **Reports** | `PENDING` | `PENDING` | Intentionally omitted from active routes — awaiting backend endpoints (`BLOCKED` on server). |
 
 ---
 
@@ -89,9 +90,8 @@
 
 ## 6. Incomplete Features & Known Limitations
 
-- **Unimplemented Backend Budget & Reports Modules:** Server files under `models/Budget.ts`, `controllers/{budget,report}.controller.ts`, `routes/{budget,report}.routes.ts`, and `services/report.service.ts` remain 0-byte empty placeholders.
-- **Stage Restore Endpoint Missing on Server:** `client/src/api/stages.api.ts` calls `PATCH /stages/:stageId/restore`, which is not yet registered in `server/src/routes/stage.routes.ts`.
-- **Automated Test Runner (Reconciled 2026-12-21):** Baseline note above was outdated; `server` includes Vitest + Supertest (`server/tests/guestAuth.test.ts`, 5/5 passing), and `client` now includes `node --test tests/*.test.mjs` (`client/tests/pwa.test.mjs`, 13/13 passing) plus `client/scripts/validate-pwa.mjs`. Playwright E2E and full domain unit tests remain planned.
+- **Unimplemented Backend Reports Module:** Server files `controllers/report.controller.ts`, `routes/report.routes.ts`, and `services/report.service.ts` remain 0-byte empty placeholders.
+- **Automated Test Runner (Updated 2026-12-30):** `server` runs Vitest + Supertest (`server/tests/guestAuth.test.ts` 6/6 + `server/tests/budgetCalculations.test.ts` 4/4 = 10/10 passing), and `client` runs `node --test tests/*.test.mjs` (`client/tests/pwa.test.mjs`, 13/13 passing) plus `client/scripts/validate-pwa.mjs`. Playwright E2E and broader domain unit tests remain planned.
 
 ---
 
@@ -257,4 +257,15 @@ Updated PRD: [PRD.md](./PRD.md) (v1.3, §23 & §36). **Verification mode note:**
 - Physical **Redmi Note 10 Pro** hardware testing (MIUI Chrome/installed PWA standalone mode, gesture nav bar, punch-hole cutout, on-screen soft keyboard resizing) — `NEEDS VERIFICATION`.
 - Real iOS Safari & Android Chrome standalone PWA install and viewport-height behavior — `NEEDS VERIFICATION`.
 - Live Express + MongoDB + Cloudinary CRUD, receipt upload, PDF preview, and browser zoom checks — `BLOCKED` (no live DB/Cloudinary server attached).
-- Baseline backend gaps unchanged: 0-byte Budget/Report placeholders, missing `PATCH /api/stages/:stageId/restore`, `limit: 100` lookup cap.
+- Baseline gaps remaining after PR #18 & `feature/budgets`: 0-byte Report placeholders and `limit: 100` lookup cap.
+
+---
+
+## 14. Post-Merge Update — PR #18 & Budgets Module (2026-12-30)
+
+- **Merged in PR #18 (`d2b3687` on `main`, CI run `52806212539` passing):** Added `PATCH /api/stages/:stageId/restore`, normalized CORS handling & 404 `ApiError` handler, expanded backend error middleware/validator/service hardening, added client `CommandPalette` + `command-actions.ts`, `MaterialDetailsDialog`, `StageDetailsDialog`, `CopyButton`, and local timezone date helper (`date.ts`), and removed unused legacy files (`App.css`, `VendorActions.tsx`, `VendorPagination.tsx`, `FeaturePlaceholderPage.tsx`).
+- **Added on `feature/budgets`:**
+  - **Backend:** `server/src/constants/budget.ts`, `server/src/models/Budget.ts` (unique active `stageId` partial index, integer paise storage), `server/src/validators/budget.schema.ts`, `server/src/services/budget.service.ts`, `server/src/controllers/budget.controller.ts`, `server/src/routes/budget.routes.ts` mounted at `/api/budgets` with `authenticate` + `createGuestDomainGuard("budgets")`, plus isolated demo data in `guestDemoService.ts`.
+  - **Frontend:** `client/src/api/budgets.api.ts`, `client/src/features/budgets/*`, `client/src/components/budgets/*` (`BudgetSummaryCards`, `BudgetChart`, `BudgetStageCard`, `BudgetFormDialog`, `BudgetDeleteDialog`), lazy-loaded `client/src/pages/Budgets/BudgetsPage.tsx` at `/budgets`, sidebar/header & `CommandPalette` integration, and cache invalidation across payment/expense/stage/house mutations.
+  - **Verification:** Server `typecheck`, `build`, and Vitest (`10/10`: `budgetCalculations.test.ts` 4/4 + `guestAuth.test.ts` 6/6) passed; Client `typecheck`, `lint`, `build` (`3738` modules, `80` precache entries), `validate:pwa`, and `node --test` (`13/13`) passed.
+  - **Remaining next:** Reports & Exports module (`report.*` placeholders), live MongoDB/Cloudinary smoke test for Budgets CRUD & existing flows, physical device PWA install check, and Playwright E2E coverage.

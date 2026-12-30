@@ -21,6 +21,7 @@ import {
   Truck,
   UserRound,
   UsersRound,
+  Wallet,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -44,10 +45,12 @@ interface NavItemConfig {
   path: string;
   icon: typeof Home;
   group: "Primary" | "Construction" | "Business" | "Other";
+  showInMobileBar?: boolean;
 }
 
 const navigationItems: NavItemConfig[] = [
   { label: "Dashboard", shortLabel: "Home", path: "/dashboard", icon: Home, group: "Primary" },
+  { label: "Budgets", path: "/budgets", icon: Wallet, group: "Primary", showInMobileBar: false },
   { label: "Payments", path: "/payments", icon: CreditCard, group: "Primary" },
   { label: "Receipts", path: "/receipts", icon: FileText, group: "Primary" },
   { label: "Expenses", path: "/expenses", icon: ReceiptText, group: "Primary" },
@@ -64,7 +67,9 @@ const navigationItems: NavItemConfig[] = [
   { label: "Settings", path: "/settings", icon: Settings, group: "Other" },
 ];
 
-const primaryMobileNav = navigationItems.filter((item) => item.group === "Primary");
+const primaryMobileNav = navigationItems.filter(
+  (item) => item.group === "Primary" && item.showInMobileBar !== false,
+);
 
 const navGroups: Array<{
   id: NavItemConfig["group"];
@@ -93,6 +98,9 @@ function getPageContext(pathname: string): {
   }
   if (pathname.startsWith("/house")) {
     return { title: "House", subtitle: "Configuration, budget range, and layout", section: "Construction", sectionPath: "/construction" };
+  }
+  if (pathname.startsWith("/budgets")) {
+    return { title: "Budgets", subtitle: "Stage-wise spending targets and variance tracking", section: "Finance", sectionPath: "/budgets" };
   }
   if (pathname.startsWith("/payments")) {
     return { title: "Payments", subtitle: "Track payments to contractors, suppliers, and services", section: "Finance", sectionPath: "/payments" };
